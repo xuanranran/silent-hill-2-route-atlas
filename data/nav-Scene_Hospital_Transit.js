@@ -1,0 +1,1 @@
+window.SH2_GRAPHS=window.SH2_GRAPHS||{};window.SH2_GRAPHS["Scene_Hospital_Transit"]={"version":3,"nodes":[],"world":[],"polygons":[],"basis":[],"globalNodes":[],"edges":[],"portalEdges":[],"portalGates":{},"gates":{},"transitions":[]};
