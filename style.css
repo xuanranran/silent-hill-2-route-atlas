@@ -29,3 +29,8 @@ body[data-pen=red] .legend i:first-child{background:#ad292c}body[data-pen=red] .
 #portals.near{background:#ffe4a9;color:#171f1f}#portals[hidden]{display:none}
 #portals:after{content:' ›'}.crossing{display:flex;align-items:center;gap:1em;width:100%;text-align:left;border-bottom:1px solid #ffffff17;white-space:normal}.crossing b{font:14px ui-monospace,monospace;color:#efca89}.crossing span{margin-left:auto;color:var(--gray);font-size:12px}
 @media(max-width:650px){.legend i{width:12px;margin-left:3px}.legend #mapName{max-width:25%}#portals{padding:2px 6px;min-width:84px;font-size:11px}}
+
+#roads{display:inline-flex;align-items:center;gap:5px;font-size:inherit;color:#f1d5c6;padding:1px 7px 1px 3px;border-color:#705447}
+#roads img{flex:none;background:#e3dcc9;transform:rotate(90deg);border-radius:4px}
+#roads:hover{border-color:#dbb194}
+@media(max-width:670px){.legend:has(#roads:not([hidden])) #mapName{display:none}#roads{gap:3px;padding-right:4px}#roads img{width:19px;height:19px}.legend{flex-wrap:wrap}}

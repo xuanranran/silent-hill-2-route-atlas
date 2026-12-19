@@ -12,7 +12,21 @@ const RouteFlow = (() => {
   const EPS = 1e-5;
 
   // Split at either end of every shared interval. A one-way remainder stays centred.
-  function split(nodes, modes, gap) {
+  // A pen-width offset is large in world units at overview scale. Near a
+  // street barrier, fan the shared lanes towards the accessible side.
+  function barrierLimits(a,b,n,barriers,gap){
+    const d=unit(sub(b,a)),size=length(sub(b,a));
+    let low=-Infinity, high=Infinity;
+    for(const [u,v] of barriers){
+      const p=dot(sub(u,a),d),q=dot(sub(v,a),d);
+      if(Math.max(p,q)<-gap*.55||Math.min(p,q)>size+gap*.55)continue;
+      const left=dot(sub(u,a),n),right=dot(sub(v,a),n);
+      if(Math.min(left,right)>0)high=Math.min(high,Math.max(0,Math.min(left,right)-1.5));
+      if(Math.max(left,right)<0)low=Math.max(low,Math.min(0,Math.max(left,right)+1.5));
+    }
+    return [low,high];
+  }
+  function split(nodes, modes, gap, barriers) {
     const edges=[];
     for(let i=1;i<nodes.length;i++){
       const a=nodes[i-1],b=nodes[i],delta=sub(b,a),len=length(delta);
@@ -42,8 +56,14 @@ const RouteFlow = (() => {
         // Average small differences in the authored out/back coordinates.
         const centre=peers.reduce((sum,q)=>sum-q.sep(t)*Math.sign(dot(e.d,q.f.d)),0)/group.length;
         // For distinct close parallel lines keep the authored left/right ordering.
-        const shift=(group.length===2&&Math.abs(centre)>.5?-Math.sign(centre)*gap/2:lane)+centre;
+        let shift=(group.length===2&&Math.abs(centre)>.5?-Math.sign(centre)*gap/2:lane)+centre;
         const n=normal(e.d);
+        if(barriers.length&&peers.length){
+          const [low,high]=barrierLimits(add(e.a,e.d,lo),add(e.a,e.d,hi),n,barriers,gap);
+          const width=gap*(group.length-1);
+          const base=Math.min(high-width,Math.max(low,centre-width/2));
+          shift=Math.max(low,Math.min(high,base+width/2+shift-centre));
+        }
         const a=add(add(e.a,e.d,lo),n,shift),b=add(add(e.a,e.d,hi),n,shift);
         // When the same hall is walked three times, alternate colours by
         // direction even if two visits are both described as returns.
@@ -76,9 +96,9 @@ const RouteFlow = (() => {
     }
     return result;
   }
-  function layout(nodes,modes,gap=9){
+  function layout(nodes,modes,gap=9,barriers=[]){
     gap=spacing(nodes,gap);
-    const lanes=split(nodes,modes,gap);
+    const lanes=split(nodes,modes,gap,barriers);
     const joints=[];
     for(let i=1;i<lanes.length;i++){
       const p=lanes[i-1],q=lanes[i],bend=dot(p.d,q.d),den=cross(p.d,q.d);
@@ -207,12 +227,29 @@ const RouteFlow = (() => {
     }
     return fromEnd?result.reverse():result;
   }
-  function track(pages,i,project,gap){
+  function bars(marks,cur,project){
+    const result=[];
+    for(const q of marks||[]){
+      if(!q.roadIDs||q.passage?.ch===cur.ch&&(!q.passage.sheet||q.passage.sheet===cur.name))continue;
+      const [x,y,w,h]=q.box,tr=/translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)/.exec(q.transform);
+      const cx=tr?+tr[1]:x+w/2,cy=tr?+tr[2]:y+h/2,a=(tr?+tr[3]:0)*Math.PI/180;
+      const ends=q.src.endsWith('02_A.webp')?[26,230]:[30,234];
+      result.push(ends.map(t=>{
+        const offset=(t/256-.5)*h;
+        return project([(cx-Math.sin(a)*offset)/2.56,(cy+Math.cos(a)*offset)/2.56]);
+      }));
+    }
+    return result;
+  }
+  function track(pages,i,project,gap,marks){
     const cur=pages[i],before=common(pages[i-1],cur),after=common(cur,pages[i+1]);
     const lead=before?trim(pages[i-1].path,before,true):[];
     const tail=after?trim(pages[i+1].path,after,false):[];
     const legs=[...lead,...trim(cur.path,Infinity,false),...tail];
-    const route=layout([project(legs[0][0]),...legs.map(t=>project(t[1]))],['-',...legs.map(t=>t[2])],gap);
+    // On small overview maps cap the lane gap to the paper-space width
+    // of a street so a return stroke cannot jump to the other side.
+    if(marks?.some(m=>m.roadIDs))gap=Math.min(gap,18*length(sub(project([1,0]),project([0,0]))));
+    const route=layout([project(legs[0][0]),...legs.map(t=>project(t[1]))],['-',...legs.map(t=>t[2])],gap,bars(marks,cur,project));
     const last=legs.length-tail.length;
     const active=route.filter(t=>t.source>lead.length&&t.source<=last);
     const base=active[0].start;

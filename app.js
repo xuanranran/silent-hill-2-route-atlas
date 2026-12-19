@@ -21,20 +21,29 @@ const measure=document.createElement('canvas').getContext('2d');
 const units=2.56;
 let mi,zoom=1,scale=1,center,original=false,selected,items=[],scope='all',running=false,fraction=0,previous=null,raf=0,waiting=0,
     segments=[],walker=null,labels=[],points=[],obstacles=[],extent=[],uiKey='',graphics=0;
+const isPassage=q=>q.passage?.ch===sheet().ch&&(!q.passage.sheet||q.passage.sheet===sheet().name);
 function drawBase(){
  const g=$('print'),ink=$('ink');g.replaceChildren();ink.replaceChildren();
+ $('roads').hidden=!mi||!isRoute()||!mi.marks?.some(q=>q.roadIDs);
  if(!mi)return;
  const showInk=isRoute()&&(original||state.hints!=='off');
  // Draw only the original annotation layers, never their success strokes by default.
  if(showInk)for(const q of mi.marks||[]){
   if(['Hint','Other'].includes(q.group))continue;
   if(q.src.includes('ClosedPath')&&state.hints!=='full'&&!original)continue;
-  if(q.group==='Blocked'&&state.hints!=='full'&&!original)continue;
+  if(q.roadIDs){
+   // A scripted passage supersedes a blockade on that chapter's guided layer.
+   if(!original&&isPassage(q))continue;
+  }else if(q.group==='Blocked'&&state.hints!=='full'&&!original)continue;
   if(q.group==='Locked'&&state.hints!=='full'&&!original)continue;
   if(q.group==='Arrow'&&q.name==='Woodside_Path'&&state.hints!=='full'&&!original)continue;
   let [x,y,w,h]=q.box;if(w<=0||h<=0)continue;
   if(q.name==='RosewaterPark_Objective'&&h>5*w){x=182;y=98;w=206;h=138}
-  el('image',{x,y,width:w,height:h,href:q.src,opacity:q.opacity,transform:q.transform,preserveAspectRatio:'none','data-ink':q.group},ink)
+  const image=el('image',{x,y,width:w,height:h,href:q.src,opacity:q.opacity,transform:q.transform,preserveAspectRatio:'none','data-ink':q.group},ink);
+  if(q.roadIDs){
+   image.dataset.roadblock=q.name;
+   el('title',{},image).textContent=isPassage(q)?q.passage.detail:'道路封闭，需绕行';
+  }
  }
  for(const l of mi.labels){
   if(l.hand&&!showInk)continue;
@@ -97,7 +106,7 @@ function draw(){
  dropFlow();
  if(original)return;
  const bounds=$('paper').getBoundingClientRect();
- obstacles=[...document.querySelectorAll('#print text,#ink text')].map(t=>{const b=t.getBoundingClientRect();return[b.x-bounds.x,b.y-bounds.y,b.width,b.height]}).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
+ obstacles=[...document.querySelectorAll('#print text,#ink text,#ink [data-roadblock]')].map(t=>{const b=t.getBoundingClientRect();return[b.x-bounds.x,b.y-bounds.y,b.width,b.height]}).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
  labels=[];points=[];
  if(isRoute())routeMap();else placeMap()
 }
@@ -265,6 +274,17 @@ function gateNotice(){
  const msg=close?pad(close.number)+' '+actions[close.kind]:'通行点 '+gates.length;
  if(btn.textContent!==msg){btn.textContent=msg;btn.classList.toggle('near',!!close)}
 }
+$('roads').onclick=()=>{
+ stop();
+ const roads=mi.marks.filter(q=>q.roadIDs),special=roads.filter(isPassage);
+ const text=original?'原图展示全部时段的封路符号。':state.hints==='off'?'当前只显示印刷地名，可在设置中恢复封路标记。':'主线图显示 '+(roads.length-special.length)+' 处封路，按本章通行情况区分。';
+ const entry=({passage})=>'<li>'+esc(passage.detail)+'</li>';
+ openDialog('道路封闭 · '+short(mi),'<p>深红波浪线横在路面上，表示此处不能直接走通。'+text+'</p>'+
+  (special.length?'<h3>本章的特殊通路</h3><ul>'+special.map(entry).join('')+'</ul>':'')+
+  '<p class="note">位置和朝向来自游戏地图控件。这里汇总多个路口的标记，游戏内笔迹会随进度变化。原图包含不同阶段的笔迹。</p><div class="options"><button id="showRoads">看全部原图标记（'+roads.length+' 处）</button><button id="guideRoads">定位主线</button></div>');
+ $('showRoads').onclick=()=>{$('dialog').close();original=true;setBase();fit(true)};
+ $('guideRoads').onclick=()=>{$('dialog').close();original=false;if(state.hints==='off'){state.hints='on';persist()}setBase();fit()};
+};
 $('portals').onclick=()=>{
  const gates=conveyor.gates;
  const opts=gates.map((p,i)=>'<button class="crossing" data-gate="'+i+'"><b>'+pad(i+1)+'</b>'+actions[p.kind]+(p.key?' · '+esc(p.key):'')+'<span>定位 '+Math.round(p.f*100)+'%</span></button>');
@@ -279,7 +299,7 @@ $('portals').onclick=()=>{
 function routeMap(){
  const s=sheet(),project=([x,y])=>screen([x*units,y*units]),nodes=s.path.map(project);
  const small=dims()[0]<540;
- const {route,active}=RouteFlow.track(plates,state.i,project,small?7.3:8.6);
+ const {route,active}=RouteFlow.track(plates,state.i,project,small?7.3:8.6,mi?.marks);
  segments=active;conveyor=paintTrack($('route'),route,small);plotGates();
  // Keep callouts off the entire envelope including the other lane.
  for(const {a,b,len}of route){
@@ -442,7 +462,7 @@ function bigPicture(){
 }
 function settings(){
  const field=(key,title,opts)=>'<label class="setting">'+title+'<select data-pref="'+key+'">'+Object.entries(opts).map(([k,v])=>'<option value="'+k+'" '+(String(state[key])===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
- openDialog('图册设置',field('difficulty','谜题难度',diffs)+field('ng','周目',{false:'普通首轮',true:'新游戏＋'})+field('hints','主线地图笔记',{on:'手写字与指示',full:'加上道路阻断和门锁',off:'只看印刷地名'})+field('color','路线配色',{mint:'旧图薄荷绿 / 蓝',red:'深红笔迹 / 蓝'})+field('style','界面字体',{smooth:'清晰黑体',song:'游戏宋体'})+'<p class="note">图册采用普通流程。难度控制谜题答案及收藏变体，周目切换会调整收藏地点。图上笔记为静态参考，开门与敌人出现时机取决于剧情。虚线只表示室内行动方向。<br><a href="REPORT.md" target="_blank">查看核对范围</a></p>');
+ openDialog('图册设置',field('difficulty','谜题难度',diffs)+field('ng','周目',{false:'普通首轮',true:'新游戏＋'})+field('hints','主线地图笔记',{on:'手写字、指示与封路',full:'再显示室内阻断与门锁',off:'只看印刷地名'})+field('color','路线配色',{mint:'旧图薄荷绿 / 蓝',red:'深红笔迹 / 蓝'})+field('style','界面字体',{smooth:'清晰黑体',song:'游戏宋体'})+'<p class="note">图册采用普通流程。难度控制谜题答案及收藏变体，周目切换会调整收藏地点。图上笔记为静态参考，开门与敌人出现时机取决于剧情。虚线只表示室内行动方向。<br><a href="REPORT.md" target="_blank">查看核对范围</a></p>');
  $('content').querySelectorAll('select').forEach(b=>b.onchange=()=>{state[b.dataset.pref]=b.dataset.pref==='ng'?b.value==='true':b.value;document.body.classList.toggle('song',state.style==='song');persist();mode(state.mode)})
 }
 function help(id=sheet().ch){

@@ -46,6 +46,67 @@ for(const difficulty of ['light','standard','hard'])for(const ng of [false,true]
   if(category==='memo')assert(rows.some(p=>p.number===59&&p.chapter===(ng?'04':'11')))
  }
 }
+// Distinguish named, scripted transitions from ordinary blocked street segments.
+const roadCounts={RoadToCity:5,CityEast:17,CityWest:24,CityEastOW:24,CityWestOW:26};
+const passages={
+  MartinEnc_BlockedPath:[5,'钻卷帘门'],TunnelRP_Blockade_1:[34,'穿地下通道'],
+  FogStorm_Blockade_1:[36,'断路前触发剧情'],HN_Blockade:[36,'玛丽亚开门'],
+  LOTL_Blockade:[37,'开树林大门'],NeelyNorth_BlockedPath:[71,'穿过围挡门']
+};
+const roadChecks=new Map();
+totals.roadWaves=0;totals.roadControls=0;totals.outdoorSheets=0;
+for(const m of D.maps){
+ const marks=(m.marks||[]).filter(q=>q.roadIDs);
+ assert.equal(marks.length,roadCounts[m.id]||0,m.id);
+ const keys=new Set(),centers=new Set();
+ for(const mark of marks){
+  const [x,y,w,h]=mark.box;
+  assert(mark.group==='Blocked'&&/Map_Marker_Blocked_(01_A_TB|02_A)\.webp$/.test(mark.src));
+  assert.equal(w,h);assert([50,60,70].includes(w));
+  const tr=/translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)/.exec(mark.transform);
+  const center=tr?[+tr[1],+tr[2]]:[x+w/2,y+h/2];
+  valid(...center,m.width,m.height);
+  for(const id of mark.roadIDs){assert(!keys.has(id),id);keys.add(id)}
+  assert(!centers.has(center.join()),mark.name);centers.add(center.join());
+  if(mark.passage)assert(passages[mark.name]&&mark.passage.detail);
+  const angle=(+tr?.[3]||0)*Math.PI/180;
+  // Endpoints of the visible vertical brush, measured at 50% opacity on 256 px source textures.
+  const [top,bottom]=mark.src.endsWith('02_A.webp')?[26,230]:[30,234];
+  const point=y=>[(center[0]-Math.sin(angle)*(y/256-.5)*h)/2.56,(center[1]+Math.cos(angle)*(y/256-.5)*h)/2.56];
+  roadChecks.set(mark,[point(top),point(bottom)]);
+ }
+ totals.roadWaves+=marks.length;totals.roadControls+=keys.size;
+}
+assert.equal(totals.roadControls,98);
+const side=([x,y],[a,b],[c,d])=>(a-x)*(d-y)-(b-y)*(c-x);
+const crosses=([a,b],[u,v])=>side(a,b,u)*side(a,b,v)<0&&side(u,v,a)*side(u,v,b)<0;
+const interactions=new Set();
+for(const [i,p]of pages.entries()){
+ if(!roadCounts[p.mid])continue;
+ totals.outdoorSheets++;
+ for(const q of maps.get(p.mid).marks.filter(q=>q.roadIDs)){
+  const bar=roadChecks.get(q);
+  const hit=p.path.slice(1).some((b,j)=>crosses(bar,[p.path[j],b]));
+  const open=q.passage?.ch===p.ch&&(!q.passage.sheet||q.passage.sheet===p.name);
+  if(hit){
+   const [num,label]=passages[q.name]||[];
+   assert(open&&num===i+1&&p.tags.some(t=>t.label===label),'blocked path '+(i+1)+' '+q.name);
+   interactions.add(q.name);
+  }
+ }
+}
+assert.equal(interactions.size,6);
+assert.equal(totals.outdoorSheets,19);
+const gateSequence=(n,expected)=>assert.equal(pages[n-1].gates.map(g=>g.kind).join(''),expected);
+gateSequence(5,'门钻缝');
+gateSequence(6,'门门门门缝翻门');
+assert(pages[4].path.some(([x,y])=>Math.abs(x-430)<1&&y<290),'Lindsey north past Katz');
+assert(!pages[4].path.some(([x,y])=>x<401&&y>=325),'cannot enter Katz from Lindsey');
+assert(pages[10].gates.some(g=>Math.hypot(g.at[0]-387.3,g.at[1]-348.1)<.1),'fog storm alley');
+assert(pages[34].path.some(([x,y])=>x<565&&y>200&&y<210),'motel front entrance');
+assert(pages[70].gates.some(g=>Math.hypot(g.at[0]-289.5,g.at[1]-241)<.2),'night scaffold door');
+
+
 const reception=pages.find(p=>p.name==='绕过接待台 → 开门取钥匙');
 const exit=pages[pages.indexOf(reception)+1];
 assert(reception.tip.includes('{reception}'));
@@ -87,8 +148,13 @@ for(const zoom of [.45,1.5,4]){
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
  let last=null;
  for(const [i,p]of pages.entries()){
-  const {route,active}=flow.track(pages,i,project,8.6);
+  const {route,active}=flow.track(pages,i,project,8.6,maps.get(p.mid)?.marks);
   assert(active.length>0 && active[0].start===0,p.name);
+  if(roadCounts[p.mid])for(const q of maps.get(p.mid).marks.filter(k=>k.roadIDs)){
+   if(q.passage?.ch===p.ch&&(!q.passage.sheet||q.passage.sheet===p.name))continue;
+   const bar=roadChecks.get(q).map(project);
+   assert(!active.some(t=>crosses(bar,[t.a,t.b])),'animated path crosses '+q.name+' on '+(i+1)+' at '+zoom);
+  }
   for(const [j,t] of route.entries()){
    assert(Number.isFinite(t.len)&&t.len>0&&Number.isFinite(t.angle),p.name);
    if(j)assert(dist(t.a,route[j-1].b)<1e-4,'interrupted track '+p.name);
