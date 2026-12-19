@@ -1,0 +1,222 @@
+'use strict';
+// Screen-space lane layout. The route stored in the atlas remains in paper coordinates.
+const RouteFlow = (() => {
+  const add = (p,d,n=1) => [p[0]+d[0]*n,p[1]+d[1]*n];
+  const sub = (a,b) => [a[0]-b[0],a[1]-b[1]];
+  const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
+  const cross = (a,b) => a[0]*b[1]-a[1]*b[0];
+  const length = a => Math.hypot(...a);
+  const mix = (a,b,f) => add(a,sub(b,a),f);
+  const unit = d => d.map(x=>x/length(d));
+  const normal = d => [-d[1],d[0]];
+  const EPS = 1e-5;
+
+  // Split at either end of every shared interval. A one-way remainder stays centred.
+  function split(nodes, modes, gap) {
+    const edges=[];
+    for(let i=1;i<nodes.length;i++){
+      const a=nodes[i-1],b=nodes[i],delta=sub(b,a),len=length(delta);
+      if(len<EPS)continue;
+      edges.push({a,b,len,d:unit(delta),i,mode:modes[i],cuts:[0,len],peers:[]});
+    }
+    for(const e of edges)for(const f of edges){
+      if(e===f || Math.abs(dot(e.d,f.d))<.986)continue;
+      const u=dot(sub(f.a,e.a),e.d),v=dot(sub(f.b,e.a),e.d);
+      const lo=Math.max(0,Math.min(u,v)),hi=Math.min(e.len,Math.max(u,v));
+      if(hi-lo<.15)continue;
+      const sep=t=>cross(f.d,sub(add(e.a,e.d,t),f.a));
+      if(Math.max(Math.abs(sep(lo)),Math.abs(sep(hi)))>Math.max(6.2,gap*.8))continue;
+      e.cuts.push(lo,hi);
+      e.peers.push({f,lo,hi,sep});
+    }
+    const lanes=[];
+    for(const e of edges){
+      e.cuts.sort((a,b)=>a-b);
+      for(let k=1;k<e.cuts.length;k++){
+        const lo=e.cuts[k-1],hi=e.cuts[k],t=(lo+hi)/2;
+        if(hi-lo<EPS)continue;
+        const peers=e.peers.filter(q=>q.lo<=t&&q.hi>=t);
+        const group=[e,...peers.map(q=>q.f)].sort((p,q)=>p.i-q.i);
+        const rank=group.indexOf(e),sign=Math.sign(dot(group[0].d,e.d));
+        const lane=(rank-(group.length-1)/2)*sign*gap;
+        // Average small differences in the authored out/back coordinates.
+        const centre=peers.reduce((sum,q)=>sum-q.sep(t)*Math.sign(dot(e.d,q.f.d)),0)/group.length;
+        // For distinct close parallel lines keep the authored left/right ordering.
+        const shift=(group.length===2&&Math.abs(centre)>.5?-Math.sign(centre)*gap/2:lane)+centre;
+        const n=normal(e.d);
+        const a=add(add(e.a,e.d,lo),n,shift),b=add(add(e.a,e.d,hi),n,shift);
+        // When the same hall is walked three times, alternate colours by
+        // direction even if two visits are both described as returns.
+        let mode=e.mode;
+        if(rank&&group.some(p=>dot(group[0].d,p.d)<0)){
+          const blue=(group[0].mode==='^')!==(sign<0);
+          mode=blue?'^':e.mode==='~'?'~':'-';
+        }
+        lanes.push({a,b,d:e.d,len:hi-lo,pair:!!peers.length,shift,i:e.i,mode});
+      }
+    }
+    return lanes;
+  }
+
+  // At overview scale two separate corridors can be only a few pixels apart.
+  // Limit the full lane separation to half the space before the next corridor.
+  function spacing(nodes,gap){
+    let result=gap;
+    for(let i=1;i<nodes.length;i++){
+      const a=nodes[i-1],d=sub(nodes[i],a),size=length(d);
+      if(size<6)continue;
+      const axis=unit(d);
+      for(let j=i+2;j<nodes.length;j++){
+        const u=sub(nodes[j-1],a),v=sub(nodes[j],a),l=dot(u,axis),r=dot(v,axis);
+        if(Math.abs(r-l)<.997*length(sub(u,v)))continue;
+        if(Math.min(size,Math.max(l,r))-Math.max(0,Math.min(l,r))<6)continue;
+        const distance=(Math.abs(cross(axis,u))+Math.abs(cross(axis,v)))/2;
+        if(distance>gap*.66)result=Math.min(result,Math.max(5.8,distance/2));
+      }
+    }
+    return result;
+  }
+  function layout(nodes,modes,gap=9){
+    gap=spacing(nodes,gap);
+    const lanes=split(nodes,modes,gap);
+    const joints=[];
+    for(let i=1;i<lanes.length;i++){
+      const p=lanes[i-1],q=lanes[i],bend=dot(p.d,q.d),den=cross(p.d,q.d);
+      const delta=sub(q.a,p.b),separation=length(delta);
+      const cap=Math.min(gap*1.65,p.len*.43,q.len*.43);
+      if(bend<-.95){
+        // Centre the cap on the actual turning point. The two halves inherit the
+        // colours of the arriving and departing lanes respectively.
+        const r=Math.min(gap*.56,Math.max(gap*.28,separation/2),p.len*.4,q.len*.4);
+        p.b=add(p.b,p.d,-r);q.a=add(q.a,q.d,r);
+        const reach=1.333*r;
+        joints.push({kind:'turn',c:add(p.b,p.d,reach),d:add(q.a,q.d,-reach)});
+      }else if(bend>.985){
+        if(separation>.12){
+          const dist=Math.min(15,Math.max(5,separation*2.4));
+          const left=Math.min(p.len*.42,dist*(p.pair?.3:1));
+          const right=Math.min(q.len*.42,dist*(q.pair?.3:1));
+          p.b=add(p.b,p.d,-left);q.a=add(q.a,q.d,right);
+          joints.push({kind:'rail',c:add(p.b,p.d,(left+right)*.44),d:add(q.a,q.d,-(left+right)*.44)});
+        }else joints.push(null);
+      }else{
+        // The intersection of the two offset lines gives both sides of a bend
+        // the same corner. Limit the miter on short legs and acute angles.
+        const u=cross(delta,q.d)/den,v=cross(delta,p.d)/den;
+        if(Math.max(Math.abs(u),Math.abs(v))<=cap){
+          const corner=add(p.b,p.d,u),r=Math.min(gap*.68,(p.len+u)*.30,(q.len-v)*.30);
+          p.b=add(corner,p.d,-r);q.a=add(corner,q.d,r);
+          joints.push({kind:'bend',c:mix(p.b,corner,2/3),d:mix(q.a,corner,2/3)});
+        }else{
+          const a=Math.min(gap*.65,p.len*.36),b=Math.min(gap*.65,q.len*.36);
+          p.b=add(p.b,p.d,-a);q.a=add(q.a,q.d,b);
+          joints.push({kind:'bend',c:add(p.b,p.d,a*.8),d:add(q.a,q.d,-b*.8)});
+        }
+      }
+    }
+    // Keep one arc-length table for the pen strokes, chevrons and cursor.
+    const segments=[];
+    if(!lanes.length)return segments;
+    const first=lanes[0],final=lanes.at(-1);
+    const loop=length(sub(nodes[0],nodes.at(-1)))<EPS&&dot(first.d,final.d)<-.985;
+    let total=0,last=nodes[0];
+    function emit(b,edge,kind){
+      const delta=sub(b,last),len=length(delta);
+      if(len<EPS)return;
+      segments.push({a:last,b,start:total,len,gap,angle:Math.atan2(delta[1],delta[0])*180/Math.PI,
+        pair:edge.pair,mode:edge.mode,source:edge.i,kind});
+      last=b;total+=len;
+    }
+    // Short fans join the centre pin. For a loop each fan is half of the
+    // same round cap, so the player's tangent is continuous at the seam.
+    function terminal(p,origin,dir){
+      const tip=dir===1?p.a:p.b;
+      if(length(sub(tip,origin))<EPS)return;
+      const run=Math.min(p.len*.38,loop?gap*.55:gap*1.4);
+      const contact=add(tip,p.d,dir*run);
+      if(dir===1)p.a=contact;else p.b=contact;
+      return f=>{
+        const along=loop?1-Math.cos(f*Math.PI/2):f;
+        const lateral=loop?Math.sin(f*Math.PI/2):f*f*(3-2*f);
+        return add(add(origin,p.d,dir*run*along),sub(tip,origin),lateral);
+      };
+    }
+    const entry=terminal(first,nodes[0],1),exit=terminal(final,nodes.at(-1),-1);
+    if(entry)for(let n=1;n<=7;n++)emit(entry(n/7),first,'start');
+    for(const [i,p] of lanes.entries()){
+      if(i){
+        const j=joints[i-1],prev=lanes[i-1],a=prev.b,b=p.a;
+        if(j){
+          const steps=j.kind==='turn'?14:8;
+          for(let k=1;k<=steps;k++){
+            const t=k/steps;
+            const x=mix(a,j.c,t),y=mix(j.c,j.d,t),z=mix(j.d,b,t);
+            emit(mix(mix(x,y,t),mix(y,z,t),t),k<=steps/2?prev:p,j.kind);
+          }
+        }else emit(b,p,'join');
+      }
+      emit(p.b,p,'line');
+    }
+    if(exit)for(let n=6;n>=0;n--)emit(exit(n/7),final,'end');
+    return segments;
+  }
+
+  function at(segments,s){
+    let lo=0,hi=segments.length-1;
+    while(lo<hi){
+      const m=(lo+hi)>>1,t=segments[m];
+      if(t.start+t.len<s)lo=m+1;else hi=m;
+    }
+    const e=segments[lo];
+    const point=mix(e.a,e.b,Math.max(0,Math.min(1,(s-e.start)/e.len)));
+    return {point,edge:e};
+  }
+  function pose(segments,s){
+    const {point,edge}=at(segments,s);
+    const a=at(segments,s-2.2).point,b=at(segments,s+2.2).point;
+    return {point,edge,angle:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI};
+  }
+  // Follow the common stem from a sheet boundary until the routes diverge.
+  // Return the neighbour's points in travel order, clipping even a partial edge.
+  function common(left,right){
+    if(!left||!right||left.mid!==right.mid||left.mid==='schema')return 0;
+    const a=left.path,b=right.path;
+    if(length(sub(a.at(-1),b[0]))>EPS)return 0;
+    if([a,b].some(path=>length(sub(path.at(-1),path[0]))<EPS))return 0;
+    let i=a.length-2,j=1,p=a.at(-1),shared=0;
+    while(i>=0&&j<b.length){
+      const u=sub(a[i],p),v=sub(b[j],p),du=length(u),dv=length(v);
+      if(du<EPS){i--;continue}
+      if(dv<EPS){j++;continue}
+      if(dot(u,v)<.99995*du*dv)break;
+      shared+=Math.min(du,dv);
+      p=du<=dv?a[i]:b[j];
+      if(du<=dv)i--;
+      if(dv<=du)j++;
+    }
+    return shared;
+  }
+  function trim(path,limit,fromEnd){
+    const points=fromEnd?[...path].reverse():path,result=[];
+    for(let i=1;i<points.length&&limit>EPS;i++){
+      const a=points[i-1],b=points[i],d=length(sub(b,a));
+      if(d<EPS)continue;
+      const stop=mix(a,b,Math.min(1,limit/d));
+      result.push(fromEnd?[stop,a,a[2]]:[a,stop,b[2]]);
+      limit-=d;
+    }
+    return fromEnd?result.reverse():result;
+  }
+  function track(pages,i,project,gap){
+    const cur=pages[i],before=common(pages[i-1],cur),after=common(cur,pages[i+1]);
+    const lead=before?trim(pages[i-1].path,before,true):[];
+    const tail=after?trim(pages[i+1].path,after,false):[];
+    const legs=[...lead,...trim(cur.path,Infinity,false),...tail];
+    const route=layout([project(legs[0][0]),...legs.map(t=>project(t[1]))],['-',...legs.map(t=>t[2])],gap);
+    const last=legs.length-tail.length;
+    const active=route.filter(t=>t.source>lead.length&&t.source<=last);
+    const base=active[0].start;
+    return {route,active:active.map(t=>({...t,start:t.start-base}))};
+  }
+  return {layout,pose,track};
+})();

@@ -93,6 +93,7 @@ function draw(){
  for(const k of ['route','symbols','leaders','pins','player']){
   $(k).replaceChildren();$(k).setAttribute('transform','translate('+extent[0]+' '+extent[1]+') scale('+scale+')')
  }
+ dropFlow();
  if(original)return;
  const bounds=$('paper').getBoundingClientRect();
  obstacles=[...document.querySelectorAll('#print text,#ink text')].map(t=>{const b=t.getBoundingClientRect();return[b.x-bounds.x,b.y-bounds.y,b.width,b.height]}).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
@@ -141,64 +142,120 @@ function clickable(g,name,fn){
  g.setAttribute('role','button');g.setAttribute('tabindex',0);g.setAttribute('aria-label',name);
  g.onclick=e=>{e.stopPropagation();fn()};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}
 }
+// One animation clock per atlas, also while the position marker is waiting at the start.
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let flowFrame=0,flowTime=0,travel=0,conveyor=null,flowPaused=false;
+function dropFlow(){
+ cancelAnimationFrame(flowFrame);flowFrame=0;flowTime=0;conveyor=null;walker=null;segments=[];
+}
+function resetFlow(){
+ flowPaused=false;travel=0;flowTime=0;
+}
+function resumeFlow(){
+ if(!conveyor||flowFrame||flowPaused||reduced.matches||document.hidden)return;
+ flowTime=0;flowFrame=requestAnimationFrame(flowTick)
+}
+function flowTick(now){
+ flowFrame=0;
+ if(!conveyor||flowPaused||reduced.matches||document.hidden)return;
+ if(flowTime)travel+=Math.min(70,now-flowTime)*.029*Math.min(2,Math.sqrt(state.speed));
+ flowTime=now;renderArrows();
+ flowFrame=requestAnimationFrame(flowTick);
+}
+document.addEventListener('visibilitychange',resumeFlow);
+reduced.addEventListener('change',()=>{renderArrows();resumeFlow()});
+
+function renderArrows(){
+ if(!conveyor)return;
+ const {track,arrows,total,pitch,small}=conveyor;
+ const phase=reduced.matches?pitch/2:(travel+pitch*.5)%pitch;
+ const [w,h]=dims(),placed=[];
+ let used=0;
+ for(let s=phase;s<total;s+=pitch){
+  const {point,edge,angle}=RouteFlow.pose(track,s);
+  const [x,y]=point;
+  if(x<0||y<0||x>w||y>h)continue;
+  // Keep an open zone around the player, the labels and any crossing stream.
+  let opacity=Math.min(1,s/7,(total-s)/7,(dist(point,conveyor.cursor)-12)/6);
+  if(opacity<=0||labels.some(([u,v,b,c])=>x>u-5&&x<u+b+5&&y>v-5&&y<v+c+5))continue;
+  for(const p of placed)opacity=Math.min(opacity,(dist(point,p)-12)/5);
+  if(opacity<=0)continue;
+  const glyph=arrows[used++];
+  const size=(small?.91:1)*(edge.pair?Math.min(.77,edge.gap*.105):1);
+  glyph.setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+') rotate('+angle.toFixed(1)+') scale('+size+')');
+  glyph.setAttribute('opacity',opacity.toFixed(2));
+  glyph.setAttribute('data-lane',edge.mode);
+  placed.push(point);
+ }
+ for(;used<arrows.length;used++)arrows[used].setAttribute('opacity',0);
+}
+function paintTrack(group,track,small){
+ const mint=state.color==='mint',front=mint?'#79f5cf':'#8e141b',back=mint?'#95c7ff':'#155885',rim=mint?'#092e29':'#fcf0d7';
+ const runs=[];
+ for(const t of track){
+  const width=(t.pair?Math.min(3.25,t.gap*.41):4.8)*(small?.89:1);
+  let r=runs.at(-1);
+  if(!r||r.mode!==t.mode||r.width!==width){
+   r={d:'M'+t.a.join(' '),width,mode:t.mode,start:t.start,pair:t.pair};runs.push(r);
+  }
+  r.d+='L'+t.b.join(' ');
+ }
+ // Draw the casing first. Leave the base visible under every moving arrow.
+ for(const layer of ['casing','base','stripes'])for(const r of runs){
+  if(layer==='stripes'&&r.mode!=='~')continue;
+  const color=r.mode==='^'?back:front;
+  const attributes={d:r.d,fill:'none','stroke-linejoin':'round','stroke-linecap':'round',
+   'data-leg':r.mode,'data-track':layer,'stroke-width':r.width+(layer==='casing'?(r.pair?2.35:2.8):0),
+   stroke:layer==='casing'?rim:color};
+  if(r.mode==='~'&&layer==='base')attributes.stroke=mint?'#44736b':'#e0c498';
+  if(layer==='stripes'){
+   attributes['stroke-dasharray']='9 7';attributes['stroke-dashoffset']=-r.start;
+  }
+  el('path',attributes,group)
+ }
+ const total=track.at(-1).start+track.at(-1).len;
+ const pitch=Math.min(small?32:39,Math.max(22,total/4));
+ const arrows=[],belt=el('g',{class:'belt','aria-hidden':'true'},group);
+ for(let k=0;k<Math.ceil(total/pitch)+1;k++){
+  arrows.push(el('path',{class:'chevron',d:'M-3.6 -3.7 L1.4 0 L-3.6 3.7 L-.5 3.7 L4.4 0 L-.5 -3.7 Z',
+   fill:rim,stroke:rim,'stroke-linejoin':'round','stroke-width':.8,opacity:0},belt));
+ }
+ return {track,arrows,total,pitch,small,cursor:[-100,-100]}
+}
 function routeMap(){
- const s=sheet(),nodes=s.path.map(p=>screen([p[0]*units,p[1]*units]));
- const paths=nodes.slice(1).map((b,i)=>({a:nodes[i],b,mode:s.path[i+1][2],len:dist(nodes[i],b)}));
- const mint=state.color==='mint',front=mint?'#76ffdb':'#940f13',back=mint?'#92caff':'#0b578f',rim=mint?'#082820':'#fff3d8';
- segments=[];let offset=0;
- for(const [i,t]of paths.entries()){
-  if(t.len<.1)continue;
-  const pair=paths.some((z,j)=>i!==j&&z.len>1&&(z.mode==='^')!==(t.mode==='^')&&lineDistance([(t.a[0]+t.b[0])/2,(t.a[1]+t.b[1])/2],z.a,z.b)<1.4&&((z.a[0]-z.b[0])*(t.a[0]-t.b[0])+(z.a[1]-z.b[1])*(t.a[1]-t.b[1]))<-.98*z.len*t.len);
-  const angle=Math.atan2(t.b[1]-t.a[1],t.b[0]-t.a[0]),lane=pair?3.3:0;
-  const shift=p=>[p[0]-Math.sin(angle)*lane,p[1]+Math.cos(angle)*lane];
-  const a=shift(t.a),b=shift(t.b),color=t.mode==='^'?back:front;
-  segments.push({a,b,angle:angle*180/Math.PI,start:offset,len:t.len,pair,mode:t.mode,color});offset+=t.len;
-  for(let k=0;k<=t.len;k+=9)points.push([a[0]+(b[0]-a[0])*k/t.len,a[1]+(b[1]-a[1])*k/t.len])
- }
- const g=$('route');
- for(const outline of [true,false]){
-  for(const [k,t]of segments.entries()){
-   const prev=segments[k-1];const d=prev&&dist(prev.b,t.a)<10?'M'+prev.b.join(' ')+' L'+t.a.join(' ')+' L'+t.b.join(' '):'M'+t.a.join(' ')+' L'+t.b.join(' ');
-   el('path',{d,stroke:outline?rim:t.color,'stroke-width':(t.pair?3:5)+(outline?3:0),'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':t.mode==='~'?'10 9':'none',fill:'none','data-leg':t.mode},g)
-  }
- }
- const tips=[];let lastTip=null;
- for(const t of segments){
-  if(t.len<21)continue;
-  const count=Math.max(1,Math.floor(t.len/92));
-  for(let j=0;j<count;j++){
-   const r=(j+.57)/count,x=t.a[0]+r*(t.b[0]-t.a[0]),y=t.a[1]+r*(t.b[1]-t.a[1]);
-   if(lastTip&&dist(lastTip,[x,y])<33)continue;
-   lastTip=[x,y];tips.push(lastTip);el('path',{d:'M-10 -7 L8 0 L-10 7 L-6 0 Z',transform:'translate('+x+' '+y+') rotate('+t.angle+') scale('+(t.pair?.72:1)+')',fill:t.color,stroke:rim,'stroke-width':2.6},g)
-  }
- }
- // Place a directional chevron on bends made of many short samples, too.
- for(let at=52;at<offset;at+=94){
-  const t=segments.find(k=>at>=k.start&&at<k.start+k.len);if(!t||t.len>21)continue;
-  const f=(at-t.start)/t.len,x=t.a[0]+f*(t.b[0]-t.a[0]),y=t.a[1]+f*(t.b[1]-t.a[1]);
-  if(tips.some(pt=>dist(pt,[x,y])<43))continue;
-  tips.push([x,y]);el('path',{d:'M-9 -6 L8 0 L-9 6 L-5 0 Z',transform:'translate('+x+' '+y+') rotate('+t.angle+')',fill:t.color,stroke:rim,'stroke-width':2.6},g)
+ const s=sheet(),project=([x,y])=>screen([x*units,y*units]),nodes=s.path.map(project);
+ const small=dims()[0]<540;
+ const {route,active}=RouteFlow.track(plates,state.i,project,small?7.3:8.6);
+ segments=active;conveyor=paintTrack($('route'),route,small);
+ // Keep callouts off the entire envelope including the other lane.
+ for(const {a,b,len}of route){
+  const count=Math.ceil(len/8);
+  for(let k=0;k<count;k++)points.push([a[0]+(b[0]-a[0])*k/count,a[1]+(b[1]-a[1])*k/count])
  }
  const pins=[];
- for(const [i,t]of s.tags.entries()){
+ for(const t of s.tags){
   const at=nodes[t.i],existing=pins.find(q=>dist(at,q.at)<5);
   if(existing&&existing.label===t.label)continue;
   pins.push({at,label:t.label,back:s.path[t.i][2]==='^',i:pins.length+1})
  }
  for(const p of pins)callout(p.at,p.label,p.i,p.back?'back':'');
  if(s.danger){
-  const [x,y,name]=s.danger,at=screen([x*units,y*units]);
+  const [x,y,name]=s.danger,at=project([x,y]);
   el('ellipse',{cx:at[0],cy:at[1],rx:20,ry:24,fill:'#b1372c35',stroke:'#9d3225','stroke-width':2.6,'stroke-dasharray':'5 4'},$('symbols'));
   callout(at,name,'!','risk')
  }
- walker=el('g',{'aria-hidden':true},$('player'));el('image',{href:D.markers.player,x:-16,y:-16,width:32,height:32,style:'filter:drop-shadow(0 1px 2px black)'},walker);position()
+ const size=small?19:22;
+ walker=el('g',{'aria-hidden':true},$('player'));
+ el('image',{href:D.markers.player,x:-size/2,y:-size/2,width:size,height:size,style:'filter:drop-shadow(0 1px 1px #071f1f) drop-shadow(0 0 1px #000)'},walker);
+ position();renderArrows();resumeFlow()
 }
 function position(){
  if(!walker||!segments.length)return;
- const last=segments.at(-1),amount=(last.start+last.len)*fraction,t=segments.find(p=>p.start+p.len>=amount)||last;
- const f=Math.max(0,Math.min(1,(amount-t.start)/t.len));
- walker.setAttribute('transform','translate('+(t.a[0]+(t.b[0]-t.a[0])*f)+' '+(t.a[1]+(t.b[1]-t.a[1])*f)+') rotate('+(90+t.angle)+')');
- $('seek').value=Math.round(fraction*1000)
+ const end=segments.at(-1),pose=RouteFlow.pose(segments,(end.start+end.len)*fraction);
+ conveyor.cursor=pose.point;
+ walker.setAttribute('transform','translate('+pose.point.join(' ')+') rotate('+(pose.angle+90)+')');
+ $('seek').value=Math.round(fraction*1000);
+ if(!flowFrame||!running)renderArrows()
 }
 function placeMap(){
  const wanted=items.filter(p=>p.map===mi.id).sort((a,b)=>Number(b===selected)-Number(a===selected));
@@ -253,6 +310,7 @@ function mode(k){
  if(!isRoute()){inventory();chooseItem(selected)}else go(state.i);
 }
 function go(i){
+ resetFlow();
  state.i=Math.max(0,Math.min(plates.length-1,i));original=false;fraction=0;waiting=0;previous=null;
  setBase();renderUI();fit();persist()
 }
@@ -260,13 +318,13 @@ function move(by){
  stop();if(isRoute())go(state.i+by);else browse(by)
 }
 function setPlay(){ $('play').textContent=running?'Ⅱ　暂停':fraction>=1?'▶　重播':fraction>0?'▶　继续':'▶　播放';$('play').setAttribute('aria-pressed',String(running)) }
-function stop(){running=false;cancelAnimationFrame(raf);previous=null;setPlay()}
+function stop(){if(running){flowPaused=true;cancelAnimationFrame(flowFrame);flowFrame=0}running=false;cancelAnimationFrame(raf);previous=null;setPlay()}
 function play(){
  if(running){stop();return}
  if(!isRoute())return;
  if(original){original=false;setBase();draw()}
  if(fraction>=1){fraction=0;waiting=0}
- running=true;previous=null;setPlay();raf=requestAnimationFrame(tick)
+ running=true;flowPaused=false;resumeFlow();previous=null;setPlay();raf=requestAnimationFrame(tick)
 }
 function tick(time){
  if(!running)return;
@@ -346,7 +404,7 @@ $('search').oninput=()=>fillList(false);$('close').onclick=()=>$('dialog').close
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>mode(b.dataset.mode));
 for(const [k,dx]of [['back',-1],['forward',1]])$(k).onclick=()=>{stop();if(isRoute())go(plates.findIndex(s=>s.ch===pad(+sheet().ch+dx)));else browse(dx)};
 $('play').onclick=play;$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('auto').onclick=()=>{state.auto=!state.auto;$('auto').setAttribute('aria-pressed',String(state.auto));persist()};
-$('speed').onchange=e=>{state.speed=+e.target.value;persist()};$('seek').oninput=e=>{stop();fraction=+e.target.value/1000;waiting=0;position();setPlay()};
+$('speed').onchange=e=>{state.speed=+e.target.value;persist()};$('seek').oninput=e=>{stop();if(original){original=false;setBase();draw()}fraction=+e.target.value/1000;waiting=0;position();setPlay()};
 $('expand').onclick=()=>document.body.classList.toggle('open');
 $('original').onclick=()=>{stop();original=!original;setBase();draw()};
 $('locate').onclick=()=>{original=false;setBase();fit()};$('fit').onclick=()=>fit(true);
@@ -359,6 +417,16 @@ map.onpointercancel=map.onpointerup=()=>drag=null;
 map.addEventListener('wheel',e=>{e.preventDefault();const r=map.getBoundingClientRect();zoomTo(e.deltaY>0?.87:1.15,e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)},{passive:false});
 window.onkeydown=e=>{if($('dialog').open||e.target.closest('input,select,button'))return;if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1);if(e.key===' '){e.preventDefault();play()}};
 document.body.classList.toggle('song',state.style==='song');
-mode(state.mode);
+// V4.1 inserted the return trip immediately after sheet 38.
+if(!state.edition&&state.i>=38)state.i++;
+state.edition='4.1';
+function openSheetLink(){
+ const target=/^#route-(\d+)$/.exec(location.hash);
+ const number=Number(target?.[1]);
+ if(!Number.isInteger(number)||number<1||number>plates.length)return false;
+ state.i=number-1;mode('route');return true
+}
+window.addEventListener('hashchange',openSheetLink);
+if(!openSheetLink())mode(state.mode);
 new ResizeObserver(()=>fit(!isRoute())).observe($('paper'));
 Promise.all(['Hand','Body','Printed','Song'].map(f=>document.fonts.load('20px '+f))).then(()=>{drawBase();draw()});

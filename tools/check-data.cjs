@@ -3,6 +3,8 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx=vm.createContext({window:{}});
 for(const f of ['data.js','routes.js'])vm.runInContext(read(f),ctx);
 new vm.Script(read('app.js'));
+vm.runInContext(read('flow.js'),ctx);
+const flow=vm.runInContext('RouteFlow',ctx);
 const {BOOK:D,PLATES:pages}=ctx.window,maps=new Map(D.maps.map(m=>[m.id,m]));
 function asset(f){assert(f&&!f.includes('..')&&fs.statSync(path.join(root,f)).size>0,f)}
 function valid(x,y,w=800,h=594){assert(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x<=w&&y<=h,[x,y,w,h].join(' '))}
@@ -44,6 +46,19 @@ for(const difficulty of ['light','standard','hard'])for(const ng of [false,true]
   if(category==='memo')assert(rows.some(p=>p.number===59&&p.chapter===(ng?'04':'11')))
  }
 }
+const reception=pages.find(p=>p.name==='绕过接待台 → 开门取钥匙');
+const exit=pages[pages.indexOf(reception)+1];
+assert(reception.tip.includes('{reception}'));
+assert(pages.every(p=>!/[{}]/.test(p.risk)),'unresolved substitution in encounter notes');
+// Coordinates projected from the door link, lobby counter opening and cabinet approach.
+const via=[[452,444.3],[378,459],[374,476],[371.43,492.11],[364.7,492.11],[357.96,492.11],[307.9,506.7]];
+for (const [sheet,order] of [[reception,via],[exit,via.slice().reverse()]]){
+ assert.equal(sheet.mid,'Hospital_FW_1F');let prev=-1;
+ for (const [x,y]of order){
+  prev=sheet.path.findIndex(([u,v],i)=>i>prev&&Math.hypot(u-x,v-y)<.25);
+  assert(prev>=0,'reception threshold missing '+sheet.name);
+ }
+}
 const ordered=(steps,labels)=>{let i=-1;for(const text of labels){i=steps.findIndex((s,k)=>k>i&&s.includes(text));assert(i>=0,text)}};
 for(const [i,p]of pages.entries()){
  if(p.mid==='schema')totals.schematics++;else assert(maps.has(p.mid));
@@ -64,5 +79,34 @@ ordered(tags,['衣柜内钻缝','下Ⅱ梯','上Ⅰ梯','下Ⅲ梯','拿小钥�
 ordered(tags,['寄存装备','录像带和钥匙','锅炉房拿钥匙','厨房再装阀门','取回全部装备','取走廊钥匙','播放录像带','双三角头','最终战']);
 for(const [ch,mid,x,y]of [['05','Hospital_FW_BF',589,359],['05','Hospital_FW_2F',608,353],['06','Hospital_OW_BF',306,256],['12','LakeviewHotel_FW_2F',381,247],['12','LakeviewHotel_FW_BF',381,289],['10','Labyrinth_FearPathUp',402,271]]){
  assert(pages.some(p=>p.mid===mid&&p.ch===ch&&p.path.some(v=>Math.hypot(v[0]-x,v[1]-y)<3)),mid+' '+x+' '+y)
+}
+// Test clipped shared sections, cross-sheet continuity and U-turns at
+// overview scale as well as when zoomed into a corridor.
+for(const zoom of [.45,1.5,4]){
+ const project=([x,y])=>[x*zoom,y*zoom];
+ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ let last=null;
+ for(const [i,p]of pages.entries()){
+  const {route,active}=flow.track(pages,i,project,8.6);
+  assert(active.length>0 && active[0].start===0,p.name);
+  for(const [j,t] of route.entries()){
+   assert(Number.isFinite(t.len)&&t.len>0&&Number.isFinite(t.angle),p.name);
+   if(j)assert(dist(t.a,route[j-1].b)<1e-4,'interrupted track '+p.name);
+   if(t.len<=12)continue;
+   for(const s of route.slice(0,j)){
+    if(s.len<=12)continue;
+    const x=(s.b[0]-s.a[0])/s.len,y=(s.b[1]-s.a[1])/s.len;
+    const projectAlong=q=>(q[0]-s.a[0])*x+(q[1]-s.a[1])*y;
+    const away=q=>Math.abs((q[0]-s.a[0])*y-(q[1]-s.a[1])*x);
+    const u=projectAlong(t.a),v=projectAlong(t.b);
+    const shared=Math.min(Math.max(u,v),s.len)-Math.max(0,Math.min(u,v));
+    assert(shared<=10||Math.max(away(t.a),away(t.b))>=4.8,'overprinted lanes '+p.name);
+   }
+  }
+  if(i&&p.mid===pages[i-1].mid&&dist(p.path[0],pages[i-1].path.at(-1))<.01){
+   assert(dist(last,active[0].a)<.1,'cross-sheet discontinuity '+p.name);
+  }
+  last=active.at(-1).b;
+ }
 }
 console.log(JSON.stringify(totals));
