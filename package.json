@@ -1,0 +1,8 @@
+{
+  "name": "silent-hill-2-route-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "寂静岭2重制版中文互动地图与全流程收藏攻略",
+  "scripts": {"test": "node tools/check-data.cjs"},
+  "engines": {"node": ">=18"}
+}

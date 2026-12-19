@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172824"><meta name="description" content="寂静岭2重制版中文互动地图：全流程、68份备忘录、26张照片、26处旧日回想、难度密码与物资筛选。"><title>寂静岭2 · 中文全流程地图</title><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><span class="seal">II</span><div><strong>寂静岭2</strong><span>中文全流程地图 <small>REMAKE</small></span></div></div><nav aria-label="攻略栏目"><button data-panel="guide" class="active">流程</button><button data-panel="collect">收藏</button><button data-panel="puzzles">解谜</button><button data-panel="endings">结局</button><button data-panel="about">核对</button></nav><a class="repo-link" id="repoLink" href="https://github.com/xuanranran/silent-hill-2-route-atlas" target="_blank" rel="noopener">GitHub ↗</a></header>
+<div class="workspace">
+ <aside class="sidebar">
+  <div class="control-section"><label for="chapter">章节</label><select id="chapter"></select><label for="floor">区域 / 楼层</label><select id="floor"></select></div>
+  <details class="control-section" open><summary>本局设置</summary><div class="two-cols"><label>战斗难度<select id="combat"><option value="light">简单</option><option value="standard" selected>标准</option><option value="hard">困难</option></select></label><label>谜题难度<select id="puzzle"><option value="light">简单</option><option value="standard" selected>标准</option><option value="hard">困难</option></select></label></div><label class="check"><input type="checkbox" id="ngplus">新游戏＋</label><p class="hint" id="difficultyHint">密码与谜题道具按谜题难度显示。</p></details>
+  <div class="control-section search-wrap"><input type="search" id="search" placeholder="搜索钥匙、房间、照片、药瓶…" aria-label="搜索地图地点"><div id="searchResults" hidden></div></div>
+  <details class="control-section" open><summary>地图筛选 <button id="filterReset" class="tiny" type="button">重置</button></summary><div id="filters"></div></details>
+  <details class="control-section"><summary>地图与路线显示</summary><label class="check"><input type="checkbox" id="labels" checked>简体中文区域名</label><label class="check"><input type="checkbox" id="hideDone">隐藏已收集</label><label class="check"><input type="checkbox" id="mesh">显示导航覆盖</label><label class="check"><input type="checkbox" id="avoid" checked>提高怪物刷出点附近的路径成本</label><p class="hint">怪物会移动。路线成本只是按刷出点估计，不代表安全保证。</p></details>
+  <div class="control-section progress-section"><div id="progress"></div><div class="button-row"><button id="exportProgress">导出进度</button><label class="button" for="importProgress">导入进度<input type="file" id="importProgress" accept="application/json" hidden></label></div></div>
+ </aside>
+ <main class="map-column">
+  <div class="map-heading"><div><span id="chapterCaption" class="eyebrow"></span><h1 id="mapTitle"></h1></div><span class="badge" id="mapCount"></span></div>
+  <div class="map-stage" id="mapStage"><svg id="mapSvg" viewBox="0 0 2048 2048" role="img" aria-label="游戏地图，可拖动缩放"><image id="mapImage" width="2048" height="2048"></image><g id="mapLabels"></g><g id="meshLayer"></g><g id="routeLayer"></g><g id="pointLayer"></g><g id="positionLayer"></g></svg><div class="map-controls"><button id="zoomIn" title="放大" aria-label="放大">＋</button><button id="zoomOut" title="缩小" aria-label="缩小">−</button><button id="fit" title="恢复全图">全图</button><button id="setStartMap" title="点击地图设置当前位置">设起点</button></div><div class="map-key"><span class="line-key"></span>路线 <span class="dot-key"></span>刷出点 <span class="passage-key">↔</span>交互通路</div><span id="mapModeHint">拖动地图 · 滚轮缩放 · 点标记查看</span></div>
+  <div class="route-bar"><div id="routeStatus" role="status">选择一个地点，可定位、收集或设为路线起点。</div><div class="button-row"><button id="prevTarget">上一项</button><button id="nextTarget" class="accent">下一项</button><button id="animateRoute">演示路线</button><button id="clearRoute" class="quiet">清除</button></div></div>
+  <section id="pointDetail" class="point-detail" aria-live="polite"><div class="empty-detail"><span>选一个地图标记</span><p>任务物品、收藏品、物资和通行口都可以单独查看。</p></div></section>
+ </main>
+ <aside class="info-panel"><div id="panelContent"></div></aside>
+</div><div id="toast" role="status" hidden></div><script src="data.js"></script><script src="app.js"></script></body></html>

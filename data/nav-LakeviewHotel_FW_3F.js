@@ -1,0 +1,1 @@
+window.SH2_GRAPHS=window.SH2_GRAPHS||{};window.SH2_GRAPHS["LakeviewHotel_FW_3F"]={"nodes":[],"polygons":[],"edges":[],"world":[],"portalEdges":[]};

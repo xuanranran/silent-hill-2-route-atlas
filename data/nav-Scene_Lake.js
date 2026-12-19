@@ -1,0 +1,1 @@
+window.SH2_GRAPHS=window.SH2_GRAPHS||{};window.SH2_GRAPHS["Scene_Lake"]={"nodes":[],"polygons":[],"edges":[],"world":[],"portalEdges":[]};
