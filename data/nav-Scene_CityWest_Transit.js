@@ -1,1 +1,0 @@
-window.SH2_GRAPHS=window.SH2_GRAPHS||{};window.SH2_GRAPHS["Scene_CityWest_Transit"]={"version":3,"nodes":[],"world":[],"polygons":[],"basis":[],"globalNodes":[],"edges":[],"portalEdges":[],"portalGates":{},"gates":{},"transitions":[]};

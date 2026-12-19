@@ -1,69 +1,309 @@
 'use strict';
-(() => {
- const D=window.SH2_DATA, $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
- const mapById=Object.fromEntries(D.maps.map(m=>[m.id,m])), pointById=Object.fromEntries(D.points.map(p=>[p.id,p]));
- const C={route:['路线步骤','#830105','→'],quest:['任务物品','#ad813e','钥'],memo:['备忘录','#9d6644','记'],photo:['奇怪照片','#586f94','照'],glimpse:['旧日回想','#697245','忆'],drink:['健康饮料','#438b6d','药'],syringe:['注射器','#5b8e87','针'],handgun:['手枪子弹','#ae9349','弹'],shotgun:['霰弹枪子弹','#bd7851','霰'],rifle:['步枪子弹','#7d8754','步'],weapon:['武器','#5b675b','武'],map:['地图','#82765c','图'],save:['存档点','#b43f32','存'],enemy:['怪物刷出点','#bd5342','!'],passage:['门 / 穿缝 / 梯子','#7f73a8','↔'],lock:['钥匙锁','#9c7145','锁'],note:['其他字条','#8b806e','文']};
- const defaults={chapter:'01',map:'RoadToCity',puzzle:'standard',combat:'standard',ngplus:false,routeFocus:true,labels:true,hideDone:false,mesh:false,avoid:true,done:{},defeated:{},start:null,filters:Object.fromEntries(Object.keys(C).map(k=>[k,['quest','memo','photo','glimpse','save','enemy'].includes(k)]))};
- let saved={};try{saved=JSON.parse(localStorage.getItem('sh2-atlas-v1')||'{}')}catch{}
- let state={...defaults,...saved,filters:{...defaults.filters,...saved.filters},done:{...(saved.done||{})},defeated:{...(saved.defeated||{})}};
- if(!mapById[state.map])state.map='RoadToCity';if(!D.chapters.some(c=>c.id===state.chapter))state.chapter='01';
- let panel='guide',selected=null,view=[0,0,2048,2048],route=[],animationId=0,picking=false,graph=null,adj=[],loadVersion=0;
- const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const safeSave=()=>{try{localStorage.setItem('sh2-atlas-v1',JSON.stringify(state))}catch{toast('浏览器未允许保存进度，请使用导出进度。')}};
- const ch=()=>D.chapters.find(c=>c.id===state.chapter), currentMap=()=>mapById[state.map];
- const eligible=p=>p.difficulties.includes(state.puzzle)&&(!p.ngplus||state.ngplus)&&(!p.normalonly||!state.ngplus);
- const allEligible=()=>D.points.filter(eligible);
- const categoryName=p=>(C[p.category]||['地点'])[0];
- const done=p=>!!state.done[p.id]||p.category==='enemy'&&!!state.defeated[p.id];
- function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,3500)}
- function svg(tag,attrs,parent){const n=document.createElementNS(NS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,String(v)));if(parent)parent.appendChild(n);return n}
- function pixel(world,m=currentMap()){const[x,y]=world,[cs,sn]=m.rotation,[sx,sy]=m.scale,[ox,oy]=m.offset;return[(cs*x-sn*y)*sx+ox,(sn*x+cs*y)*sy+oy]}
- function world(xy,m=currentMap()){const[x,y]=xy,[cs,sn]=m.rotation,[sx,sy]=m.scale,[ox,oy]=m.offset;const a=(x-ox)/sx,b=(y-oy)/sy;return[cs*a+sn*b,-sn*a+cs*b,0]}
- const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
- function visiblePoints(){return D.points.filter(p=>p.map===state.map&&eligible(p)&&(!state.routeFocus||!window.SH2_JOURNEY||p.id===selected||window.SH2_JOURNEY.isRelevant(p))&&(p.category!=='route'||p.id===selected)&&state.filters[p.category]&&(!state.hideDone||!done(p)))}
- function drawLabels(){const layer=$('mapLabels');layer.replaceChildren();if(!state.labels)return;const seen=new Set();for(const l of currentMap().labels){const key=[l.text,Math.round(l.x/4),Math.round(l.y/4)].join(':');if(seen.has(key))continue;seen.add(key);const n=svg('text',{x:l.x,y:l.y,'font-size':Math.min(40,Math.max(18,l.size)),transform:l.angle?`rotate(${l.angle} ${l.x} ${l.y})`:''},layer);n.textContent=l.text;n.style.fill=l.color||'#000';n.style.opacity=l.opacity??.65}}
- function mediaFor(p){return p.media||D.media?.[p.item||('glimpse:'+p.number)]||null}
- function markerFor(p){if(p.category==='route')return D.markers?.door||'assets/markers/Map_Marker_Opened_01_B_TB.webp';if(p.category==='save')return D.markers?.save||'assets/markers/Map_Marker_Save_01_A_TB.webp';if(p.category==='passage')return p.name.includes('梯')?(D.markers?.ladder||'assets/markers/Map_Marker_Ladder_01_A_TB.webp'):(D.markers?.door||'assets/markers/Map_Marker_Opened_01_B_TB.webp');if(p.category==='lock')return D.markers?.lock||'assets/markers/Map_Marker_LockedKey_01_A.webp';return mediaFor(p)?.image||p.icon||D.categoryImages?.[p.category]||D.markers?.warning||'assets/markers/Map_Marker_HintAlarming_01_A_TB.webp'}
- function drawPoints(){const layer=$('pointLayer');layer.replaceChildren();const ps=visiblePoints().sort((a,b)=>(a.id===selected?-10:0)-(b.id===selected?-10:0)),scale=view[2]/Math.max(1,$('mapStage').clientWidth),occupied=[];$('mapCount').textContent=`${ps.length} 个显示地点`;for(const p of ps){const[x,y]=p.xy;if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>currentMap().width||y<0||y>currentMap().height)continue;const size=p.category==='save'?20:p.category==='passage'?22:34;let dx=0,dy=0;const candidates=[[0,0],[25,-25],[-25,-25],[25,25],[-25,25],[0,-43],[43,0],[-43,0],[0,43]];for(const q of candidates){const xx=x/scale+q[0],yy=y/scale+q[1];if(occupied.every(r=>Math.abs(r[0]-xx)>(r[2]+size)/2+3||Math.abs(r[1]-yy)>(r[2]+size)/2+3)){dx=q[0];dy=q[1];occupied.push([xx,yy,size]);break}}if(dx||dy)svg('path',{d:`M${x} ${y} L${x+dx*scale} ${y+dy*scale}`,class:'poi-leader'},layer);const g=svg('g',{class:'poi'+(done(p)?' done':'')+(selected===p.id?' selected':''),transform:`translate(${x+dx*scale} ${y+dy*scale}) scale(${scale})`,tabindex:'0',role:'button','data-point':p.id,'aria-label':`${categoryName(p)}：${p.name}`},layer);svg('title',{},g).textContent=p.name+(p.number?` · #${p.number}`:'');if(p.category!=='save'&&p.category!=='passage')svg('rect',{x:-size/2-2,y:-size/2-2,width:size+4,height:size+4,rx:4,class:'poi-picture-frame'},g);const media=mediaFor(p),href=markerFor(p);if(media?.atlas){const sub=svg('svg',{x:-size/2,y:-size/2,width:size,height:size,viewBox:`${media.width/2} 0 ${media.width/2} ${media.height}`,preserveAspectRatio:'xMidYMid slice'},g);svg('image',{href,width:media.width,height:media.height},sub)}else svg('image',{x:-size/2,y:-size/2,width:size,height:size,href,preserveAspectRatio:p.category==='glimpse'?'xMidYMid slice':'xMidYMid meet'},g);if(p.number){const label=svg('text',{x:0,y:size/2+12,class:'poi-name'},g);label.textContent=categoryName(p).replace('奇怪照片','照片').replace('备忘录','字条').replace('旧日回想','回响')+' '+p.number}g.onclick=e=>{e.stopPropagation();selectPoint(p.id)};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectPoint(p.id)}}}drawPosition()}
- function drawPosition(){const l=$('positionLayer');l.replaceChildren();if(state.start?.map===state.map){const p=state.start.xy,scale=view[2]/Math.max(1,$('mapStage').clientWidth);const g=svg('g',{transform:`translate(${p[0]} ${p[1]}) scale(${scale})`},l);svg('image',{href:D.markers?.player||'assets/markers/PlayerPointer_01_C_TB.webp',x:-16,y:-16,width:32,height:32},g);svg('text',{x:0,y:29,class:'poi-name'},g).textContent='当前位置'}}
- function drawMesh(){const l=$('meshLayer');l.replaceChildren();if(!state.mesh||!graph)return;for(const p of graph.polygons)svg('polygon',{points:p.map(x=>x.join(',')).join(' '),fill:'#38a8ad12',stroke:'#267d9980','stroke-width':1.4},l)}
- function mapBounds(){const m=currentMap();return[0,0,m.width,m.height]}
- function applyView(){const m=currentMap(),w=Math.max(200,Math.min(m.width,view[2])),h=w*m.height/m.width;view=[Math.max(0,Math.min(m.width-w,view[0])),Math.max(0,Math.min(m.height-h,view[1])),w,h];$('mapSvg').setAttribute('viewBox',view.join(' '));$('zoomOut').disabled=w>=m.width-.1;if(window.SH2_ATLAS)drawPoints();window.dispatchEvent(new CustomEvent('atlas:view'))}
- function zoom(factor,center){const c=center||[view[0]+view[2]/2,view[1]+view[3]/2],m=currentMap(),w=Math.max(200,Math.min(m.width,view[2]*factor)),h=w*m.height/m.width;view=[c[0]-(c[0]-view[0])*w/view[2],c[1]-(c[1]-view[1])*h/view[3],w,h];applyView()}
- function floorOptions(){const maps=D.maps.filter(m=>(m.chapters||[m.chapter]).includes(state.chapter));$('floor').innerHTML=maps.map(m=>`<option value="${esc(m.id)}">${esc(m.title)}</option>`).join('');if(!maps.some(m=>m.id===state.map))state.map=maps[0]?.id||'RoadToCity';$('floor').value=state.map}
- async function loadGraph(mid){const version=++loadVersion;graph=null;adj=[];if(!window.SH2_GRAPHS?.[mid])await new Promise(resolve=>{const s=document.createElement('script');s.src='data/nav-'+encodeURIComponent(mid)+'.js?v=2';s.onload=resolve;s.onerror=()=>{s.remove();resolve()};document.head.appendChild(s)});if(version!==loadVersion)return;graph=window.SH2_GRAPHS?.[mid]||null;if(graph){adj=graph.nodes.map(()=>[]);graph.edges.forEach((e,i)=>{adj[e[0]].push({to:e[1],gate:i,portal:null,via:[[(e[2][0]+e[3][0])/2,(e[2][1]+e[3][1])/2]]});adj[e[1]].push({to:e[0],gate:i,portal:null,via:[[(e[2][0]+e[3][0])/2,(e[2][1]+e[3][1])/2]]})});for(const e of graph.portalEdges){adj[e[0]].push({to:e[1],portal:e[2],via:[e[3],e[4]]});if(!e[5])adj[e[1]].push({to:e[0],portal:e[2],via:[e[4],e[3]]})}}drawMesh();if(selected&&state.start?.map===mid)planRoute(pointById[selected])}
- function setMap(mid,keepView=false){if(!mapById[mid])return;state.map=mid;state.chapter=(mapById[mid].chapters||[mapById[mid].chapter]).includes(state.chapter)?state.chapter:mapById[mid].chapter;$('chapter').value=state.chapter;floorOptions();const m=currentMap();$('mapTitle').textContent=m.title;$('chapterCaption').textContent=`第 ${state.chapter} 章 · ${ch().name}`;$('mapImage').setAttribute('href',m.image);$('mapImage').setAttribute('width',m.width);$('mapImage').setAttribute('height',m.sourceHeight||m.height);$('mapStage').style.setProperty('--map-ratio',String(m.width/m.height));if(!keepView){view=mapBounds();applyView()}clearRoute(false);drawLabels();drawPoints();renderPanel();renderFilters();loadGraph(mid);safeSave();window.dispatchEvent(new CustomEvent('atlas:map',{detail:{map:mid,chapter:state.chapter}}))}
- function renderFilters(){const ps=allEligible().filter(p=>p.map===state.map);$('filters').innerHTML=Object.entries(C).map(([key,[name,color]])=>`<label class="check filter-item"><input type="checkbox" data-filter="${key}" ${state.filters[key]?'checked':''}><img src="${esc(D.categoryImages?.[key]||D.markers?.warning||'')}" alt="">${esc(name)}<small class="filter-count">${ps.filter(p=>p.category===key).length}</small></label>`).join('');$('filters').querySelectorAll('input').forEach(n=>n.addEventListener('change',()=>{state.filters[n.dataset.filter]=n.checked;safeSave();drawPoints()}))}
- function renderProgress(){const data=allEligible();$('progress').innerHTML=['memo','photo','glimpse'].map(cat=>{const target=D.meta.collectibles[cat],all=new Map();data.filter(p=>p.category===cat&&p.number).forEach(p=>all.set(p.number,all.get(p.number)||done(p)));const n=[...all.values()].filter(Boolean).length;return`<div class="progress-meter"><div><span>${C[cat][0]}</span><span>${n} / ${target}</span></div><div class="progress-track"><i style="width:${100*n/target}%"></i></div></div>`}).join('')}
- function toggleDone(p){if(p.category==='enemy')state.defeated[p.id]=!state.defeated[p.id];else state.done[p.id]=!state.done[p.id];safeSave();drawPoints();renderProgress();renderPanel();renderDetail(p);if(selected&&state.start)planRoute(pointById[selected])}
- function renderDetail(p){const m=mapById[p.map],n=p.number?` #${p.number}`:'';const isDone=done(p);$('pointDetail').innerHTML=`<div class="detail-top">${p.icon?`<img class="item-icon" src="${esc(p.icon)}" alt="${esc(p.name)}" loading="lazy">`:''}<div><span class="point-title-prefix">${esc(categoryName(p)+n)}</span><h2>${esc(p.name)}</h2><p>${esc(m.title)}${p.quantity?' · 配置数量 '+esc(p.quantity):''}</p></div></div><p>${esc(p.note||(p.category==='memo'?'拾取后确认进入备忘录列表。':p.category==='photo'?'拾取并检查照片；右上编号为攻略收集顺序。':'按本局剧情推进至此处后检查。'))}</p>${p.requires?.length?`<p>需要：${p.requires.map(k=>esc(D.items[k]?.name||k)).join('、')}</p>`:''}${p.category==='passage'&&p.ends?'<p>短线两端是实际交互入口与出口；请从能接近的一侧触发。</p>':''}${p.ngplus?'<p class="badge">新游戏＋限定</p>':''}<div class="button-row"><button id="detailDone" class="accent">${p.category==='enemy'?(isDone?'恢复怪物标记':'标为已清怪'):(p.category==='lock'?(isDone?'恢复未解锁':'标为已解锁'):(isDone?'取消已收集':'标为已收集'))}</button><button id="detailStart">以此为起点</button><button id="detailRoute">规划到这里</button></div><p class="metadata">场景：${esc(p.level)}<br>位置依据：${p.basis==='interaction_reward'?'互动 / 剧情奖励关联点':p.basis==='actor_and_class_default'?'场景对象与类默认值':'场景摆放对象'}${p.node===undefined?' · 此点缺少已连通的导航覆盖':''}</p>`;$('detailDone').onclick=()=>toggleDone(p);$('detailStart').onclick=()=>setStart(p);$('detailRoute').onclick=()=>planRoute(p);drawPassage(p);window.dispatchEvent(new CustomEvent('atlas:point',{detail:{id:p.id}}))}
- function drawPassage(p){$('routeLayer').querySelectorAll('.endpoint').forEach(n=>n.remove());if(p.map!==state.map||!p.ends)return;svg('line',{class:'endpoint',x1:p.ends[0][0],y1:p.ends[0][1],x2:p.ends[1][0],y2:p.ends[1][1],stroke:'#830105','stroke-width':3,'stroke-dasharray':'4 5','vector-effect':'non-scaling-stroke'},$('routeLayer'));const scale=view[2]/Math.max(1,$('mapStage').clientWidth);for(const xy of p.ends)svg('image',{class:'endpoint',x:xy[0]-12*scale,y:xy[1]-12*scale,width:24*scale,height:24*scale,href:markerFor(p)},$('routeLayer'))}
- function selectPoint(id,focus=false){const p=pointById[id];if(!p)return;selected=id;if(p.map!==state.map)setMap(p.map);state.filters[p.category]=true;renderFilters();if(focus){view=[p.xy[0]-420,p.xy[1]-420*currentMap().height/currentMap().width,840,840*currentMap().height/currentMap().width];applyView()}drawPoints();renderDetail(p);if(state.start?.map===p.map)planRoute(p);$('searchResults').hidden=true}
- function setStart(p){state.start={map:p.map,point:p.id,xy:p.navAttach?.xy||p.xy,xyz:p.navAttach?.xyz||p.xyz,node:p.node};safeSave();drawPosition();$('routeStatus').textContent='起点：'+p.name+'。再选择目的地。';toast('起点已设置')}
- function closestNode(xy){if(!graph?.nodes.length)return null;let best=-1,dist=Infinity;for(let i=0;i<graph.nodes.length;i++){const d=distance(xy,graph.nodes[i]);if(d<dist){dist=d;best=i}}return{node:best,distance:dist}}
- function inventory(){const inv=new Set(D.points.filter(p=>state.done[p.id]&&p.item).map(p=>p.item));for(const p of D.points)if(p.category==='lock'&&state.done[p.id])for(const k of p.requires||[])inv.add(k);return inv}
- class Heap{constructor(){this.a=[]}push(v){const a=this.a;let i=a.length;a.push(v);while(i){let p=(i-1)>>1;if(a[p][0]<=v[0])break;a[i]=a[p];i=p}a[i]=v}pop(){const a=this.a;if(!a.length)return null;const r=a[0],v=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let c=i*2+1;if(c+1<a.length&&a[c+1][0]<a[c][0])c++;if(v[0]<=a[c][0])break;a[i]=a[c];i=c}a[i]=v}return r}get length(){return this.a.length}}
- function findPath(start,target){const n=graph.nodes.length,cost=new Float64Array(n).fill(Infinity),previous=new Int32Array(n).fill(-1),edgeBack=new Array(n),heap=new Heap(),inv=inventory(),enemies=allEligible().filter(p=>p.map===state.map&&p.category==='enemy'&&!state.defeated[p.id]);cost[start]=0;heap.push([0,start]);let iterations=0;while(heap.length&&iterations++<n*15){const[d,u]=heap.pop();if(d>cost[u]+1e-6)continue;if(u===target)break;for(const e of adj[u]){const req=e.portal?graph.portalGates?.[e.portal]:(e.gate===undefined?null:graph.gates?.[String(e.gate)]);if(req?.some(k=>!inv.has(k)))continue;const a=graph.world[u],b=graph.world[e.to];let w=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);if(state.avoid){let risk=0;for(const p of enemies){const q=p.xyz,z=Math.abs(q[2]-b[2]);if(z<180){const dd=Math.hypot(q[0]-b[0],q[1]-b[1]);if(dd<500)risk+=Math.max(0,1-dd/500)}}w*=1+Math.min(6,risk)*(state.combat==='hard'?4:state.combat==='light'?1.5:2.5)}if(e.portal)w+=80;if(cost[u]+w<cost[e.to]){cost[e.to]=cost[u]+w;previous[e.to]=u;edgeBack[e.to]=e;heap.push([cost[e.to],e.to])}}}if(!Number.isFinite(cost[target]))return null;const nodes=[],links=[];for(let v=target;v!==start;v=previous[v]){if(v<0)return null;nodes.push(v);links.push(edgeBack[v])}nodes.push(start);return{nodes:nodes.reverse(),links:links.reverse(),cost:cost[target]}}
- function planRoute(p){if(!p)return;if(p.map!==state.map){selectPoint(p.id);return}if(!state.start){$('routeStatus').textContent='先在地图上设置当前位置，或点一个地点后选“以此为起点”。';return}if(state.start.map!==p.map){$('routeStatus').textContent=`跨区目标：${p.name}。按右侧流程进入 ${currentMap().title} 后重新设置起点。`;return}if(!graph){$('routeStatus').textContent='正在读取本层通路…';return}const near=closestNode(state.start.xy),start=state.start.node??(near&&near.distance<150*Math.max(...currentMap().scale.map(Math.abs))?near.node:undefined),target=p.node;if(start===null||start===undefined||target===undefined){clearRoute(false);$('routeStatus').textContent='已定位目标；本段导航覆盖不足，请按右侧章节步骤通过。';return}const result=findPath(start,target);if(!result){clearRoute(false);$('routeStatus').textContent='当前通路未连通。先确认所需钥匙已勾选，并检查楼层、穿缝或剧情门。';return}const xy=[state.start.xy];for(const e of result.links)xy.push(...e.via);xy.push(p.navAttach?.xy||p.xy);route=xy.filter((p,i,a)=>i===0||distance(p,a[i-1])>.5);drawRoute();const meters=route.slice(1).reduce((sum,b,i)=>{const a=world(route[i]),bb=world(b);return sum+Math.hypot(a[0]-bb[0],a[1]-bb[1])/100},0);const portals=result.links.filter(e=>e.portal).length;$('routeStatus').textContent=`到 ${p.name}：约 ${Math.round(meters)} 米${portals?' · '+portals+' 处交互通路':''}。门的开放状态以本局为准。`}
- function drawRoute(){cancelAnimationFrame(animationId);const l=$('routeLayer');l.replaceChildren();if(route.length<2)return;const d=route.map((p,i)=>(i?'L':'M')+p.join(' ')).join(' ');for(const cls of['route-path back','route-path','route-path flow'])svg('path',{d,class:cls},l);if(selected)drawPassage(pointById[selected])}
- function clearRoute(message=true){cancelAnimationFrame(animationId);route=[];$('routeLayer').replaceChildren();if(message)$('routeStatus').textContent='路线已清除。'}
- function animate(){if(route.length<2){toast('先设置起点并规划一段已连通的路线');return}cancelAnimationFrame(animationId);$('routeLayer').querySelectorAll('.custom-route-walker').forEach(n=>n.remove());const path=$('routeLayer').querySelector('path'),len=path.getTotalLength(),marker=svg('g',{class:'custom-route-walker'},$('routeLayer')),started=performance.now();svg('image',{href:D.markers.player,x:-18,y:-18,width:36,height:36},marker);function frame(now){const t=Math.min(1,(now-started)/Math.min(18000,Math.max(3000,len*10))),p=path.getPointAtLength(t*len),q=path.getPointAtLength(Math.min(len,t*len+2)),angle=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI;marker.setAttribute('transform',`translate(${p.x} ${p.y}) scale(${view[2]/Math.max(1,$('mapStage').clientWidth)}) rotate(${angle+90})`);if(t<1)animationId=requestAnimationFrame(frame);else marker.remove()}animationId=requestAnimationFrame(frame)}
- function routeTargets(){const seen=new Set();const order=D.sequence.filter(s=>s.chapter===state.chapter).map(s=>pointById[s.point]).filter(p=>p&&eligible(p)&&!seen.has(p.id)&&seen.add(p.id));return order}
- function nextTarget(back=false){const targets=routeTargets();let i=targets.findIndex(p=>p.id===selected);if(back)i=Math.max(0,i-1);else{if(i<0)i=targets.findIndex(p=>!done(p));else i++;}const p=targets[i];if(!p){toast('本章已到最后一个目标，可切换下一章。');return}selectPoint(p.id,true)}
- function renderPanel(){const root=$('panelContent'),chapter=ch();if(panel==='guide'){root.innerHTML=`<span class="eyebrow">普通完整流程</span><h2>${esc(chapter.name)}</h2><p>${esc(chapter.subtitle)}</p><div class="risk-box">${esc(chapter.risk)}</div><ol class="step-list">${chapter.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="schema-note">地图标记给出位置；章节步骤说明剧情顺序。钥匙、谜题完成和单向通路可能限制可达性。${currentMap().id==='LakeviewHotel_OW_1F'?'酒店大厅楼梯：北口向南走上2F；南口向北走下B1。':''}${currentMap().schematic?'本区域没有对应游戏纸质地图，底图为导航几何示意。':''}</p><a class="subtle" href="${esc(chapter.source)}" target="_blank" rel="noopener">流程参考核对 ↗</a>`}
- else if(panel==='collect'){const ps=allEligible().filter(p=>p.chapter===state.chapter&&['memo','photo','glimpse'].includes(p.category));ps.sort((a,b)=>['memo','photo','glimpse'].indexOf(a.category)-['memo','photo','glimpse'].indexOf(b.category)||(a.number||0)-(b.number||0));const seen=new Set(),unique=ps.filter(p=>{const k=p.category+':'+p.number;if(seen.has(k))return false;seen.add(k);return true});root.innerHTML=`<h2>本章收藏</h2><p>勾选进度保存在当前浏览器。点名称可切换楼层定位。</p>${unique.map(p=>`<div class="collect-row ${done(p)?'done':''}"><input type="checkbox" data-collect="${esc(p.id)}" ${done(p)?'checked':''} aria-label="收集${esc(p.name)}"><button data-point="${esc(p.id)}">${esc(C[p.category][0])} #${p.number} · ${esc(p.name)}<small>${esc(mapById[p.map].title)}</small></button></div>`).join('')||'<p>本区域的收藏归在相邻章节，请查看全局搜索。</p>'}`;root.querySelectorAll('[data-collect]').forEach(n=>n.onchange=()=>toggleDone(pointById[n.dataset.collect]));root.querySelectorAll('[data-point]').forEach(n=>n.onclick=()=>selectPoint(n.dataset.point,true))}
- else if(panel==='puzzles'){const ps=D.puzzles.filter(p=>p.chapter===state.chapter&&(!p.name.includes('NG')||state.ngplus));root.innerHTML=`<h2>谜题与密码</h2><p>当前谜题难度：${{light:'简单',standard:'标准',hard:'困难'}[state.puzzle]}。战斗难度独立设置。</p>${ps.map(p=>`<article class="puzzle-card"><h3>${esc(p.name)}</h3><div class="answer">${esc(p.answers[state.puzzle])}</div><p>${esc(p.note)}</p></article>`).join('')||'<p>本章以剧情和任务道具通行为主。</p>'}<p class="subtle">全收藏模式需完成取得备忘录的谜题步骤，即使已知密码。</p>`;renderRecipes(root)}
- else if(panel==='endings'){root.innerHTML='<h2>八个结局</h2><p>默认路线保留正常剧情与收藏。普通结局由隐藏评分比较，不能仅靠终局选项保证。</p>'+D.endings.map(e=>`<article class="ending-card"><h3>${esc(e.name)} ${e.ng?'<span class="badge">NG＋</span>':''}</h3><p>${esc(e.notes)}</p></article>`).join('')+'<a class="subtle" target="_blank" rel="noopener" href="https://www.silenthillmemories.net/sh2_remake/endings_en.htm">结局条件参考 ↗</a>'}
- else{root.innerHTML=`<h2>数据与核对范围</h2><p>${esc(D.meta.evidence)}</p><table class="data-table"><tr><th>数据</th><th>范围</th></tr><tr><td>游戏构建</td><td>${esc(D.meta.gameBuild)}</td></tr><tr><td>简中区域地图</td><td>${D.maps.filter(m=>!m.schematic).length}</td></tr><tr><td>几何示意图</td><td>${D.maps.filter(m=>m.schematic).length}</td></tr><tr><td>备忘录 / 照片 / 回响</td><td>68 / 26 / 26</td></tr><tr><td>场景地点</td><td>${D.points.length}</td></tr></table><p>未连接游戏或PS5，当前位置由你设置。路线演示不代表实机移动。普通首轮与新游戏＋的备忘录替换已分别处理。</p><p>走线结合场景几何、原始导航与交互通道；森林另按游戏纸图和场景锚点绘制。未核准连接会暂停提示，不绘制直线穿墙。药品弹药可能受难度、随机或剧情条件影响，地图显示配置位置，数量以当前游戏为准。</p><p>刷出点并非持续巡逻范围。清怪后可点标记“已清怪”，路线会重新估算。</p><div class="data-links"><a target="_blank" rel="noopener" href="https://www.silenthillmemories.net/sh2_remake/walkthrough_en.htm">流程交叉核对</a><a target="_blank" rel="noopener" href="https://www.silenthillmemories.net/sh2_remake/memos_en.htm">68份备忘录</a><a target="_blank" rel="noopener" href="https://www.silenthillmemories.net/sh2_remake/strange_photos_en.htm">26张照片</a><a target="_blank" rel="noopener" href="https://www.silenthillmemories.net/sh2_remake/glimpses_of_the_past_en.htm">26处回响</a><a href="REPORT.md" target="_blank">版本核对记录</a></div><p class="subtle">非官方玩家攻略。游戏地图、图标及游戏名称属于相应权利人。更新：${esc(D.meta.updated)}</p>`}}
- function renderRecipes(root){const recipes=(D.recipes||[]).filter(r=>{if(r.product.startsWith('End_')&&!state.ngplus)return false;return r.required.some(k=>D.points.some(p=>p.item===k&&p.chapter===state.chapter&&eligible(p)))});if(!recipes.length)return;const sec=document.createElement('section');sec.innerHTML='<h3>本章合成</h3>'+recipes.map(r=>`<article class="puzzle-card"><strong>${esc(D.items[r.product]?.name||r.product)}</strong><p>${r.required.map(k=>esc(D.items[k]?.name||k)).join(' ＋ ')}</p><div class="button-row">${r.required.map(k=>{const p=D.points.find(p=>p.item===k&&eligible(p));return p?`<button data-recipe-point="${esc(p.id)}">定位${esc(p.name)}</button>`:''}).join('')}</div></article>`).join('');root.appendChild(sec);sec.querySelectorAll('[data-recipe-point]').forEach(n=>n.onclick=()=>selectPoint(n.dataset.recipePoint,true))}
- function onSetting(id){$(id).addEventListener('change',()=>{state[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;safeSave();renderPanel();renderProgress();renderFilters();drawLabels();drawPoints();drawMesh();if(selected&&pointById[selected])planRoute(pointById[selected]);$('difficultyHint').textContent=`${state.ngplus?'新游戏＋；失物招领备忘录由保龄球馆的信替换。':'首轮；保留失物招领备忘录。'} 战斗难度不会改变谜题密码。`})}
- $('chapter').innerHTML=D.chapters.map(c=>`<option value="${c.id}">${c.id} · ${esc(c.name)}</option>`).join('');$('chapter').value=state.chapter;$('chapter').onchange=()=>{state.chapter=$('chapter').value;state.map=D.maps.find(m=>m.chapter===state.chapter).id;selected=null;setMap(state.map)};$('floor').onchange=()=>{selected=null;setMap($('floor').value)};
- for(const id of['combat','puzzle','ngplus','routeFocus','labels','hideDone','mesh','avoid']){if($(id).type==='checkbox')$(id).checked=state[id];else $(id).value=state[id];onSetting(id)}
- document.querySelectorAll('[data-panel]').forEach(n=>n.onclick=()=>{panel=n.dataset.panel;document.querySelectorAll('[data-panel]').forEach(b=>b.classList.toggle('active',b===n));renderPanel()});
- $('filterReset').onclick=e=>{e.preventDefault();state.filters={...defaults.filters};safeSave();renderFilters();drawPoints()};$('zoomIn').onclick=()=>zoom(.76);$('zoomOut').onclick=()=>zoom(1.32);$('fit').onclick=()=>{view=mapBounds();applyView()};$('setStartMap').onclick=()=>{picking=!picking;$('mapSvg').classList.toggle('picking',picking);toast(picking?'在地图上点当前位置':'已取消设置起点')};$('prevTarget').onclick=()=>nextTarget(true);$('nextTarget').onclick=()=>nextTarget(false);$('animateRoute').onclick=animate;$('clearRoute').onclick=()=>clearRoute();
- $('search').addEventListener('input',()=>{const q=$('search').value.trim().toLowerCase();if(!q){$('searchResults').hidden=true;return}const aliases=q.replace(/药瓶|药水/g,'健康饮料').replace(/肾上腺素|打针/g,'注射器').replace(/射手步枪|猎枪/g,'步枪');const results=allEligible().filter(p=>(p.name+' '+mapById[p.map].title+' '+p.item+' '+p.note).toLowerCase().includes(aliases)).slice(0,30);$('searchResults').hidden=false;$('searchResults').innerHTML=results.map(p=>`<button data-search-point="${esc(p.id)}">${esc(p.name)}<small>${esc(mapById[p.map].title+' · '+categoryName(p))}</small></button>`).join('')||'<p>未找到；可以换用区域名或房间号。</p>';$('searchResults').querySelectorAll('[data-search-point]').forEach(n=>n.onclick=()=>selectPoint(n.dataset.searchPoint,true))});
- $('exportProgress').onclick=()=>{const blob=new Blob([JSON.stringify({format:'sh2-atlas-progress-v1',exported:new Date().toISOString(),state},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='寂静岭2-地图进度.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
- $('importProgress').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=='sh2-atlas-progress-v1'||!data.state||typeof data.state.done!=='object')throw Error();state={...defaults,...data.state,filters:{...defaults.filters,...data.state.filters}};safeSave();location.reload()}catch{toast('这份文件不是本攻略导出的有效进度。')}e.target.value=''};
- let drag=null,moved=false;const stage=$('mapSvg');function fromClient(e){const pt=stage.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(stage.getScreenCTM().inverse())}stage.onpointerdown=e=>{if(e.target.closest('.poi'))return;const p=fromClient(e);drag={id:e.pointerId,x:p.x,y:p.y,view:[...view],cx:e.clientX,cy:e.clientY};moved=false;stage.setPointerCapture(e.pointerId)};stage.onpointermove=e=>{if(!drag)return;const p=fromClient(e);if(Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)>4)moved=true;if(moved){view[0]+=drag.x-p.x;view[1]+=drag.y-p.y;applyView()}};stage.onpointerup=e=>{if(!drag)return;const wasMove=moved;drag=null;if(picking&&!wasMove){const p=fromClient(e),xy=[p.x,p.y],near=closestNode(xy);if(near&&near.distance<80){state.start={map:state.map,xy:graph.nodes[near.node],xyz:graph.world[near.node],node:near.node};toast('起点已吸附到通路')}else{state.start={map:state.map,xy,xyz:world(xy)};toast('起点已设置；该位置可能没有导航覆盖')}picking=false;stage.classList.remove('picking');safeSave();drawPosition();if(selected)planRoute(pointById[selected])}};stage.onwheel=e=>{e.preventDefault();const p=fromClient(e);zoom(e.deltaY>0?1.13:.885,[p.x,p.y])};stage.addEventListener('wheel',()=>{},{passive:false});stage.onpointercancel=()=>{drag=null};
- renderProgress();setMap(state.map);window.SH2_ATLAS={data:D,state,selectPoint,setStart,setMap,planRoute,findPath,getGraph:()=>graph,getRoute:()=>route,eligible,renderPanel,renderProgress,drawPoints,view:()=>view,currentMap,mediaFor,markerFor,toggleDone};
-})();
+const D=window.ATLAS,$=id=>document.getElementById(id),M=Object.fromEntries(D.maps.map(m=>[m.id,m])),P=Object.fromEntries(D.points.map(p=>[p.id,p]));
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const layers={quest:'任务道具',weapon:'武器',save:'存档点',memo:'备忘录',photo:'奇怪照片',glimpse:'旧日回想',enemy:'敌人',drink:'健康饮料',syringe:'注射器',handgun:'手枪弹药',shotgun:'霰弹弹药',rifle:'步枪弹药',passage:'门与通道',lock:'门锁',map:'区域地图',note:'其他字条'};
+const choices={light:'简单',standard:'标准',hard:'困难'},defaults={difficulty:'standard',combat:'standard',ng:false,chapter:'01',leg:0,speed:1,labels:true,hints:false,style:'smooth',near:true,show:['save','quest','weapon','memo','photo','glimpse','enemy'],scope:'pair'};
+let S={...defaults};try{Object.assign(S,JSON.parse(localStorage.getItem('sh2-tour-3')))}catch{}
+const save=()=>{try{localStorage.setItem('sh2-tour-3',JSON.stringify(S))}catch{}};
+const allowed=p=>p.difficulties.includes(S.difficulty)&&(!p.ngplus||S.ng)&&(!p.normalonly||!S.ng);
+const tag=n=>String(n).padStart(2,'0'),distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const ns='http://www.w3.org/2000/svg';
+function el(t,attrs,root){const e=document.createElementNS(ns,t);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);root.append(e);return e}
+let pack,chapter,legs,leg,from,to,parts,mi,part=0,mid,zoom=1,center,scale=1,manual=false,tab='Route',playing=false,frame,epoch=0,progress=0,last=0,elapsed=0,delay=0,page,loading=0,tracks=[],walker,nearby=[],hand=false;
+const view=()=>$('paper').getBoundingClientRect(),active=()=>parts[part],chInfo=()=>D.chapters.find(c=>c.id===S.chapter);
+const mode=()=>S.difficulty+(S.ng?'_ngplus':'_normal');
+function media(p){return p?.media||D.media[p?.item]||null}
+function icon(p){return p?.category==='save'?D.markers.save:p?.category==='route'?D.markers.player:p?.category==='passage'?p.name.includes('梯')?D.markers.ladder:D.markers.door:p?.category==='lock'?D.markers.lock:media(p)?.image||p?.icon||D.categoryImages[p?.category]||D.markers.warning}
+function thumb(p){return media(p)?.atlas?'<span class="thumb" style="background-image:url('+esc(icon(p))+')"></span>':'<img loading="lazy" src="'+esc(icon(p))+'" alt="">'}
+const segDist=(p,a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return distance(p,[a[0]+t*x,a[1]+t*y])};
+function resetMap(id){
+ mid=id;mi=M[mid];$('mapTitle').textContent=mi.title;$('clip').setAttribute('height',mi.height);$('paperArt').setAttribute('href',mi.image);$('paperArt').setAttribute('width',mi.width);$('paperArt').setAttribute('height',mi.sourceHeight||mi.height);$('card').hidden=true;drawLabels()
+}
+const measure=document.createElement('canvas').getContext('2d');
+function drawLabels(){
+ const g=$('labels');g.replaceChildren();if(!S.labels)return;
+ for(const l of mi.labels){
+  if(l.hand&&!S.hints)continue;
+  const [x,y,w,h]=l.box,ff=l.hand?'Hand':'Printed',sz=l.size*l.factor*96/72;
+  measure.font=sz+'px '+ff+',Body,sans-serif';
+  const metrics=measure.measureText('田Ag'),asc=metrics.fontBoundingBoxAscent||sz*1.1,lh=asc+(metrics.fontBoundingBoxDescent||sz*.3);
+  const max=l.wrap|| (l.auto?w:0);let lines=[];
+  for(const row of l.text.split(/\r?\n/)){
+   let str='';for(const c of row){if(max>0&&str&&measure.measureText(str+c).width>max+.25){lines.push(str);str=''}str+=c}lines.push(str)
+  }
+  let xx=x,yy=y,ww=w,hh=h;
+  const width=Math.max(...lines.map(r=>measure.measureText(r).width)),height=lh*lines.length;
+  if(l.autosize){ww=width;hh=height}for(const [ha,va] of l.slots){
+   if(ha!=='Fill'){xx+=(ww-width)*(ha==='Right'?1:ha==='Center'?.5:0);ww=width}
+   if(va!=='Fill'){yy+=(hh-height)*(va==='Bottom'?1:va==='Center'?.5:0);hh=height}
+  }
+  const a=l.align==='Center'?.5:l.align==='Right'?1:0;
+  const t=el('text',{fill:l.color,opacity:l.opacity,transform:l.transform,'font-family':ff+', Body, sans-serif','font-size':sz,'text-anchor':a===1?'end':a?'middle':'start'},g);
+  lines.forEach((row,i)=>el('tspan',{x:xx+ww*a,y:yy+asc+i*lh},t).textContent=row)
+ }
+}
+function group(l){
+ const r=[];for(const t of l.paths){
+  if(!r.length||r.at(-1).map!==t.map)r.push({map:t.map,lines:[]});
+  r.at(-1).lines.push(t)
+ }
+ if(!r.length)r.push({map:to.map,lines:[]});return r
+}
+function focus(full=false){
+ if(!mi)return;
+ const v=view(),fit=Math.max(mi.width/v.width,mi.height/v.height),xy=active().lines.flatMap(t=>t.points);
+ if(from.map===mid&&part===0&&leg.status==='walk')xy.push(from.xy);
+ if(to.map===mid&&part===parts.length-1)xy.push(to.xy);
+ if(!xy.length||full||manual){center=[mi.width/2,mi.height/2];zoom=1}
+ else{
+  const xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),b=Math.max(...ys),t=Math.min(...ys);
+  center=[(l+r)/2,(t+b)/2];
+  const small=mid.startsWith('City')||mid==='RoadToCity'?240:415;
+  zoom=Math.min(10,fit/Math.max((r-l)/(.76*v.width),(b-t)/(.72*v.height),small/Math.min(v.width,v.height)))
+ }
+ redraw()
+}
+function redraw(){
+ if(!mi)return;
+ const v=view();zoom=Math.max(1,Math.min(12,zoom));scale=Math.max(mi.width/v.width,mi.height/v.height)/zoom;
+ const w=scale*v.width,h=scale*v.height;
+ const clip=(x,w,m)=>w>=m?m/2:Math.max(w/2,Math.min(m-w/2,x));
+ center=[clip(center[0],w,mi.width),clip(center[1],h,mi.height)];
+ $('map').setAttribute('viewBox',[center[0]-w/2,center[1]-h/2,w,h].join(' '));
+ $('minus').disabled=zoom<=1.00001;$('plus').disabled=zoom>=11.999;
+ $('whole').classList.toggle('on',zoom<=1.00001);$('focus').classList.toggle('on',!manual&&zoom>1.00001);
+ drawLines();drawIcons();position(progress);
+}
+function parallel(points,px){
+ if(!px)return points;
+ const norms=points.slice(1).map((b,i)=>{const a=points[i],l=distance(a,b)||1;return[(a[1]-b[1])/l,(b[0]-a[0])/l]});
+ return points.map((p,i)=>{const a=norms[i-1]||norms[0],b=norms[i]||a,k=px*scale/Math.max(1,1+a[0]*b[0]+a[1]*b[1]);return [p[0]+k*(a[0]+b[0]),p[1]+k*(a[1]+b[1])]})
+}
+function drawLines(){
+ const g=$('routes');g.replaceChildren();$('hero').replaceChildren();walker=null;tracks=[];
+ const focusLines=manual?[]:active().lines,rows=[],history=[];
+ for(const [i,l] of legs.entries())for(const t of l.paths){
+  if(t.map!==mid||t.points.length<2)continue;
+  const current=focusLines.includes(t);
+  if(current||S.scope==='all'||manual)rows.push({t,current,i});
+  if(i<S.leg)history.push(t)
+ }
+ // Only offset a return segment when its reverse is on the same map.
+ for(const row of [...rows]){
+  const t=row.t;if(!t.back||!row.current)continue;
+  const peer=history.findLast(h=>!h.back&&distance(h.points[0],t.points.at(-1))<2&&distance(h.points.at(-1),t.points[0])<2);
+  // A returning subpath may cover just the middle of a longer outward line.
+  if(!peer&&S.scope!=='single'&&t.points.length>1&&history.some(h=>!h.back&&t.points.every(p=>h.points.slice(1).some((b,k)=>segDist(p,h.points[k],b)<1.2)))){
+   row.paired=true;rows.push({t:{...t,points:t.points.slice().reverse(),back:false},paired:true,current:false})
+  }
+  if(peer&&S.scope!=='single'){
+   row.paired=true;let old=rows.find(r=>r.t===peer);if(!old){old={t:peer,current:false};rows.push(old)}old.paired=true
+  }
+ }
+ for(const r of rows.sort((a,b)=>Number(a.current)-Number(b.current))){
+  const t=r.t,pts=parallel(t.points,r.paired?2.35:0),d=pts.map((p,k)=>(k?'L':'M')+p.join(' ')).join(' '),width=r.paired?2.15:r.current?3.5:1.9;
+  const attrs={d,fill:'none','stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'};
+  el('path',{...attrs,stroke:'#fff4da','stroke-width':width+2.5,opacity:r.current?.98:.6},g);
+  const line=el('path',{...attrs,stroke:t.back?'#145577':'#830105','stroke-width':width,'stroke-dasharray':t.action?'4 4':'none',opacity:r.current?1:r.paired?.9:.5,'data-flow':t.back?'return':'out'},g);
+  const len=line.getTotalLength(),screen=len/scale;
+  if(r.current&&len>0)tracks.push({line,len,back:t.back,action:t.action});
+  if(screen<16||(!r.current&&!r.paired))continue;
+  const count=Math.min(9,Math.max(1,Math.round(screen/115)));
+  for(let n=0;n<count;n++){
+   const outer=el('g',{'aria-hidden':'true'},g);
+   el('path',{transform:'scale('+(r.paired?.75:1)*scale+')',d:'M-5 -4 L4 0 L-5 4',stroke:t.back?'#145577':'#830105','stroke-width':2.5,fill:'none','stroke-linejoin':'round','stroke-linecap':'round',style:'filter:drop-shadow(0 0 1px #fff6de)'},outer)
+   const dur=Math.max(1.5,screen/40);
+   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)el('animateMotion',{path:d,rotate:'auto',dur:dur+'s',begin:-dur*(n+.4)/count+'s',repeatCount:'indefinite'},outer);
+   else orient(outer,line,len*(n+.5)/count,0)
+  }
+ }
+ if(!manual&&tracks.length){
+  walker=el('g',{id:'walker'},$('hero'));
+  el('image',{href:D.markers.player,x:-16,y:-16,width:32,height:32,style:'filter:drop-shadow(0 1px 2px #171615) drop-shadow(0 0 1px #111)'},walker)
+ }
+}
+function orient(obj,line,d,offset){
+ const p=line.getPointAtLength(d),q=line.getPointAtLength(d+.3),a=line.getPointAtLength(Math.max(0,d-.3));
+ obj.setAttribute('transform','translate('+p.x+' '+p.y+') rotate('+(Math.atan2(q.y-a.y,q.x-a.x)*180/Math.PI+offset)+') scale('+scale+')')
+}
+function position(f){
+ $('handoff').style.setProperty('--played',f*100+'%');
+ const cue=$('handoff').querySelector('.transferArrow');if(cue)cue.style.setProperty('--progress',Math.floor(f*100)+'%');
+ if(!walker)return;
+ let d=tracks.reduce((sum,t)=>sum+t.len,0)*f;
+ for(const t of tracks){if(d<=t.len||t===tracks.at(-1)){orient(walker,t.line,Math.min(d,t.len),90);return}d-=t.len}
+}
+function closest(p){
+ let d=Infinity;
+ if(!manual)for(const t of active().lines)for(let k=1;k<t.points.length;k++)d=Math.min(d,segDist(p.xy,t.points[k-1],t.points[k]));
+ if(to.map===mid)d=Math.min(d,distance(to.xy,p.xy));return d/Math.abs(mi.scale[0])
+}
+function drawIcons(){
+ const g=$('markers');g.replaceChildren();const candidates=[],seen=new Set();
+ nearby=[];
+ for(const p of D.points){
+  if(p.map!==mid||!allowed(p)||(p.category==='route'&&(manual||p.id!==to.point||leg.status==='walk'))||p.xy[0]<0||p.xy[1]<0||p.xy[0]>mi.width||p.xy[1]>mi.height)continue;
+  const target=p.id===to.point&&!manual,d=closest(p),visible=d<=(p.category==='enemy'?({light:460,standard:620,hard:800}[S.combat]):360);
+  if(visible&&!['passage','lock','map','note'].includes(p.category))nearby.push(p);
+  if(!target&&(!S.show.includes(p.category)||S.near&&!manual&&!visible))continue;
+  const id= [p.category,p.xy.map(Math.round).join(','),p.name].join('-');if(seen.has(id)&&!target)continue;
+  seen.add(id);candidates.push({p,target,d})
+ }
+ const occupied=[];for(const {p,target} of candidates.sort((a,b)=>Number(b.target)-Number(a.target)||a.d-b.d)){
+  const [x,y]=p.xy,s=p.category==='save'?20:target?36:26;
+  const inWay=([a,b])=>p.category!=='save'&&!manual&&active().lines.some(t=>t.points.slice(1).some((r,i)=>segDist([x+a*scale,y+b*scale],t.points[i],r)<(s/2+5)*scale));
+  const off=[[0,0],[0,-33],[33,0],[-33,0],[0,33],[33,-33],[-33,33],[33,33],[-33,-33]].find(([a,b])=>!inWay([a,b])&&occupied.every(([u,v,k])=>Math.abs(x/scale+a-u)>(s+k)/2+2||Math.abs(y/scale+b-v)>(s+k)/2+2));
+  if(!off&&!target)continue;const [dx,dy]=off||[0,0];occupied.push([x/scale+dx,y/scale+dy,s]);
+  if(dx||dy)el('line',{x1:x,y1:y,x2:x+dx*scale,y2:y+dy*scale,stroke:'#3a3029','stroke-width':scale},g);
+  const node=el('g',{class:'icon',tabindex:0,role:'button','aria-label':p.name,transform:'translate('+(x+dx*scale)+' '+(y+dy*scale)+') scale('+scale+')'},g);
+  el('title',{},node).textContent=p.name;
+  if(!['save','passage','lock'].includes(p.category))el('rect',{x:-s/2-2,y:-s/2-2,width:s+4,height:s+4,rx:4,fill:'#212721',stroke:target?'#fff3ca':'#dbceba','stroke-width':target?2:1},node);
+  const atlas=media(p)?.atlas;
+  if(atlas){const sq=el('svg',{x:-s/2,y:-s/2,width:s,height:s,viewBox:'1 0 1 1',overflow:'hidden'},node);el('image',{width:2,height:1,href:icon(p)},sq)}
+  else el('image',{x:-s/2,y:-s/2,width:s,height:s,href:icon(p)},node);
+  node.onclick=e=>{e.stopPropagation();detail(p)};node.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')detail(p)}
+ }
+ if(tab==='Around')list()
+}
+
+function detail(p){
+ pause();const el=$('card');el.hidden=false;el.innerHTML='<button aria-label="关闭">×</button><h3>'+esc(p.name)+'</h3><img src="'+esc(icon(p))+'" alt=""><p>'+esc(p.note||media(p)?.caption||layers[p.category])+'</p>';
+ el.querySelector('button').onclick=()=>el.hidden=true;el.querySelector('img').onclick=()=>showPhoto(p)
+}
+function showPhoto(p){
+ const m=media(p);$('viewer').innerHTML='<figure><img src="'+esc(icon(p))+'" alt="'+esc(p.name)+'"><figcaption>'+esc(p.name)+'　'+esc(M[p.map].title)+'<p class="note">'+esc(m?.caption||'')+(m?.source?'　<a target="_blank" rel="noopener" href="'+esc(m.source)+'">图片来源 ↗</a>':'')+'</p></figcaption></figure>';$('photo').showModal()
+}
+function list(){
+ const root=$('list');root.replaceChildren();const h=chInfo();
+ for(const t of ['Route','Around','Help'])$('tab'+t).classList.toggle('on',tab===t)
+ if(tab==='Help'){
+  root.innerHTML='<article><h3>沿途威胁</h3><p>'+esc(h.risk)+'</p></article>'+h.steps.map((s,i)=>'<article><h3>'+tag(i+1)+'</h3><p>'+esc(s)+'</p></article>').join('')+'<a href="'+esc(h.source)+'" rel="noopener" target="_blank">流程核对 ↗</a>';return
+ }
+ const around=tab==='Around';
+ if(around&&!nearby.length)root.innerHTML='<article>本段附近没有已定位的物资或敌人。切换地图或路段可查看其他地点。</article>';
+ const rows=around?nearby:chapter.checkpoints;
+ rows.forEach((q,i)=>{
+  const p=around?q:P[q.point],row=document.createElement('button'),l=legs[i-1];
+  row.className='row'+(!around&&i===S.leg+1?' active':'');
+  const badge=!around&&l?.returnVisit?'<b class="tag">返</b>':'';
+  const type=around?layers[p.category]:i===0?'出发':l.status==='guide'?'方位指引':l.status==='event'?'剧情 / 换区':l.status==='near'?'同处互动':'沿线前进';
+  row.innerHTML='<span class="num">'+(around?tag(i+1):tag(i))+'</span>'+thumb(p)+'<span>'+badge+esc(around?p.name:q.title)+'<small>'+esc(type)+' · '+esc(M[q.map].title)+'</small></span>';
+  row.onclick=()=>{if(around){detail(p);return}pause();go(S.chapter,Math.max(0,i-1))};root.append(row)
+ });
+ const activeRow=root.querySelector('.active');if(activeRow)root.scrollTop=activeRow.offsetTop-root.firstElementChild.offsetTop-root.clientHeight*.29
+}
+function setControls(){
+ document.body.classList.toggle('running',playing);$('play').textContent=playing?'Ⅱ　暂停':progress>0&&progress<1?'▶　继续':'▶　播放';
+ $('play').setAttribute('aria-pressed',String(playing));$('prev').disabled=S.chapter==='01'&&!S.leg&&!part;
+ $('next').disabled=S.chapter==='12'&&S.leg===legs.length-1&&part===parts.length-1;
+ $('counter').textContent=tag(S.leg+1)+' / '+tag(legs.length);
+ $('scrub').max=legs.length-1;$('scrub').value=S.leg;
+ $('part').textContent=parts.length>1?'分图 '+(part+1)+' / '+parts.length:'';
+ const actions=active().lines.map(t=>t.action).filter(Boolean);
+ const type={walk:leg.returnVisit?'回程与折返':'沿线前进',near:'同处互动',guide:leg.returnVisit?'回程方位 · 无连续步行线':'方位指引 · 无连续步行线',event:'剧情与换区'}[leg.status];
+ $('verb').textContent=type+'　／　'+from.title;
+ $('to').textContent=to.title;
+ const note=to.instruction||leg.action||P[to.point].note||'';
+ const detail=leg.source==='paper'||mid==='RoadToCity'?'纸图走线':leg.status==='walk'?'场景走线':'';
+ $('paper').dataset.kind=detail;
+ const prompts=[...new Set(actions.filter(a=>!note.includes(a)))];
+ $('instruction').textContent=[...prompts,note].filter(Boolean).join('　·　')||'跟随箭头抵达目标。';
+ const handoff=$('handoff');handoff.hidden=manual||leg.status==='walk';
+ if(!handoff.hidden){
+  handoff.className=leg.returnVisit?'back':'';
+  const arrow='<span class="transferArrow" aria-hidden="true"><i>➤</i></span>';
+  handoff.innerHTML='<b>'+esc(leg.action||type)+'</b><div class="transfer"><span>'+esc(from.title)+'</span>'+arrow+'<span>'+esc(to.title)+'</span></div><div class="elapsed"></div>'
+ }
+ $('mode').textContent=choices[S.difficulty]+' · '+(S.ng?'新游戏＋':'首轮');
+ $('filterCount').textContent=S.show.length
+}
+function showPart(){
+ manual=false;resetMap(active().map);focus();setControls();list();save()
+}
+function go(id,i,n=0){
+ if(!pack)return;
+ S.chapter=id;chapter=pack[id];legs=chapter.legs;S.leg=Math.min(Math.max(i,0),legs.length-1);leg=legs[S.leg];from=chapter.checkpoints[S.leg];to=chapter.checkpoints[S.leg+1];parts=group(leg);part=n===-1?parts.length-1:Math.min(n,parts.length-1);
+ progress=0;delay=0;last=0;
+ const h=chInfo();$('chapterIndex').textContent='CHAPTER　'+id+'　/　12';$('chapterName').textContent=h.name;$('chapterNote').textContent=h.subtitle;
+ showPart()
+}
+function advance(dx){
+ if(part+dx>=0&&part+dx<parts.length){part+=dx;progress=delay=last=0;showPart();return true}
+ if(S.leg+dx>=0&&S.leg+dx<legs.length){go(S.chapter,S.leg+dx,dx<0?-1:0);return true}
+ const next=tag(Number(S.chapter)+dx);if(pack[next]){go(next,dx>0?0:pack[next].legs.length-1,dx<0?-1:0);return true}
+ return false
+}
+function pause(){playing=false;cancelAnimationFrame(frame);last=0;if(leg)setControls()}
+function play(){
+ if(playing){pause();return}
+ if(!pack)return;
+ if(manual)showPart();
+ if(progress===1&&$('next').disabled)go('01',0);
+ playing=true;last=0;setControls();frame=requestAnimationFrame(tick)
+}
+function tick(now){
+ if(!playing)return;
+ const dt=last?Math.min(100,now-last)*S.speed:0;last=now;
+ const length=tracks.reduce((s,t)=>s+t.len,0)/scale;
+ const duration=tracks.length?Math.max(1800,Math.min(18000,length*15)):leg.status==='near'?1800:Math.max(3800,to.instruction.length*138);
+ if(progress<1){progress=Math.min(1,progress+dt/duration);position(progress)}
+ else if((delay+=dt)>900){if(!advance(1)){pause();$('play').textContent='从头播放';$('instruction').textContent='已走到结局。打开「结局」查看分支条件。';return}}
+ frame=requestAnimationFrame(tick)
+}
+async function load(){
+ const id=++loading,key=mode();pause();
+ if(!window.TOURS?.[key])await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='data/routes-'+key+'.js?v=3';script.onload=resolve;script.onerror=reject;document.head.append(script)});
+ if(id!==loading)return;
+ pack=window.TOURS[key];go(S.chapter,S.leg)
+}
+function openPanel(k){
+ pause();page=k;const d=$('dialog'),c=$('content');d.className=k;$('heading').textContent=({gallery:'收藏图鉴',maps:'区域地图',settings:'旅程设置',chapters:'章节导航',layers:'地图图层',puzzles:'解谜手册',endings:'八种结局'})[k];
+ const grid=html=>'<div class="grid">'+html+'</div>';
+ if(k==='chapters'){
+  c.innerHTML=grid(D.chapters.map(h=>'<button class="tile '+(h.id===S.chapter?'on':'')+'" data-c="'+h.id+'"><strong>'+h.id+'　'+esc(h.name)+'</strong><small>'+esc(h.subtitle)+'</small></button>').join(''));
+  c.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{d.close();tab='Route';go(b.dataset.c,0)})
+ }
+ if(k==='maps'){
+  c.innerHTML=grid(D.maps.filter(m=>m.chapters.includes(S.chapter)&&(!m.id.endsWith('_Transit')||chapter.checkpoints.some(q=>q.map===m.id))).map(m=>'<button class="tile '+(mid===m.id?'on':'')+'" data-map="'+m.id+'">'+esc(m.title)+'</button>').join(''))+'<p class="note">自由查看地图时保留固定行程，点「当前路段」回到播放位置。</p>';
+  c.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{d.close();manual=true;resetMap(b.dataset.map);focus(true);setControls()})
+ }
+ if(k==='gallery'){
+  c.innerHTML='<div class="filters">'+['memo','photo','glimpse'].map(cat=>'<button data-type="'+cat+'">'+layers[cat]+'　'+D.meta.collectibles[cat]+'</button>').join('')+'</div><div class="photos"></div>';
+  const fill=cat=>{c.querySelectorAll('[data-type]').forEach(b=>b.classList.toggle('on',b.dataset.type===cat));const box=c.querySelector('.photos');box.replaceChildren();
+   const ps=Object.values(pack).flatMap(ch=>ch.checkpoints).map(q=>P[q.point]).filter(p=>p.category===cat).sort((a,b)=>a.number-b.number);
+   for(const p of ps){const b=document.createElement('button');b.innerHTML=thumb(p)+tag(p.number)+' · '+esc(p.name)+'<small>'+esc(M[p.map].title)+'</small>';b.onclick=()=>showPhoto(p);box.append(b)}
+  };c.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>fill(b.dataset.type));fill('memo')
+ }
+ if(k==='puzzles'||k==='endings'){
+  const puzzles=k==='puzzles';c.innerHTML=puzzles?'<div class="filters"><select id="puzzleChapter" aria-label="章节">'+D.chapters.map(ch=>'<option value="'+ch.id+'">'+ch.id+' '+esc(ch.name)+'</option>').join('')+'</select><button id="difficulty">'+choices[S.difficulty]+'难度</button></div><div id="solutions"></div>':'<p class="note">路线默认走到最终战。新游戏＋的特殊结局需提前满足条件。</p>'+D.endings.map(a=>'<article><h3>'+esc(a.name)+(a.ng?'　· 新游戏＋':'')+'</h3><p>'+esc(a.notes)+'</p></article>').join('');
+  if(puzzles){const select=$('puzzleChapter');select.value=S.chapter;select.onchange=()=>{$('solutions').innerHTML=D.puzzles.filter(p=>p.chapter===select.value).map(p=>'<article><h3>'+esc(p.name)+'</h3><p>'+esc(p.answers[S.difficulty])+'</p><p class="note">'+esc(p.note)+'</p></article>').join('')||'本章没有单独的密码条目，可查看章节提示。'};select.onchange();$('difficulty').onclick=()=>openPanel('settings')}
+ }
+ if(k==='settings'){
+  const setting=(id,label,obj)=>'<label class="setting">'+label+'<select id="'+id+'">'+Object.entries(obj).map(([v,l])=>'<option value="'+v+'" '+(String(S[id])===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>';
+  c.innerHTML=setting('difficulty','谜题难度',choices)+setting('combat','战斗难度',choices)+setting('ng','周目',{false:'普通首轮',true:'新游戏＋'})+setting('style','界面字体',{smooth:'清晰黑体',game:'游戏宋体'})+'<p class="note">谜题难度决定密码与道具变体。战斗难度只调整沿途风险提示距离。敌人图标表示刷出位置，实际出现和移动取决于本局状态。</p><p class="note">按固定顺序播放。缺少可靠通路时显示目标方位，剧情和换区另有提示。地图文字按游戏布局重绘，浏览器的字体度量可能存在细微差别。</p><a href="REPORT.md" target="_blank">核对记录 ↗</a>';
+  c.querySelectorAll('select').forEach(b=>b.onchange=async()=>{const token=to.token,visit=chapter.checkpoints.slice(0,S.leg+2).filter(p=>p.token===token).length;S[b.id]=b.id==='ng'?b.value==='true':b.value;document.body.classList.toggle('serif',S.style==='game');save();if(['ng','difficulty'].includes(b.id)){await load();const found=chapter.checkpoints.map((p,i)=>p.token===token?i:-1).filter(i=>i>=0)[visit-1];if(found>0)go(S.chapter,found-1)}else redraw()})
+ }
+ if(k==='layers'){
+  const option=(id,title,on)=>'<button data-opt="'+id+'" aria-pressed="'+on+'" class="'+(on?'on':'')+'">'+title+'</button>';
+  c.innerHTML='<div class="filters">'+option('labels','区域名',S.labels)+option('hints','手写提示',S.hints)+option('near','仅沿途',S.near)+'</div><div class="filters">'+Object.entries({single:'仅当前段',pair:'去回程对照',all:'整章走线'}).map(([key,name])=>option('scope-'+key,name,key===S.scope)).join('')+'</div><div class="filters">'+Object.entries(layers).map(([key,name])=>option(key,name,S.show.includes(key))).join('')+'</div><p class="note">物品图标按当前图层显示。当前目标始终可见，切换图层不会改变行程。</p>';
+  c.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{const v=b.dataset.opt;if(v.startsWith('scope-'))S.scope=v.slice(6);else if(v in layers)S.show=S.show.includes(v)?S.show.filter(x=>x!==v):S.show.concat(v);else S[v]=!S[v];save();drawLabels();redraw();openPanel('layers')})
+ }
+ if(!d.open)d.showModal();d.scrollTop=0
+}
+for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{if(pack)openPanel(b.dataset.page)};
+$('close').onclick=()=>$('dialog').close();$('closePhoto').onclick=()=>$('photo').close();
+for(const t of ['Route','Around','Help'])$('tab'+t).onclick=()=>{tab=t;list()};
+$('prev').onclick=()=>{pause();advance(-1)};$('next').onclick=()=>{pause();advance(1)};$('play').onclick=play;
+$('scrub').oninput=e=>{pause();go(S.chapter,+e.target.value)};$('speed').value=S.speed;$('speed').onchange=e=>{S.speed=+e.target.value;save()};
+$('whole').onclick=()=>focus(true);$('focus').onclick=()=>{manual=false;showPart()};$('wide').onclick=()=>document.body.classList.toggle('wide');
+$('plus').onclick=()=>{zoom*=1.3;redraw()};$('minus').onclick=()=>{zoom/=1.3;redraw()};
+const stage=$('map');let drag;
+stage.onpointerdown=e=>{if(e.target.closest('.icon'))return;$('card').hidden=true;drag=[e.clientX,e.clientY,...center];stage.setPointerCapture(e.pointerId)};
+stage.onpointermove=e=>{if(!drag)return;center=[drag[2]-(e.clientX-drag[0])*scale,drag[3]-(e.clientY-drag[1])*scale];redraw()};
+stage.onpointerup=stage.onpointercancel=()=>drag=null;
+stage.addEventListener('wheel',e=>{e.preventDefault();const v=view(),w=Math.max(1,Math.min(12,zoom*(e.deltaY<0?1.18:1/1.18))),k=scale*(1-zoom/w);center[0]+=(e.clientX-v.x-v.width/2)*k;center[1]+=(e.clientY-v.y-v.height/2)*k;zoom=w;redraw()},{passive:false});
+window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.closest('input,select,button'))return;const button={ArrowRight:'next',ArrowLeft:'prev',' ':'play'}[e.key];if(button){e.preventDefault();$(button).click()}});
+new ResizeObserver(()=>{if(pack)focus(manual)}).observe($('paper'));
+document.body.classList.toggle('serif',S.style==='game');
+Promise.all(['Printed','Hand','Body'].map(t=>document.fonts.load('20px '+t))).then(()=>{if(mi)drawLabels()}).catch(()=>{});
+load().catch(e=>{$('instruction').textContent='无法打开路线文件，请刷新页面。';console.error(e)});

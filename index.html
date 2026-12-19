@@ -1,24 +1,37 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172824"><meta name="description" content="寂静岭2重制版中文互动地图：全流程、68份备忘录、26张照片、26处旧日回想、难度密码与物资筛选。"><title>寂静岭2 · 中文全流程地图</title><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="stylesheet" href="style.css?v=2"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#181b19"><title>寂静岭 2 · 旅途地图</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=3"></head>
 <body>
-<header><div class="brand"><span class="seal">II</span><div><strong>寂静岭2</strong><span>中文全流程地图 <small>REMAKE</small></span></div></div><nav aria-label="攻略栏目"><button data-panel="guide" class="active">流程</button><button data-panel="collect">收藏</button><button data-panel="puzzles">解谜</button><button data-panel="endings">结局</button><button data-panel="about">核对</button></nav><a class="repo-link" id="repoLink" href="https://github.com/xuanranran/silent-hill-2-route-atlas" target="_blank" rel="noopener">GitHub ↗</a></header>
-<section class="atlas-hero"><div><span class="eyebrow">SILENT HILL 2 · 路线档案</span><h2>沿着线索，走完整座寂静岭。</h2><p>从公路下车到终局 · 主线、任务道具、全部收藏与途经补给</p></div><div class="hero-stats"><button data-open-gallery="memo"><strong>68</strong><span>备忘录</span></button><button data-open-gallery="photo"><strong>26</strong><span>奇怪照片</span></button><button data-open-gallery="glimpse"><strong>26</strong><span>旧日回想</span></button></div></section>
-<div class="workspace">
- <aside class="sidebar">
-  <div class="control-section chapter-section"><span class="section-kicker">01 / 旅程</span><label for="chapter">章节导航</label><select id="chapter"></select><div id="chapterCards" class="chapter-cards"></div><label for="floor">当前区域 / 楼层</label><select id="floor"></select><div id="floorPills" class="floor-pills"></div></div>
-  <details class="control-section" open><summary>本局难度与周目</summary><div class="two-cols"><label>战斗难度<select id="combat"><option value="light">简单</option><option value="standard" selected>标准</option><option value="hard">困难</option></select></label><label>谜题难度<select id="puzzle"><option value="light">简单</option><option value="standard" selected>标准</option><option value="hard">困难</option></select></label></div><label class="check"><input type="checkbox" id="ngplus">新游戏＋</label><label>界面字体<select id="fontMode"><option value="smooth">清晰圆滑 · 游戏黑体</option><option value="native">游戏原版 · 宋体</option></select></label><p class="hint" id="difficultyHint">密码与谜题道具按谜题难度显示。</p></details>
-  <div class="control-section search-wrap"><input type="search" id="search" placeholder="搜索钥匙、房间、照片、药瓶…" aria-label="搜索地图地点"><div id="searchResults" hidden></div></div>
-  <details class="control-section" open><summary>物品与地图图层 <button id="filterReset" class="tiny" type="button">重置</button></summary><div id="filters"></div></details>
-  <details class="control-section"><summary>地图与路线显示</summary><label class="check"><input type="checkbox" id="routeFocus" checked>优先显示本段相关物品与怪物</label><label class="check"><input type="checkbox" id="labels" checked>简体中文区域名</label><label class="check"><input type="checkbox" id="hideDone">隐藏已收集</label><label class="check"><input type="checkbox" id="mesh">显示导航覆盖</label><label class="check"><input type="checkbox" id="avoid" checked>提高怪物刷出点附近的路径成本</label><p class="hint">怪物会移动。路线成本只是按刷出点估计，不代表安全保证。</p></details>
-  <div class="control-section progress-section"><div id="progress"></div><div class="button-row"><button id="exportProgress">导出进度</button><label class="button" for="importProgress">导入进度<input type="file" id="importProgress" accept="application/json" hidden></label></div></div>
- </aside>
- <main class="map-column">
-  <div class="map-heading"><div><span id="chapterCaption" class="eyebrow"></span><h1 id="mapTitle"></h1></div><span class="badge" id="mapCount"></span></div>
-  <div class="journey-toolbar"><div><span class="live-label">章节动态走线</span><span id="journeySummary">正在准备路线…</span></div><div class="journey-options"><select id="routeScope" aria-label="路线显示范围"><option value="near">当前段＋下一段</option><option value="current">只看当前段</option><option value="all">本章全部路线</option></select><label><input id="showJourney" type="checkbox" checked>显示路线</label><label><input id="showRouteLabels" type="checkbox" checked>步骤标签</label><button id="journeyQuickPlay" class="accent" aria-pressed="false">播放走线</button><button id="openGallery">物品图鉴</button><button id="fullMap">放大地图</button></div></div>
-  <div class="map-stage" id="mapStage"><svg id="mapSvg" viewBox="0 0 2048 2048" role="img" aria-label="游戏地图，可拖动缩放"><defs><marker id="routeArrow" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" viewBox="0 0 10 10" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#830105"/></marker></defs><image id="mapImage" width="2048" height="2048"></image><g id="mapLabels"></g><g id="meshLayer"></g><g id="journeyLayer"></g><g id="routeLayer"></g><g id="pointLayer"></g><g id="positionLayer"></g></svg><div class="map-controls"><button id="zoomIn" title="放大" aria-label="放大">＋</button><button id="zoomOut" title="缩小" aria-label="缩小">−</button><button id="fit" title="恢复全图">全图</button><button id="setStartMap" title="点击地图设置当前位置">设起点</button></div><div class="map-key"><span class="line-key"></span>主线 <span class="line-key collectible-key"></span>收藏绕行 <span class="line-key supply-key"></span>补给绕行 <span class="passage-key">↔</span>穿缝 / 换层</div><span id="mapModeHint">拖动地图 · 滚轮缩放 · 点标记查看</span></div>
-  <section class="journey-player"><div class="journey-player-heading"><div><span class="section-kicker">路线进度</span><strong id="journeyCurrent">从本章起点开始</strong></div><span id="journeyCounter">0 / 0</span></div><input id="journeyRange" type="range" min="0" max="0" value="0" aria-label="当前路线步骤"><div class="journey-player-controls"><button id="journeyPrev">上一段</button><button id="journeyPlay" class="accent">播放走线</button><button id="journeyNext">下一段</button><label>速度<select id="journeySpeed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label><button id="journeyFollow">回到当前步骤</button></div><p id="journeyAction" class="journey-action"></p></section>
-  <details class="custom-route"><summary>自定义起点与单段路线</summary><div class="route-bar"><div id="routeStatus" role="status">选择一个地点，可定位、收集或设为路线起点。</div><div class="button-row"><button id="prevTarget">上一项</button><button id="nextTarget" class="accent">下一项</button><button id="animateRoute">演示路线</button><button id="clearRoute" class="quiet">清除</button></div></div>
-  </details><section id="pointDetail" class="point-detail" aria-live="polite"><div class="empty-detail"><span>选一个地图标记</span><p>任务物品、收藏品、物资和通行口都可以单独查看。</p></div></section>
- </main>
- <aside class="info-panel"><div class="panel-tabs"><button id="timelineTab" class="active">走线步骤</button><button id="notesTab">章节说明</button></div><div id="journeyTimeline"></div><div id="panelContent"></div></aside>
-</div><dialog id="galleryDialog" class="gallery-dialog"><header class="dialog-header"><div><span class="eyebrow">COLLECTION ARCHIVE</span><h2>收藏与物品图鉴</h2></div><button id="closeGallery" aria-label="关闭图鉴">关闭 ×</button></header><div class="gallery-controls"><div class="gallery-tabs"><button data-gallery-category="all" class="active">全部</button><button data-gallery-category="memo">备忘录</button><button data-gallery-category="photo">照片</button><button data-gallery-category="glimpse">回响</button></div><select id="galleryChapter" aria-label="图鉴章节"><option value="all">全部章节</option></select><input id="gallerySearch" type="search" placeholder="找照片、字条或地点"></div><div id="galleryGrid" class="gallery-grid"></div></dialog><dialog id="mediaDialog" class="media-dialog"><button id="closeMedia" class="media-close" aria-label="关闭图片">×</button><div id="mediaContent"></div></dialog><div id="toast" role="status" hidden></div><script src="data.js?v=2"></script><script src="app.js?v=2"></script><script src="journey.js?v=2"></script></body></html>
+<header>
+ <div class="brand"><svg width="40" height="40" viewBox="0 0 44 44" fill="none" stroke="currentColor"><path d="M22 1 43 22 22 43 1 22Z M22 7 37 22 22 37 7 22Z"/><path d="M18 14V30 M26 14V30" stroke-width="3"/></svg><div><b>寂静岭 2</b><small>SILENT HILL 2　/　REMAKE</small></div></div>
+ <nav><button data-page="chapters">章节</button><button data-page="puzzles">解谜</button><button data-page="gallery">图鉴</button><button data-page="endings">结局</button></nav>
+ <button data-page="settings" class="config"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5H5M10 5H19M1 15H11M16 15H19"/><circle cx="7.5" cy="5" r="2.5"/><circle cx="13.5" cy="15" r="2.5"/></svg><span id="mode">标准 · 首轮</span></button>
+</header>
+<main>
+<section class="stage">
+ <div class="bar"><button id="choose" data-page="maps"><span id="mapTitle"></span> ﹀</button>
+ <div class="maptools"><button id="focus">当前路段</button><button id="whole">全图</button><button data-page="layers">图层 <span id="filterCount"></span></button><button id="wide" aria-label="展开地图">⛶</button></div></div>
+ <div class="paper" id="paper">
+  <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="固定流程地图">
+   <defs><clipPath id="crop"><rect id="clip" width="2048" height="1520"/></clipPath></defs><image id="paperArt" clip-path="url(#crop)"/><g id="labels" clip-path="url(#crop)"></g><g id="routes"></g><g id="markers"></g><g id="hero"></g>
+  </svg>
+  <div class="zoom"><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
+  <div class="legend"><i></i>去程<i class="return"></i>回程<i class="dash"></i>交互</div>
+  <div id="card" hidden></div><div id="handoff" hidden></div>
+ </div>
+ <div class="transport">
+  <div class="trackline"><span id="counter"></span><input type="range" min="0" max="1" value="0" id="scrub" aria-label="本章路线进度"><span id="part"></span></div>
+  <div class="controls"><div class="group"><button id="prev" aria-label="上一步">❮</button><button id="play">▶　播放</button><button id="next" aria-label="下一步">❯</button></div><div class="target"><small id="verb"></small><strong id="to"></strong></div>
+  <select id="speed" aria-label="播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+  <div id="instruction" aria-live="polite"></div>
+ </div>
+</section>
+<aside>
+ <div class="chapterHead"><div class="sectionLabel"><span id="chapterIndex"></span><button data-page="chapters">切换章节 ↗</button></div><h1 id="chapterName"></h1><div id="chapterNote"></div></div>
+ <div class="tabs"><button class="on" id="tabRoute">固定走线</button><button id="tabAround">沿途物资</button><button id="tabHelp">章节提示</button></div>
+ <div id="list"></div>
+</aside>
+</main>
+<dialog id="dialog"><div class="dialogTitle"><h2 id="heading"></h2><button id="close" aria-label="关闭">×</button></div><div id="content"></div></dialog>
+<dialog id="photo"><button id="closePhoto" aria-label="关闭">×</button><div id="viewer"></div></dialog>
+<script src="data.js?v=3"></script><script src="app.js?v=3"></script>
+</body></html>
