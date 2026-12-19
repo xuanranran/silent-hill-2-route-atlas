@@ -109,4 +109,29 @@ for(const zoom of [.45,1.5,4]){
   last=active.at(-1).b;
  }
 }
+// A traversal can use the same coordinates twice. Check ordered distances,
+ // including return trips, instead of deduplicating by position.
+totals.gates=0;
+for (const sheet of pages) {
+ if(sheet.mid==='schema')continue;
+ assert(Array.isArray(sheet.gates)&&typeof sheet.approx==='boolean');
+ let previous=-1;
+ for(const g of sheet.gates){
+  valid(...g.at);assert(g.distance>=previous&&g.distance>=0&&g.distance<=1,sheet.name);
+  assert(!g.key.toLowerCase().includes('daonly'));
+  const nearest=Math.min(...sheet.path.slice(1).map(([x,y],i)=>{
+   const [ax,ay]=sheet.path[i],u=x-ax,v=y-ay;
+   const amount=Math.min(1,Math.max(0,((g.at[0]-ax)*u+(g.at[1]-ay)*v)/(u*u+v*v||1)));
+   return Math.hypot(ax+amount*u-g.at[0],ay+amount*v-g.at[1]);
+  }));
+  assert(nearest<.025,'gate outside route '+sheet.name);
+  previous=g.distance;totals.gates++;
+ }
+}
+assert(pages.filter(s=>s.mid==='Hospital_FW_2F').every(s=>s.gates.every(g=>g.key!=='院长办公室钥匙')));
+assert(pages.filter(s=>s.mid==='Hospital_OW_2F').some(s=>s.gates.some(g=>g.key==='院长办公室钥匙')));
+assert(pages.some(s=>s.mid==='Hospital_FW_2F'&&s.gates.some(g=>g.key==='L1房间钥匙')));
+assert(pages.some(s=>s.mid==='LakeviewHotel_OW_3F'&&s.gates.some(g=>g.key==='3楼走廊钥匙')));
+assert(pages.some(s=>s.mid==='Toluca_Prison_OW_2F'&&s.gates.some(g=>g.key==='小刀钥匙')));
+assert(pages.some(s=>s.mid==='Labyrinth_FearPathUp'&&s.gates.some(g=>g.kind==='缝')&&s.gates.some(g=>g.kind==='梯')));
 console.log(JSON.stringify(totals));

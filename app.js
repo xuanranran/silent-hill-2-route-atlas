@@ -59,6 +59,7 @@ function drawBase(){
 }
 function setBase(){
  mi=M[isRoute()?sheet().mid:selected?.map]||null;
+ $('portals').hidden=original||!isRoute()||!sheet().gates?.length;
  $('native').style.display=mi?'':'none';$('paper').classList.toggle('schema',!mi);
  const art=$('art');if(mi){$('clip').setAttribute('height',mi.height);art.setAttribute('height',mi.sourceHeight||mi.height);if(art.getAttribute('href')!==mi.image)art.setAttribute('href',mi.image)}
  $('original').hidden=!mi;$('original').textContent=original?'恢复标注':'看原图';$('original').setAttribute('aria-pressed',String(original));
@@ -222,11 +223,64 @@ function paintTrack(group,track,small){
  }
  return {track,arrows,total,pitch,small,cursor:[-100,-100]}
 }
+const actions={'门':'开门','钻':'低身钻过','翻':'翻越','缝':'侧身穿缝','破':'砸墙',女像:'装戒指',手铐:'开手铐',梯:'梯子'};
+function plotGates(){
+ const button=$('portals'),gates=sheet().gates||[];
+ button.hidden=!gates.length||original;
+ if(button.hidden)return;
+ const finish=segments.at(-1).start+segments.at(-1).len;
+ const plotted=[];
+ const path=sheet().path,arc=[0];
+ for(let j=1;j<path.length;j++)arc.push(arc[j-1]+dist(path[j],path[j-1]));
+ conveyor.gates=gates.map((gate,i)=>{
+  const xy=screen(gate.at.map(n=>n*units));
+  const progress=gate.distance*arc.at(-1);
+  let score=Infinity,target=0;
+  // Select the correct visit to a doorway when both directions share it.
+  for(const t of segments){
+   const dx=t.b[0]-t.a[0],dy=t.b[1]-t.a[1];
+   const f=Math.max(0,Math.min(1,((xy[0]-t.a[0])*dx+(xy[1]-t.a[1])*dy)/(t.len*t.len)));
+   const run=t.start+t.len*f;
+   const sidePenalty=(progress<arc[t.source-1]-.02||progress>arc[t.source]+.02)?10000:0;
+   const cost=sidePenalty+dist(xy,[t.a[0]+dx*f,t.a[1]+dy*f])+Math.abs(gate.distance*finish-run)*.23;
+   if(cost<score){target=run;score=cost}
+  }
+  const pose=RouteFlow.pose(segments,target),[x,y]=pose.point;
+  if(plotted.every(p=>dist(p,xy)>16)){
+   plotted.push(xy);
+   const yOff=pose.edge.pair?9:5;
+   const g=el('g',{transform:'translate('+xy.join(' ')+') rotate('+pose.angle+')','data-crossing':gate.kind},$('symbols'));
+   for(const [stroke,width]of [['#292015',4.2],['#ffdd95',2.1]]){
+    el('path',{d:'M0 '+yOff+'v4 M0 -'+yOff+'v-4',stroke,'stroke-width':width,'stroke-linecap':'round'},g)
+   }
+  }
+  return {...gate,f:target/finish,number:i+1}
+ })
+}
+function gateNotice(){
+ const btn=$('portals'),gates=conveyor?.gates;
+ if(!gates?.length)return;
+ const close=gates.filter(p=>p.f>=fraction-.006&&p.f<fraction+.045)
+  .sort((a,b)=>Math.abs(a.f-fraction)-Math.abs(b.f-fraction))[0];
+ const msg=close?pad(close.number)+' '+actions[close.kind]:'通行点 '+gates.length;
+ if(btn.textContent!==msg){btn.textContent=msg;btn.classList.toggle('near',!!close)}
+}
+$('portals').onclick=()=>{
+ const gates=conveyor.gates;
+ const opts=gates.map((p,i)=>'<button class="crossing" data-gate="'+i+'"><b>'+pad(i+1)+'</b>'+actions[p.kind]+(p.key?' · '+esc(p.key):'')+'<span>定位 '+Math.round(p.f*100)+'%</span></button>');
+ openDialog('本段通行点','<p class="note">金色短线标出门槛和交互处。按经过顺序排列，原路返回会再次列出同一扇门。已经打开的门可直接通过。</p>'+opts.join('')+(sheet().approx?'<p class="note">部分地段缺少连续的地面数据，请结合房号与现场入口走。</p>':''));
+ $('content').querySelectorAll('[data-gate]').forEach(b=>b.onclick=()=>{
+  $('dialog').close();waiting=0;fit();
+  fraction=conveyor.gates[+b.dataset.gate].f;position();renderArrows();setPlay()
+ })
+};
+
+
 function routeMap(){
  const s=sheet(),project=([x,y])=>screen([x*units,y*units]),nodes=s.path.map(project);
  const small=dims()[0]<540;
  const {route,active}=RouteFlow.track(plates,state.i,project,small?7.3:8.6);
- segments=active;conveyor=paintTrack($('route'),route,small);
+ segments=active;conveyor=paintTrack($('route'),route,small);plotGates();
  // Keep callouts off the entire envelope including the other lane.
  for(const {a,b,len}of route){
   const count=Math.ceil(len/8);
@@ -252,7 +306,7 @@ function routeMap(){
 function position(){
  if(!walker||!segments.length)return;
  const end=segments.at(-1),pose=RouteFlow.pose(segments,(end.start+end.len)*fraction);
- conveyor.cursor=pose.point;
+ conveyor.cursor=pose.point;gateNotice();
  walker.setAttribute('transform','translate('+pose.point.join(' ')+') rotate('+(pose.angle+90)+')');
  $('seek').value=Math.round(fraction*1000);
  if(!flowFrame||!running)renderArrows()

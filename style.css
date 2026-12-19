@@ -24,3 +24,8 @@ body[data-pen=red] .legend i:first-child{background:#ad292c}body[data-pen=red] .
 .schema{background-color:#dbd4be;background-image:linear-gradient(#9c92731f 1px,transparent 1px),linear-gradient(90deg,#9c92731f 1px,transparent 1px);background-size:27px 27px}
 #map .callout{font-family:Body,"Microsoft YaHei",sans-serif}
 @media(max-width:550px){.title #subtitle{max-width:43vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title #title{font-size:14px;line-height:1.4}.tools{gap:1px}.paper{border-radius:11px}.legend{padding-inline:10px}}
+
+#portals{border:1px solid #768c7d;padding:2px 9px;min-width:104px;font-size:12px;color:#f6d995;background:#11221f}
+#portals.near{background:#ffe4a9;color:#171f1f}#portals[hidden]{display:none}
+#portals:after{content:' ›'}.crossing{display:flex;align-items:center;gap:1em;width:100%;text-align:left;border-bottom:1px solid #ffffff17;white-space:normal}.crossing b{font:14px ui-monospace,monospace;color:#efca89}.crossing span{margin-left:auto;color:var(--gray);font-size:12px}
+@media(max-width:650px){.legend i{width:12px;margin-left:3px}.legend #mapName{max-width:25%}#portals{padding:2px 6px;min-width:84px;font-size:11px}}

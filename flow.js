@@ -216,7 +216,7 @@ const RouteFlow = (() => {
     const last=legs.length-tail.length;
     const active=route.filter(t=>t.source>lead.length&&t.source<=last);
     const base=active[0].start;
-    return {route,active:active.map(t=>({...t,start:t.start-base}))};
+    return {route,active:active.map(t=>({...t,source:t.source-lead.length,start:t.start-base}))};
   }
   return {layout,pose,track};
 })();
