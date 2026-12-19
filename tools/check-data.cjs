@@ -1,59 +1,68 @@
 'use strict';
-const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx=vm.createContext({window:{}});
-const evaluate=f=>vm.runInContext(read(f),ctx);
-new vm.Script(read('app.js'));evaluate('data.js');
-const D=ctx.window.ATLAS,P=new Map(D.points.map(p=>[p.id,p])),maps=new Map(D.maps.map(m=>[m.id,m]));
-assert.equal(P.size,D.points.length);assert.equal(D.chapters.length,12);
-assert.doesNotMatch(read('index.html')+read('app.js'),/setStartMap|setStart\(|type=["']?checkbox|toggleDone|detailStart|exportProgress/);
-function asset(f){assert(!f.includes('..') && fs.existsSync(path.join(root,f)),f)}
-function xy(id,q){const m=maps.get(id);assert(m&&q.every(Number.isFinite)&&q[0]>=0&&q[0]<=m.width&&q[1]>=0&&q[1]<=m.height,id+' '+q)}
+for(const f of ['data.js','routes.js'])vm.runInContext(read(f),ctx);
+new vm.Script(read('app.js'));
+const {BOOK:D,PLATES:pages}=ctx.window,maps=new Map(D.maps.map(m=>[m.id,m]));
+function asset(f){assert(f&&!f.includes('..')&&fs.statSync(path.join(root,f)).size>0,f)}
+function valid(x,y,w=800,h=594){assert(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x<=w&&y<=h,[x,y,w,h].join(' '))}
+const totals={chapters:new Set(pages.map(q=>q.ch)).size,sheets:pages.length,schematics:0,labels:0,hand:0,arrows:0,returnSheets:0,keys:0};
+assert.equal(totals.chapters,12);
+assert.equal(D.maps.filter(m=>!m.schematic).length,41);
+assert.doesNotMatch(read('app.js')+read('index.html'),/setStartMap|type=["']?checkbox|toggleDone|detailStart|exportProgress/);
 for(const m of D.maps){
  asset(m.image);
- for(const l of m.labels){assert(l.box.every(Number.isFinite)&&l.size>0);if(l.face==='Mapfont_Fancy')assert.equal(l.factor,.5)}
- for(const a of m.anchors||[]){const [x,y]=a.world,[c,s]=m.rotation;[c*x-s*y,s*x+c*y].forEach((z,i)=>assert(Math.abs(z*m.scale[i]+m.offset[i]-a.pixel[i])<.02,m.id))}
+ for(const l of m.labels){
+  assert(l.box.every(Number.isFinite)&&l.size>0&&l.factor>0);
+  if(l.face==='Mapfont_Fancy')assert.equal(l.factor,.5);
+  if(l.hand)totals.hand++;totals.labels++;
+ }
+ for(const k of m.marks||[]){
+  asset(k.src);assert(k.box.every(Number.isFinite)&&k.box[2]>0&&k.box[3]>0,k.name);
+  if(k.group==='Arrow')totals.arrows++
+ }
+ for(const a of m.anchors||[]){
+  const [x,y]=a.world,[c,s]=m.rotation;
+  [c*x-s*y,s*x+c*y].forEach((v,i)=>assert(Math.abs(v*m.scale[i]+m.offset[i]-a.pixel[i])<.02,m.id))
+ }
 }
-for(const p of P.values()){if(p.icon)asset(p.icon);if(['memo','glimpse','photo'].includes(p.category)){asset(p.media.image);xy(p.map,p.xy)}}
-for(const f of Object.values(D.markers))asset(f);
-const summary={};
+for(const image of Object.values(D.markers))asset(image);
+for(const p of D.points){
+ const m=maps.get(p.map);assert(m,p.map);
+ if(p.icon)asset(p.icon);
+ if(['photo','glimpse','memo'].includes(p.category)){
+  valid(...p.xy,m.width,m.height);asset(p.media.image);
+  if(p.category==='photo')assert(p.media.atlas&&p.media.width===p.media.height*2);
+ }
+}
+for(const k of Object.values(D.categoryImages))asset(k);
 for(const difficulty of ['light','standard','hard'])for(const ng of [false,true]){
- const id=difficulty+(ng?'_ngplus':'_normal');evaluate('data/routes-'+id+'.js');const route=ctx.window.TOURS[id];
- const cps=Object.values(route).flatMap(c=>c.checkpoints),ps=cps.map(q=>P.get(q.point));
- for(const [cat,n]of Object.entries(D.meta.collectibles)){
-  const nums=ps.filter(p=>p.category===cat).map(p=>p.number).sort((a,b)=>a-b);
-  assert.deepEqual(nums,Array.from({length:n},(_,i)=>i+1),id+' '+cat);
+ for(const [category,total]of Object.entries({memo:68,photo:26,glimpse:26})){
+  const rows=D.points.filter(q=>q.category===category&&q.difficulties.includes(difficulty)&&(ng||!q.ngplus)&&(!ng||!q.normalonly));
+  assert.equal(new Set(rows.map(q=>q.number)).size,total);
+  for(let n=1;n<=total;n++)assert(rows.some(p=>p.number===n),category+' '+n);
+  if(category==='memo')assert(rows.some(p=>p.number===59&&p.chapter===(ng?'04':'11')))
  }
- for(const p of ps)assert(p.difficulties.includes(difficulty)&&(ng||!p.ngplus)&&(!ng||!p.normalonly),p.id);
- const counts={walk:0,guide:0,event:0,near:0,returns:0,paper:0};
- for(const [cid,c]of Object.entries(route)){
-  assert.equal(c.legs.length,c.checkpoints.length-1);
-  c.checkpoints.forEach(q=>xy(q.map,q.xy));
-  for(const [i,l]of c.legs.entries()){
-   const a=c.checkpoints[i],b=c.checkpoints[i+1],s=cid+' '+a.title+' → '+b.title;
-   counts[l.status]++;if(l.source==='paper')counts.paper++;
-   if(l.status!=='walk'){assert(!l.paths.length,s);if(l.status==='guide')assert(b.instruction,s);if(l.status==='event')assert(l.action,s);continue}
-   if(l.paths.some(t=>t.back))counts.returns++;
-   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-   assert(l.paths.length&&a.map===l.paths[0].map&&b.map===l.paths.at(-1).map,s);
-   assert(dist(a.xy,l.paths[0].points[0])<.3&&dist(b.xy,l.paths.at(-1).points.at(-1))<.3,s);
-   for(const [j,t]of l.paths.entries()){
-    t.points.forEach(p=>xy(t.map,p));if(!j)continue;const old=l.paths[j-1];
-    if(old.map===t.map)assert(dist(old.points.at(-1),t.points[0])<.3,s);
-    else assert(old.action||t.action,s)
-   }
-  }
- }
- function seq(ch,keys){const tokens=route[ch].checkpoints.map(x=>x.token);let i=-1;for(const k of keys){i=tokens.indexOf(k,i+1);assert(i>=0,id+' '+ch+' '+k)}}
- seq('01',['0','1','2','3','road','6','road','gate','7','town','juke','41','apt']);
- seq('02',['20','13','22','23']);seq('03',['clock','4','clock','7','clock','18','clock','20','21']);
- seq('10',['wardrobe','u2','d2','d1','u1','u3','d3','4','d1','u1','cuffs','u4','d4','d5','u5','5','u5','d5','d6','u6','6','u6','d6','wires','cube','7','cube','saveanger','8','savelake']);
- seq('11',['piano','7','9','11','elev','60','elev','62','63']);seq('12',['9','last','end']);
- for(const [name,sign]of [['从南口向北下至 B1',-1],['从北口向南上至 2F',1]]){
-  const part=route['11'].legs.flatMap(l=>l.paths).find(t=>t.action===name);
-  assert(part&&part.map==='LakeviewHotel_OW_1F'&&Math.sign(part.points.at(-1)[1]-part.points[0][1])===sign,name);
- }
- const shop=route['01'].legs[route['01'].checkpoints.findIndex(c=>c.token==='6')];assert(shop.paths.length>0&&shop.paths.every(t=>t.back),'shop return');
- assert.equal(route['10'].legs.some(l=>l.paths.some(t=>t.action==='侧身穿过衣柜墙缝')),true);
- summary[id]=counts;
 }
-console.log(JSON.stringify(summary,null,2));
+const ordered=(steps,labels)=>{let i=-1;for(const text of labels){i=steps.findIndex((s,k)=>k>i&&s.includes(text));assert(i>=0,text)}};
+for(const [i,p]of pages.entries()){
+ if(p.mid==='schema')totals.schematics++;else assert(maps.has(p.mid));
+ if(i)assert(+p.ch>=+pages[i-1].ch&&+p.ch<=+pages[i-1].ch+1);
+ assert(p.tags.length>=2&&p.tip&&p.risk&&p.path.length>1);
+ assert(!/回响|回想|照片|备忘录/.test(p.name),p.name);
+ let length=0;
+ p.path.forEach(([x,y,dir],j)=>{valid(x,y);assert(['-','^','~'].includes(dir));if(j)length+=Math.hypot(x-p.path[j-1][0],y-p.path[j-1][1])});
+ assert(length>5,p.name);
+ if(p.path.some(t=>t[2]==='^'))totals.returnSheets++;
+ p.tags.forEach(t=>assert(t.i<p.path.length&&t.label));
+ for(const [,id]of p.tip.matchAll(/\{(\w+)\}/g)){const q=D.puzzles.find(a=>a.id===id);assert(q&&q.chapter===p.ch&&Object.values(q.answers).length===3,id);totals.keys++}
+}
+assert(totals.hand>=85&&totals.arrows>=60&&totals.returnSheets>20);
+const tags=pages.flatMap(p=>p.tags.map(t=>t.label));
+ordered(tags,['车内取地图','进墓园','取钥匙','回围栏','用钥匙开门','修点唱机','林边公寓','投进滑道','女人硬币','蛇硬币']);
+ordered(tags,['衣柜内钻缝','下Ⅱ梯','上Ⅰ梯','下Ⅲ梯','拿小钥匙','再上Ⅰ梯','开手铐转阀','下Ⅳ梯','上Ⅴ梯','电箱取钳','剪铁丝','下Ⅶ梯']);
+ordered(tags,['寄存装备','录像带和钥匙','锅炉房拿钥匙','厨房再装阀门','取回全部装备','取走廊钥匙','播放录像带','双三角头','最终战']);
+for(const [ch,mid,x,y]of [['05','Hospital_FW_BF',589,359],['05','Hospital_FW_2F',608,353],['06','Hospital_OW_BF',306,256],['12','LakeviewHotel_FW_2F',381,247],['12','LakeviewHotel_FW_BF',381,289],['10','Labyrinth_FearPathUp',402,271]]){
+ assert(pages.some(p=>p.mid===mid&&p.ch===ch&&p.path.some(v=>Math.hypot(v[0]-x,v[1]-y)<3)),mid+' '+x+' '+y)
+}
+console.log(JSON.stringify(totals));

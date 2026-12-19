@@ -1,37 +1,43 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#181b19"><title>寂静岭 2 · 旅途地图</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=3"></head>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111a19"><title>寂静岭 2 · 南谷行路图册</title>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=4">
+</head>
 <body>
 <header>
- <div class="brand"><svg width="40" height="40" viewBox="0 0 44 44" fill="none" stroke="currentColor"><path d="M22 1 43 22 22 43 1 22Z M22 7 37 22 22 37 7 22Z"/><path d="M18 14V30 M26 14V30" stroke-width="3"/></svg><div><b>寂静岭 2</b><small>SILENT HILL 2　/　REMAKE</small></div></div>
- <nav><button data-page="chapters">章节</button><button data-page="puzzles">解谜</button><button data-page="gallery">图鉴</button><button data-page="endings">结局</button></nav>
- <button data-page="settings" class="config"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5H5M10 5H19M1 15H11M16 15H19"/><circle cx="7.5" cy="5" r="2.5"/><circle cx="13.5" cy="15" r="2.5"/></svg><span id="mode">标准 · 首轮</span></button>
+ <div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M2 7 14 2 26 7 38 2V36L26 41 14 36 2 41Z M14 2V36 M26 7V41" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m7 30 10-12 6 7 10-12" fill="none" stroke="currentColor" stroke-width="2"/></svg><div><h1>寂静岭 2</h1><small>南 谷 行 路 图 册</small></div></div>
+ <nav aria-label="图册分类"><button data-mode="route">主线走线</button><button data-mode="memo">备忘录 <em>68</em></button><button data-mode="photo">奇怪照片 <em>26</em></button><button data-mode="glimpse">旧日回想 <em>26</em></button></nav>
+ <div class="tools"><button id="extra">物资</button><button id="more">解谜与结局</button><button id="options">设置</button></div>
 </header>
 <main>
-<section class="stage">
- <div class="bar"><button id="choose" data-page="maps"><span id="mapTitle"></span> ﹀</button>
- <div class="maptools"><button id="focus">当前路段</button><button id="whole">全图</button><button data-page="layers">图层 <span id="filterCount"></span></button><button id="wide" aria-label="展开地图">⛶</button></div></div>
+<section class="atlas">
+ <div class="title"><strong id="number"></strong><div><div id="subtitle"></div><h2 id="title"></h2></div><button id="locate">定位</button><button id="fit">全图</button><button id="expand" title="展开地图" aria-label="展开地图">⛶</button></div>
  <div class="paper" id="paper">
-  <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="固定流程地图">
-   <defs><clipPath id="crop"><rect id="clip" width="2048" height="1520"/></clipPath></defs><image id="paperArt" clip-path="url(#crop)"/><g id="labels" clip-path="url(#crop)"></g><g id="routes"></g><g id="markers"></g><g id="hero"></g>
+  <svg id="map" role="img" aria-label="简体中文游戏地图" xmlns="http://www.w3.org/2000/svg">
+   <defs><clipPath id="crop"><rect id="clip" width="2048" height="1520"/></clipPath></defs>
+   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="print"></g><g id="ink"></g></g>
+   <g id="route"></g><g id="symbols"></g><g id="leaders"></g><g id="pins"></g><g id="player"></g>
   </svg>
-  <div class="zoom"><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
-  <div class="legend"><i></i>去程<i class="return"></i>回程<i class="dash"></i>交互</div>
-  <div id="card" hidden></div><div id="handoff" hidden></div>
+  <div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button></div>
+  <button id="original" aria-pressed="false">看原图</button>
  </div>
- <div class="transport">
-  <div class="trackline"><span id="counter"></span><input type="range" min="0" max="1" value="0" id="scrub" aria-label="本章路线进度"><span id="part"></span></div>
-  <div class="controls"><div class="group"><button id="prev" aria-label="上一步">❮</button><button id="play">▶　播放</button><button id="next" aria-label="下一步">❯</button></div><div class="target"><small id="verb"></small><strong id="to"></strong></div>
-  <select id="speed" aria-label="播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
-  <div id="instruction" aria-live="polite"></div>
+ <div class="legend" id="legend"><i></i>去程 <i></i>回程 <i></i>室内示意 <span id="mapName"></span></div>
+ <div id="brief"></div>
+ <div id="control">
+ <button id="prev" aria-label="上一张图">‹</button><button id="play">▶　播放</button><button id="next" aria-label="下一张图">›</button>
+ <input type="range" min="0" max="1000" value="0" id="seek" aria-label="本图行走进度">
+ <select id="speed" aria-label="播放速度"><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+ <button id="auto" aria-pressed="true">连播</button>
  </div>
 </section>
 <aside>
- <div class="chapterHead"><div class="sectionLabel"><span id="chapterIndex"></span><button data-page="chapters">切换章节 ↗</button></div><h1 id="chapterName"></h1><div id="chapterNote"></div></div>
- <div class="tabs"><button class="on" id="tabRoute">固定走线</button><button id="tabAround">沿途物资</button><button id="tabHelp">章节提示</button></div>
+ <div class="asideTop"><div class="indexCaption"><span id="indexTitle"></span><span id="count"></span></div><select id="area" aria-label="章节与楼层"></select><div id="searchBox"><input id="search" type="search" placeholder="搜名称、编号或房间" aria-label="搜索地点"></div></div>
  <div id="list"></div>
+ <div class="asideBottom"><button id="back">上一章</button><span id="difficulty"></span><button id="forward">下一章</button></div>
 </aside>
 </main>
-<dialog id="dialog"><div class="dialogTitle"><h2 id="heading"></h2><button id="close" aria-label="关闭">×</button></div><div id="content"></div></dialog>
-<dialog id="photo"><button id="closePhoto" aria-label="关闭">×</button><div id="viewer"></div></dialog>
-<script src="data.js?v=3"></script><script src="app.js?v=3"></script>
+<dialog id="dialog"><div class="head"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="content"></div></dialog>
+<script src="data.js?v=4"></script><script src="routes.js?v=4"></script><script src="app.js?v=4"></script>
 </body></html>
