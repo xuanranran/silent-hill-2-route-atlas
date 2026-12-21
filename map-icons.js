@@ -277,7 +277,7 @@ const MapIcons=(()=>{
     opening+'<div class="pinColumns">'+gear+group('收藏品',collectibles,'objects')+group('物资',supply,'supplies')+group('敌人',mobs,'monsters')+'</div>'+
     (conditional.length?'<div class="uncertain"><p><b>◆</b> 受首领战配置影响。目标值不等于地面的实际数量。'+(zero?('当前'+(state.allCandidates?'显示':'隐藏')+' '+zero+' 处直接绑定且目标为零的点。'):'')+'</p>'+special+
     '<button data-policy aria-pressed="'+(!!state.allCandidates)+'">'+(state.allCandidates?'按难度筛选':'查看全部配置点')+'</button></div>':'')+
-    '<p class="pinNote">悬停图标查看详情，可直接拖动地图。'+(along()?'沿线按当前分段的刷出、埋伏和活动位置筛选。':'全图包含本层不同阶段的配置点。')+'实际出没随剧情和巡逻变化。</p>'
+    '<p class="pinNote">'+(matchMedia('(any-pointer: coarse)').matches?'单指拖动地图，双指张开放大、捏合缩小。':'悬停图标查看详情，可直接拖动地图。')+(along()?'沿线按当前分段的刷出、埋伏和活动位置筛选。':'全图包含本层不同阶段的配置点。')+'实际出没随剧情和巡逻变化。</p>'
  }
  function connect(host,inAtlas){
   const renew=()=>{

@@ -44,7 +44,7 @@ const measure=document.createElement('canvas').getContext('2d');
 const units=2.56;
 let guideLines=[];
 let mi,zoom=1,scale=1,center,original=false,selected,items=[],scope='all',running=false,fraction=0,previous=null,raf=0,waiting=0,
-    segments=[],walker=null,labels=[],points=[],obstacles=[],extent=[],uiKey='',graphics=0;
+    segments=[],walker=null,labels=[],points=[],obstacles=[],extent=[],uiKey='';
 const isPassage=q=>q.passage?.ch===sheet().ch&&(!q.passage.sheet||q.passage.sheet===sheet().name);
 function drawBase(){
  MapIcons.resetPrint();
@@ -123,6 +123,7 @@ function drawBase(){
  }
 }
 function setBase(){
+ resetGesture();manualCamera=false;
  mi=M[MapIcons.full()?state.mapKey:isRoute()?sheet().mid:selected?.map]||null;
  $('portals').hidden=original||!isRoute()||!sheet().gates?.length;
  $('native').style.display=mi?'':'none';$('paper').classList.toggle('schema',!mi);
@@ -132,6 +133,7 @@ function setBase(){
 }
 function dims(){return [$('paper').clientWidth,$('paper').clientHeight]}
 function fit(full=false){
+ resetGesture();manualCamera=false;
  const [w,h]=dims(),W=2048,H=mi?.height||1520;
  const base=Math.max(W/w,H/h);
  if(full||MapIcons.full()||isRoute()&&sheet().showPlate){center=[W/2,H/2];zoom=1}
@@ -154,15 +156,39 @@ function fit(full=false){
  draw()
 }
 function screen([x,y]){return [(x-extent[0])/scale,(y-extent[1])/scale]}
-function draw(){
+// The SVG camera moves each frame. Relayout of the fixed-size map symbols
+// is batched so dense city maps do not rebuild hundreds of nodes per touch.
+let paintedView=null,settleTimer=0,manualCamera=false;
+function updateCamera(){
  const [w,h]=dims(),W=2048,H=mi?.height||1520;
- if(!w||!h||!center)return;
+ if(!w||!h||!center)return false;
  zoom=Math.min(18,Math.max(1,zoom));scale=Math.max(W/w,H/h)/zoom;
  const clamp=(x,s,l)=>s>=l?l/2:Math.min(l-s/2,Math.max(s/2,x));
  center=[clamp(center[0],w*scale,W),clamp(center[1],h*scale,H)];
  extent=[center[0]-w*scale/2,center[1]-h*scale/2,w*scale,h*scale];
  $('map').setAttribute('viewBox',extent.join(' '));$('out').disabled=zoom<1.001;$('in').disabled=zoom>17.99;
  $('fit').classList.toggle('active',zoom<1.001);$('locate').classList.toggle('active',zoom>=1.001);
+ return true
+}
+function settleCamera(){
+ if(settleTimer)draw()
+}
+function gestureView(level,focus){
+ manualCamera=true;zoom=level;center=focus;
+ if(!updateCamera())return;
+ const [x,y,w,h]=extent;
+ const old=paintedView;
+ if(!old||w<old[2]*.76||w>old[2]*1.32||
+    Math.abs(x+w/2-old[0]-old[2]/2)>w*.21||Math.abs(y+h/2-old[1]-old[3]/2)>h*.21){
+  draw();return
+ }
+ clearTimeout(settleTimer);settleTimer=setTimeout(settleCamera,100)
+}
+function draw(){
+ clearTimeout(settleTimer);settleTimer=0;
+ if(!updateCamera())return;
+ paintedView=extent;
+ const [w,h]=dims();
  $('zones').replaceChildren();
  for(const k of ['threats','route','fieldPins','symbols','leaders','pins','player']){
   $(k).replaceChildren();$(k).setAttribute('transform','translate('+extent[0]+' '+extent[1]+') scale('+scale+')')
@@ -722,7 +748,7 @@ function renderUI(){
  fillList()
 }
 function openDialog(title,html,large=false){
- stop();$('dialogTitle').textContent=title;$('content').innerHTML=html;$('dialog').classList.toggle('preview',large);
+ resetGesture();stop();$('dialogTitle').textContent=title;$('content').innerHTML=html;$('dialog').classList.toggle('preview',large);
  if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0
 }
 function bigPicture(){
@@ -769,18 +795,19 @@ $('speed').onchange=e=>{state.speed=+e.target.value;persist()};$('seek').oninput
 $('expand').onclick=()=>document.body.classList.toggle('open');
 $('original').onclick=()=>{stop();resetLeg();EncounterLayer.reset();original=!original;setBase();draw()};
 $('locate').onclick=()=>{resetLeg();original=false;EncounterLayer.reset();setBase();fit()};$('fit').onclick=()=>{resetLeg();EncounterLayer.reset();fit(true)};
-function zoomTo(k,x=0,y=0){const z=Math.min(18,Math.max(1,zoom*k)),r=scale*(1-zoom/z);center[0]+=x*r;center[1]+=y*r;zoom=z;draw()}
+function zoomTo(k,x=0,y=0){resetGesture();manualCamera=true;const z=Math.min(18,Math.max(1,zoom*k)),r=scale*(1-zoom/z);center[0]+=x*r;center[1]+=y*r;zoom=z;draw()}
 $('in').onclick=()=>zoomTo(1.28);$('out').onclick=()=>zoomTo(1/1.28);
-const map=$('map');let drag=null;
-map.onpointerdown=e=>{if(e.target.closest('.click'))return;drag=[e.clientX,e.clientY,...center];map.setPointerCapture(e.pointerId)};
-map.onpointermove=e=>{if(!drag)return;center=[drag[2]-(e.clientX-drag[0])*scale,drag[3]-(e.clientY-drag[1])*scale];if(!graphics)graphics=requestAnimationFrame(()=>{graphics=0;draw()})};
-map.onpointercancel=map.onpointerup=()=>drag=null;
+const map=$('map');
+const resetGesture=MapGestures.attach(map,
+ ()=>({center,zoom,scale}),
+ gestureView,settleCamera
+);
 map.addEventListener('wheel',e=>{e.preventDefault();const r=map.getBoundingClientRect();zoomTo(e.deltaY>0?.87:1.15,e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)},{passive:false});
 window.onkeydown=e=>{if($('dialog').open)return;if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
 if(!state.edition&&state.i>=38)state.i++;
-state.edition='4.7';
+state.edition='4.8';
 function openSheetLink(){
  const locationMap=/^#atlas-([A-Za-z_0-9]+)$/.exec(location.hash);
  if(locationMap&&M[locationMap[1]]){MapIcons.setMap(locationMap[1]);return true}
@@ -799,5 +826,12 @@ function openSheetLink(){
 window.addEventListener('hashchange',openSheetLink);
 MapIcons.bind();EncounterLayer.bind();RouteStops.bind();Evidence.bind();
 if(!openSheetLink())mode(state.mode);
-new ResizeObserver(()=>leg!==null?zoomLeg(leg):EncounterLayer.focused()?EncounterLayer.reframe():RouteStops.spotlight()?RouteStops.reframe():fit(!isRoute())).observe($('paper'));
+new ResizeObserver(()=>{
+ resetGesture();
+ if(manualCamera)draw();
+ else if(leg!==null)zoomLeg(leg);
+ else if(EncounterLayer.focused())EncounterLayer.reframe();
+ else if(RouteStops.spotlight())RouteStops.reframe();
+ else fit(!isRoute())
+}).observe($('paper'));
 Promise.all(['Hand','Body','Printed','Song'].map(f=>document.fonts.load('20px '+f,'南谷0123IV∜'))).then(()=>{drawBase();draw()});

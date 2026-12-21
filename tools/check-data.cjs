@@ -209,7 +209,7 @@ assert(pages.some(s=>s.mid==='Toluca_Prison_OW_2F'&&s.gates.some(g=>g.key==='小
 assert(pages.some(s=>s.mid==='Labyrinth_FearPathUp'&&s.gates.some(g=>g.kind==='缝')&&s.gates.some(g=>g.kind==='梯')));
 // Protect the approach on BOTH sides of a threshold. Merely intersecting a
 // room's label (or a still locked door) is insufficient to pass this check.
-assert.equal(D.meta.version,'4.7');
+assert.equal(D.meta.version,'4.8');
 for(const key of 'BCA')asset('assets/markers/DecalLabPathsSigns_01_'+key+'_TBA.webp');
 totals.guardedPoints=0;
 function stage(id){
