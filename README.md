@@ -1,8 +1,8 @@
 # 寂静岭 2 · 南谷行路图册
 
-[从观景台出发](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-1)　[迷宫入口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-89)　[湖景酒店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-104)　[查看核对记录](REPORT.md)
+[从观景台出发](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-1)　[迷宫入口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-89)　[湖景酒店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-104)　[查看核对记录](REPORT.md)
 
-普通流程按游玩顺序排好。点「播放」跟随箭头，点编号或「分步」放大一段。空格暂停，左右方向键切换分图。点「整段」返回全段路线。
+普通流程按游玩顺序排好。点「播放」跟随箭头，点编号或「分步」放大一段。空格暂停，左右方向键切换分图。点「整段」返回全段路线。选中某一步时，复制地址栏即可分享这个位置。
 
 | 想看什么 | 在哪看 |
 | --- | --- |
@@ -17,11 +17,11 @@
 
 ### 容易迷路的地方
 
-- [汽配店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-3)走右边的破窗拿钥匙，从里面拔开左门的插销，再去开围栏。
-- [里世界医院出口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-68)从办公室东门到接待台内侧，向北绕回大厅。
-- [迷宫推车房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-91)向南绕过斜纹墙，再向北折回。[手铐门](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-95)第一次到达时走南廊。
-- [去Ⅴ梯](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-98)从南侧双门进八角厅内室，穿西墙缺口。[拿钳后返回](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-100)走同一处墙缝。
-- [107 到凉亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-115)出露台开口右转，绕过长花坛西端，沿池塘北岸向东。拿完钥匙会接上[一楼回程](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-115-1)和[二楼西梯](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-115-2)。
+- [汽配店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-3)走右边的破窗拿钥匙，从里面拔开左门的插销，再去开围栏。
+- [里世界医院出口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-68)从办公室东门到接待台内侧，向北绕回大厅。
+- [迷宫推车房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-91-step-8)向南绕过斜纹墙，再向北折回。[手铐门](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-95)第一次到达时走南廊。
+- [去Ⅴ梯](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-98-step-7)从南侧双门进八角厅内室，穿西墙缺口。[拿钳后返回](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-100-step-2)走同一处墙缝。
+- [107 到凉亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-115)出露台开口右转，绕过长花坛西端，沿池塘北岸向东，再从[斜台阶](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-115-step-7)进凉亭。拿完钥匙会接上[一楼回程](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-115-1)和[二楼西梯](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-115-2)。
 
 下载后保留完整目录，直接打开 index.html。网站只在本机浏览器保存阅读位置和偏好。电脑装有 Node.js 18 或更高版本时，可以在仓库根目录运行 npm test。
 

@@ -210,7 +210,7 @@ const EncounterLayer=(()=>{
    callout([x,y],e.name+(e.rising?'·可能起身':e.under?'·下方':''),'!','risk',()=>inspectGroup(g));
    const box=labels.at(-1);
    if(labels.length>before&&(labels.slice(0,-1).some(other=>overlap(box,other,2)>0)||points.some(a=>overlap(box,[a[0]-3,a[1]-3,6,6]))||groups.some(q=>overlap(box,[q.x-8,q.y-8,16,16])))){
-    labels.pop();
+    labels.pop();guideLines.pop();
     while($('pins').childElementCount>pinCount)$('pins').lastChild.remove();
     while($('leaders').childElementCount>leadCount)$('leaders').lastChild.remove();
    }

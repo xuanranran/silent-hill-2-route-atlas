@@ -130,3 +130,6 @@ body .paper:not(.schema){background:linear-gradient(130deg,#b4ac9f,#958e81 76%,#
 .entry.continuation.active{border-left-color:#83dbbd;color:#a7f7d7}
 .entry.continuation i{letter-spacing:0;font:600 14px monospace}
 .entry.continuation b{font-size:.95em}
+
+#subtitle.turn{color:#b5ffe0;letter-spacing:.02em;font-weight:700}
+@media(max-width:550px){.title #subtitle.turn{font-size:10px;letter-spacing:0}}

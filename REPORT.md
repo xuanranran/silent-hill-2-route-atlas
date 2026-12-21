@@ -1,40 +1,40 @@
 # 南谷行路图册 4.4 核对记录
 
-[打开图册](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44)　·　游戏构建 17080069　·　普通首轮固定路线
+[打开图册](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1)　·　游戏构建 17080069　·　普通首轮固定路线
 
 调整了 119 张原分图。为保留原链接，楼层之间新增的 7 张接续图用原编号加后缀表示。共 137 段、916 个分步提示和 567 次交互。图中的重复开门或回程会分别计数。
 
 | 章 | 原图号 | 含续图 | 顺序示意 | 通行提示 |
 | --- | --- | ---: | ---: | ---: |
-| 01 | [1–11](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-1) | 11 | 0 | 27 |
-| 02 | [12–24](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-12) | 13 | 0 | 47 |
-| 03 | [25–33](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-25) | 9 | 0 | 57 |
-| 04 | [34–37](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-34) | 4 | 0 | 23 |
-| 05 | [38–54](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-38) | 19 | 0 | 76 |
-| 06 | [55–68](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-55) | 14 | 0 | 52 |
-| 07 | [69–71](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-69) | 3 | 0 | 19 |
-| 08 | [72–73](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-72) | 2 | 1 | 4 |
-| 09 | [74–87](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-74) | 14 | 0 | 51 |
-| 10 | [88–103](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-88) | 18 | 2 | 77 |
-| 11 | [104–125](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-104) | 25 | 0 | 109 |
-| 12 | [126–130](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-126) | 5 | 1 | 25 |
+| 01 | [1–11](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-1) | 11 | 0 | 27 |
+| 02 | [12–24](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-12) | 13 | 0 | 47 |
+| 03 | [25–33](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-25) | 9 | 0 | 57 |
+| 04 | [34–37](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-34) | 4 | 0 | 23 |
+| 05 | [38–54](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-38) | 19 | 0 | 76 |
+| 06 | [55–68](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-55) | 14 | 0 | 52 |
+| 07 | [69–71](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-69) | 3 | 0 | 19 |
+| 08 | [72–73](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-72) | 2 | 1 | 4 |
+| 09 | [74–87](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-74) | 14 | 0 | 51 |
+| 10 | [88–103](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-88) | 18 | 2 | 77 |
+| 11 | [104–125](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-104) | 25 | 0 | 109 |
+| 12 | [126–130](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-126) | 5 | 1 | 25 |
 
 ## 重点复核
 
 | 地点 | 操作与依据 |
 | --- | --- |
-| [汽配店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-3) | 右窗、左门的插销和围栏分开定位，只翻一次窗。先拿钥匙，再从屋内拔栓，最后去开围栏。 |
-| [卡茨街](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-5) | 从林德赛街向北进后院，走木门、车库卷帘和墙缝。第 6 图打完后翻窗出去。 |
-| [滑道庭院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-15) | 主楼梯脚向南进大厅，绕到接待处东侧，向北开双门。推箱翻窗进 112，东廊侧门回庭院。 |
-| [蓝溪公寓](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-25) | 从 208 北门出，沿 207 北侧折廊绕到 206 破墙处。经 204 和南廊转入 212。三楼两次走同一段北侧折廊。 |
-| [表世界接待处](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-38) | 先向北绕柜台，再开西侧单门进办公室。回程走同一扇门。[检查室 5](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-46) 从西梯北面绕到西走廊。 |
-| [里世界医院出口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-68) | 东侧电梯出来，过东廊门到大厅。从办公室北门进去，取钥匙，开东侧单门，绕接待台北侧开内门和正门。 |
-| [医院后巷](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-69) | 用铁门、车库破墙、存档室、围栏、湖畔餐厅两扇门和隧道口校对夜间底图。从餐厅绕过路面塌陷。 |
-| [推车房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-91) | 斜纹隔墙下方有横向通路。去推车房先向南，绕墙脚向东，再转北。对照关卡原分支地面，修正后这段中心线和纸图投影都落在通路内。 |
-| [八角厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-98) | 以游戏图上双门、墙缝及Ⅴ梯中心校准穿越位置。[第 100 图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-100) 按相反顺序原路出房，再绕东半圈回铁丝网。 |
-| [三场战斗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-101) | 出房存档后走廊尽头右转，遇到三角头再转身穿过蠕动墙。第 102 图走最北侧长廊到剧情门，离开房间后拿巨剑。 |
-| [湖景酒店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-107) | 阅读室四本书、书架暗门、205 梳妆镜和 202 钥匙分开标出。第二次回 205 仍走暗门。 |
-| [凉亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-115) | 从 107 向西，在露台西端穿开口，先右转绕西端，再经池塘北岸到东岸。由西北侧斜台阶进亭。比对花园相关围墙、立柱与亭体的 190 个静态碰撞框，原路线中线与 2 个相交，新线与 0 个相交。蓝线返回 107，接主梯北侧，向南上楼。 |
+| [汽配店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-3) | 右窗、左门的插销和围栏分开定位，只翻一次窗。先拿钥匙，再从屋内拔栓，最后去开围栏。 |
+| [卡茨街](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-5) | 从林德赛街向北进后院，走木门、车库卷帘和墙缝。第 6 图打完后翻窗出去。 |
+| [滑道庭院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-15) | 主楼梯脚向南进大厅，绕到接待处东侧，向北开双门。推箱翻窗进 112，东廊侧门回庭院。 |
+| [蓝溪公寓](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-25) | 从 208 北门出，沿 207 北侧折廊绕到 206 破墙处。经 204 和南廊转入 212。三楼两次走同一段北侧折廊。 |
+| [表世界接待处](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-38) | 先向北绕柜台，再开西侧单门进办公室。回程走同一扇门。[检查室 5](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-46) 从西梯北面绕到西走廊。 |
+| [里世界医院出口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-68) | 东侧电梯出来，过东廊门到大厅。从办公室北门进去，取钥匙，开东侧单门，绕接待台北侧开内门和正门。 |
+| [医院后巷](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-69) | 用铁门、车库破墙、存档室、围栏、湖畔餐厅两扇门和隧道口校对夜间底图。从餐厅绕过路面塌陷。 |
+| [推车房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-91-step-8) | 斜纹隔墙下方有横向通路。去推车房先向南，绕墙脚向东，再转北。对照关卡原分支地面，修正后这段中心线和纸图投影都落在通路内。 |
+| [八角厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-98-step-7) | 以游戏图上双门、墙缝及Ⅴ梯中心校准穿越位置。[第 100 图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-100-step-2) 按相反顺序原路出房，再绕东半圈回铁丝网。 |
+| [三场战斗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-101) | 出房存档后走廊尽头右转，遇到三角头再转身穿过蠕动墙。第 102 图走最北侧长廊到剧情门，离开房间后拿巨剑。 |
+| [湖景酒店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-107) | 阅读室四本书、书架暗门、205 梳妆镜和 202 钥匙分开标出。第二次回 205 仍走暗门。 |
+| [凉亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-115-step-4) | 从 107 向西，在露台西端穿开口，先右转绕西端，再经池塘北岸到东岸。由西北侧斜台阶进亭。比对花园相关围墙、立柱与亭体的 190 个静态碰撞框，原路线中线与 2 个相交，新线与 0 个相交。蓝线返回 107，接主梯北侧，向南上楼。 |
 
 ### 迷宫分支与梯子
 
@@ -42,11 +42,11 @@
 
 | 分支 | 图案 | 方块内 |
 | --- | --- | --- |
-| [腐烂](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-89) | 正三角，下方十字 | 上楼走左门 |
-| [荒芜](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-92-1) | 双横十字，底部双环 | 上楼走中门 |
-| [毁灭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-100-1) | 倒三角，下方十字 | 下楼走右门 |
+| [腐烂](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-89) | 正三角，下方十字 | 上楼走左门 |
+| [荒芜](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-92-1) | 双横十字，底部双环 | 上楼走中门 |
+| [毁灭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-100-1) | 倒三角，下方十字 | 下楼走右门 |
 
-[衣柜缝](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44#route-93)后下Ⅱ梯，上Ⅰ梯，从南门绕西侧下Ⅲ梯。拿小钥匙开近路，再上Ⅰ梯。开手铐、转阀门，推车爬洞下Ⅳ梯。到八角厅从南门进入，上Ⅴ梯拿钢丝钳，再下Ⅴ梯。Ⅵ梯通往照片支路。剪开铁丝后下Ⅶ梯，跳洞回中心。编号按上下层交互端点配对，纸图落笔采用相应楼层的符号坐标。
+[衣柜缝](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=44.1#route-93-step-5)后下Ⅱ梯，上Ⅰ梯，从南门绕西侧下Ⅲ梯。拿小钥匙开近路，再上Ⅰ梯。开手铐、转阀门，推车爬洞下Ⅳ梯。到八角厅从南门进入，上Ⅴ梯拿钢丝钳，再下Ⅴ梯。Ⅵ梯通往照片支路。剪开铁丝后下Ⅶ梯，跳洞回中心。编号按上下层交互端点配对，纸图落笔采用相应楼层的符号坐标。
 
 ## 数据范围与限制
 

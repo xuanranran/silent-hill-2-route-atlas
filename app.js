@@ -24,6 +24,7 @@ const icon=p=>p.category==='save'?D.markers.save:p.media?.image||p.icon||D.categ
 function thumb(p){return p.media?.atlas?'<span class="thumb" style="background-image:url('+esc(icon(p))+')"></span>':'<img loading="lazy" alt="" src="'+esc(icon(p))+'">'}
 const measure=document.createElement('canvas').getContext('2d');
 const units=2.56;
+let guideLines=[];
 let mi,zoom=1,scale=1,center,original=false,selected,items=[],scope='all',running=false,fraction=0,previous=null,raf=0,waiting=0,
     segments=[],walker=null,labels=[],points=[],obstacles=[],extent=[],uiKey='',graphics=0;
 const isPassage=q=>q.passage?.ch===sheet().ch&&(!q.passage.sheet||q.passage.sheet===sheet().name);
@@ -111,10 +112,14 @@ function draw(){
  }
  dropFlow();
  EncounterLayer.controls();
- if(original)return;
+ if(original){
+  $('subtitle').textContent=$('subtitle').dataset.mapTitle||$('subtitle').textContent;
+  $('subtitle').classList.remove('turn');
+  return
+ }
  const bounds=$('paper').getBoundingClientRect();
  obstacles=[...document.querySelectorAll('#print text,#ink text,#ink [data-roadblock]')].map(t=>{const b=t.getBoundingClientRect();return[b.x-bounds.x,b.y-bounds.y,b.width,b.height]}).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
- labels=[];points=[];
+ labels=[];points=[];guideLines=[];
  if(isRoute())routeMap();else placeMap()
 }
 function lineDistance(p,a,b){
@@ -122,20 +127,40 @@ function lineDistance(p,a,b){
  return dist(p,[a[0]+dx*t,a[1]+dy*t])
 }
 function overlap(a,b,p=0){return Math.max(0,Math.min(a[0]+a[2]+p,b[0]+b[2])-Math.max(a[0]-p,b[0]))*Math.max(0,Math.min(a[1]+a[3]+p,b[1]+b[3])-Math.max(a[1]-p,b[1]))}
+function crossesBox(a,b,r){
+ let from=0,to=1;
+ for(let k=0;k<2;k++){
+  const v=b[k]-a[k],lo=r[k]-2,hi=r[k]+r[k+2]+2;
+  if(Math.abs(v)<.00001){if(a[k]<lo||a[k]>hi)return false;continue}
+  const f=(lo-a[k])/v,t=(hi-a[k])/v;
+  from=Math.max(from,Math.min(f,t));to=Math.min(to,Math.max(f,t));
+  if(from>to)return false
+ }
+ return true
+}
 function boxAt(pt,w,h){
  const [W,H]=dims(),[x,y]=pt;let best=Infinity,chosen;
  const placed=[...labels,[W-61,0,61,101],[W-103,H-57,103,57]];
  if(leg!==null)placed.push([0,H-56,W,56]);
- for(const rad of [23,45,78,119,178,248,345])for(const [u,v]of [[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]]){
-  const left=Math.max(5,Math.min(W-w-5,x+u*rad+(u<0?-w:u===0?-w/2:0)));
+ const directions=[[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]];
+ const close=[...directions,[0,-1,-.41],[0,-1,.41],[0,1,-.41],[0,1,.41],[1,.46],[1,-.46],[-1,.46],[-1,-.46]];
+ for(const rad of [20,39,63,94,135,190,263,345])for(const [u,v,shift=0]of (rad<=94?close:directions)){
+  const left=Math.max(5,Math.min(W-w-5,x+u*rad+(u<0?-w:u===0?w*(shift-.5):0)));
   const top=Math.max(5,Math.min(H-h-5,y+v*rad+(v<0?-h:v===0?-h/2:0)));
   const r=[left,top,w,h];
   const connectors=[Math.max(left,Math.min(left+w,x)),Math.max(top,Math.min(top+h,y))];
-  let cost=dist(pt,connectors)+rad*.1;
+  const len=dist(pt,connectors),limit=W<545?69:99;
+  let cost=len+Math.max(0,len-limit)*2.2+rad*.1;
+  if(cost>=best)continue;
   for(const other of placed)cost+=overlap(r,other,5)*40;
-  for(const [px,py] of points)if(dist(pt,[px,py])>14&&lineDistance([px,py],pt,connectors)<5)cost+=35;
+  if(cost>=best)continue;
+  for(const [px,py] of points)if(Math.abs(px-x)<len+6&&Math.abs(py-y)<len+6&&dist(pt,[px,py])>14&&lineDistance([px,py],pt,connectors)<5)cost+=22;
   if(cost>=best)continue;
   for(const [a,b]of points)if(a>=left-7&&a<=left+w+7&&b>=top-7&&b<=top+h+7)cost+=200;
+  if(cost>=best)continue;
+  for(const other of labels)if(crossesBox(pt,connectors,other))cost+=260;
+  for(const [a,b]of guideLines)if(crossesBox(a,b,r))cost+=260;
+  if(cost>=best)continue;
   for(const o of obstacles)cost+=overlap(r,o,2)*(o[4]||.19);
   if(cost<best){chosen=[r,connectors];best=cost}
  }
@@ -146,6 +171,7 @@ function callout(pt,title,i,tone='',handler=null){
  const size=W<500?11:W<820?13:15,height=size+14;
  measure.font='bold '+size+'px Body,sans-serif';const w=Math.ceil(measure.measureText(title).width)+height+14;
  const [[x,y],end]=boxAt(pt,w,height);
+ guideLines.push([pt,end]);
  const col=tone==='risk'?['#ffb6a7','#652a21']:tone==='back'?['#bcdcff','#142f48']:['#89ffda','#0d3730'];
  const d='M'+pt.join(' ')+' L'+end.join(' ');
  for(const [stroke,width] of [[col[1],3],[col[0],1.35]])el('path',{d,fill:'none',stroke,'stroke-width':width},$('leaders'));
@@ -306,8 +332,15 @@ $('portals').onclick=()=>{
 
 // A step is a portion of the fixed route, never a new starting point.
 let leg=null;
+function syncLink(){
+ if(!isRoute()||!plates[state.i])return;
+ const desired='#route-'+(state.i+1)+(state.part?'-'+state.part:'')+(leg===null?'':'-step-'+(leg+1));
+ // replaceState keeps Back usable even when auto-play traverses many floors.
+ if(location.hash!==desired)try{history.replaceState(history.state,'',desired)}catch{}
+}
 function resetLeg(){
- leg=null;$('legFocus').hidden=true
+ if(leg!==null){leg=null;syncLink()}
+ $('legFocus').hidden=true
 }
 function zoomLeg(j){
  stop();EncounterLayer.reset();original=false;
@@ -323,6 +356,7 @@ function zoomLeg(j){
  zoom=Math.min(18,Math.max(1,base/want));center=[(l+r)/2,(t+d)/2+18*(base/zoom)];
  $('legFocus').hidden=false;$('legPrev').disabled=leg===0;$('legNext').disabled=leg===n-1;
  $('legTitle').textContent=pad(leg+1)+' / '+n+'　'+b.label;
+ syncLink();
  setBase();draw();
  const end=segments.at(-1);
  const arrival=segments.find(t=>t.source>b.i);
@@ -334,7 +368,7 @@ function listLegs(){
   const v=s.path[t.i][2],kind=v==='^'?'折返':v==='~'?'室内 / 互动':'前进';
   return '<button class="crossing" data-leg-id="'+j+'"><b>'+pad(j+1)+'</b>'+esc(t.label)+'<span>'+kind+' ›</span></button>'
  }).join('');
- openDialog('分步放大 · '+s.name,'<p class="note">选一步，放大查看通往这里的路。地图上的编号和这里一致。</p>'+rows);
+ openDialog('分步放大 · '+s.name,'<p class="note">选择一步放大查看，地址栏会更新到这个位置。复制链接即可分享。</p>'+rows);
  $('content').querySelectorAll('[data-leg-id]').forEach(el=>el.onclick=()=>zoomLeg(+el.dataset.legId))
 }
 $('legList').onclick=listLegs;
@@ -351,13 +385,21 @@ function drawStops(s,nodes,small){
  if(!fitAll){
   // Maintain the real step indices. Endpoints and explicitly selected
   // threshold steps are preferred when the full map is too dense.
-  const key=v=>/开门|砸|拔栓|钥匙|梯|穿缝|钻|翻|^进|阀|铁门|铁丝|存档|推车|转向/.test(v.label)?1.31:1;
-  picked.push(visible[0],visible.at(-1));
+  const key=v=>/开门|砸|拔栓|钥匙|梯|穿缝|钻|翻|^进|阀|铁门|铁丝|存档|推车|转向|台阶/.test(v.label)?1.31:1;
+  picked.push(visible[0]);
+  // The room entrance and exit can share a pixel. Keep the outward
+  // instructions visible before adding a second callout for the same point.
+  if(dist(visible[0].at,visible.at(-1).at)>18)picked.push(visible.at(-1));
+  const critical=/沿池东侧南下|绕过南端|隔墙前右转|上斜台阶|右转绕西端|过矮墙开口|黄桶取|进推车房|搜冰箱|踩车攀洞|翻右窗|从内拔栓出左门|钻缝|双门进红灯房|原墙缝返回|墙上拿地图|绕过洗衣房隔墙|正门进|绕北廊凸墙|北廊向西到底|从北侧触发剧情|推车翻围栏|从北侧开口绕出/;
+  for(const v of visible){
+   if(picked.length>=capacity)break;
+   if(!picked.includes(v)&&critical.test(v.label))picked.push(v)
+  }
   while(picked.length<capacity){
    let best=null,score=-1;
    for(const item of visible){
     if(picked.includes(item))continue;
-    const sep=Math.min(...picked.map(v=>dist(v.at,item.at)+Math.min(65,Math.abs(item.i-v.i)*8)));
+    const sep=Math.min(...picked.map(v=>{const d=dist(v.at,item.at);return d+Math.min(60,d*.65,Math.abs(item.i-v.i)*8)}));
     const rank=sep*key(item);
     if(rank>score){score=rank;best=item}
    }
@@ -400,6 +442,13 @@ function position(){
  if(!walker||!segments.length)return;
  const end=segments.at(-1),pose=RouteFlow.pose(segments,(end.start+end.len)*fraction);
  conveyor.cursor=pose.point;gateNotice();
+ const heading=$('subtitle');
+ const next=sheet().tags.findIndex(t=>t.i>=pose.edge.source);
+ const j=leg??(next<0?sheet().tags.length-1:next);
+ const progress=leg!==null||fraction>0&&fraction<1;
+ const display=progress?pad(j+1)+' / '+sheet().tags.length+'　'+sheet().tags[j].label:heading.dataset.mapTitle;
+ if(display&&heading.textContent!==display)heading.textContent=display;
+ heading.classList.toggle('turn',progress);
  walker.setAttribute('transform','translate('+pose.point.join(' ')+') rotate('+(pose.angle+90)+')');
  $('seek').value=Math.round(fraction*1000);
  if(!flowFrame||!running)renderArrows()
@@ -462,7 +511,7 @@ function go(i,part=0){
  state.i=Math.max(0,Math.min(plates.length-1,i));
  state.part=Number.isInteger(part)&&part>0&&part<=(plates[state.i].continuations?.length||0)?part:0;
  original=false;fraction=0;waiting=0;previous=null;
- setBase();renderUI();fit();persist()
+ setBase();renderUI();fit();persist();syncLink()
 }
 function advance(by){
  const k=Math.min(entries.length-1,Math.max(0,itinerary.indexOf(sheet())+by));
@@ -549,6 +598,8 @@ function renderUI(){
  $('number').textContent=main?(state.part?'续'+state.part:pad(plates.slice(0,state.i+1).filter(q=>q.ch===s.ch).length)):selected.number?pad(selected.number):'图';
  $('title').textContent=main?s.name:selected.name;
  $('subtitle').textContent=main?'第 '+s.ch+' 章　/　'+ch.name+'　·　'+(mi?short(mi):'场景顺序示意'):modes[state.mode]+'　/　'+mi.title;
+ $('subtitle').dataset.mapTitle=$('subtitle').textContent;
+ $('subtitle').classList.remove('turn');
  showCubeHint();
  const brief=$('brief');
  if(main){
@@ -608,10 +659,12 @@ document.body.classList.toggle('song',state.style==='song');
 if(!state.edition&&state.i>=38)state.i++;
 state.edition='4.4';
 function openSheetLink(){
- const target=/^#route-(\d+)(?:-(\d+))?$/.exec(location.hash);
+ const target=/^#route-(\d+)(?:-(\d+))?(?:-step-(\d+))?$/.exec(location.hash);
  const number=Number(target?.[1]);
  if(!Number.isInteger(number)||number<1||number>plates.length)return false;
- state.i=number-1;state.part=Number(target[2]||0);mode('route');return true
+ state.i=number-1;state.part=Number(target[2]||0);mode('route');
+ const step=Number(target[3]);if(step>0&&step<=sheet().tags.length)zoomLeg(step-1);
+ return true
 }
 window.addEventListener('hashchange',openSheetLink);
 EncounterLayer.bind();
