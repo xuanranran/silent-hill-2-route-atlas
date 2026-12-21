@@ -4,7 +4,7 @@ const M=Object.fromEntries(D.maps.map(m=>[m.id,m])),chapters=Object.fromEntries(
 const modes={route:'主线走线',memo:'备忘录',photo:'奇怪照片',glimpse:'旧日回想',supply:'沿途物资'};
 const extras={quest:'任务道具',weapon:'武器',drink:'健康饮料',syringe:'注射器',handgun:'手枪弹药',shotgun:'霰弹枪弹药',rifle:'步枪弹药',save:'存档点',enemy:'敌人位置'};
 const diffs={light:'简单',standard:'标准',hard:'困难'};
-const state={i:0,part:0,mode:'route',difficulty:'standard',combat:'standard',ng:false,riskLayer:'near',style:'smooth',hints:'on',speed:1,auto:true,extra:'drink',history:{},color:'mint'};
+const state={i:0,part:0,mode:'route',difficulty:'standard',combat:'standard',ng:false,riskLayer:'near',style:'smooth',hints:'on',speed:1,auto:true,dwell:'brief',extra:'drink',history:{},color:'mint'};
 try{Object.assign(state,JSON.parse(localStorage.getItem('sh2-book-v4')))}catch{}
 const persist=()=>{try{localStorage.setItem('sh2-book-v4',JSON.stringify(state))}catch{}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -36,6 +36,7 @@ function drawBase(){
  // Draw only the original annotation layers, never their success strokes by default.
  if(showInk)for(const q of mi.marks||[]){
   if(['Hint','Other'].includes(q.group))continue;
+  if(q.inactiveSave&&!original&&state.hints!=='full')continue;
   if(q.src.includes('ClosedPath')&&state.hints!=='full'&&!original)continue;
   if(q.roadIDs){
    // A scripted passage supersedes a blockade on that chapter's guided layer.
@@ -87,6 +88,13 @@ function fit(full=false){
  if(full){center=[W/2,H/2];zoom=1}
  else{
   const coords=isRoute()?sheet().path.map(([x,y])=>[x*units,y*units]):[selected.xy];
+  // Keep the west-corridor nurse in the doorway overview as well as the
+  // encounter list. The square on the staircase belongs on the next chart.
+  if(isRoute()&&state.i===66&&!state.part&&!original&&state.riskLayer!=='off'){
+   for(const [id,index]of sheet().foes){
+    const e=D.encounters[id];coords.push((index?e.pts[index-1]:e.at).slice(0,2).map(a=>a*units))
+   }
+  }
 
   const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
   center=[(l+r)/2,(t+b)/2];
@@ -111,7 +119,7 @@ function draw(){
   $(k).replaceChildren();$(k).setAttribute('transform','translate('+extent[0]+' '+extent[1]+') scale('+scale+')')
  }
  dropFlow();
- EncounterLayer.controls();
+ EncounterLayer.controls();RouteStops.controls();
  if(original){
   $('subtitle').textContent=$('subtitle').dataset.mapTitle||$('subtitle').textContent;
   $('subtitle').classList.remove('turn');
@@ -172,13 +180,14 @@ function callout(pt,title,i,tone='',handler=null){
  measure.font='bold '+size+'px Body,sans-serif';const w=Math.ceil(measure.measureText(title).width)+height+14;
  const [[x,y],end]=boxAt(pt,w,height);
  guideLines.push([pt,end]);
- const col=tone==='risk'?['#ffb6a7','#652a21']:tone==='back'?['#bcdcff','#142f48']:['#89ffda','#0d3730'];
+ const col=tone==='save'?['#ffe9d0','#811d23']:tone==='watch'?['#ffdf93','#523511']:tone==='risk'?['#ffb6a7','#652a21']:tone==='back'?['#bcdcff','#142f48']:['#89ffda','#0d3730'];
  const d='M'+pt.join(' ')+' L'+end.join(' ');
  for(const [stroke,width] of [[col[1],3],[col[0],1.35]])el('path',{d,fill:'none',stroke,'stroke-width':width},$('leaders'));
  const g=el('g',{transform:'translate('+x+' '+y+')',class:'callout'+(handler?' click':''),'data-box':[x,y,w,height].join(',')},$('pins'));
  el('rect',{width:w,height,rx:5,fill:col[1],stroke:col[0],'stroke-width':1.5},g);
  el('rect',{x:4,y:4,width:height-8,height:height-8,rx:3,fill:col[0]},g);
- el('text',{x:height/2,y:height/2+1,fill:col[1],'font-size':size-1,'font-weight':700,'text-anchor':'middle','dominant-baseline':'middle'},g).textContent=i;
+ if(tone==='save'&&i==='存')el('image',{href:D.markers.save,x:5,y:5,width:height-10,height:height-10},g);
+ else el('text',{x:height/2,y:height/2+1,fill:col[1],'font-size':size-1,'font-weight':700,'text-anchor':'middle','dominant-baseline':'middle'},g).textContent=i;
  el('text',{x:height+3,y:height/2+1,fill:col[0],'font-size':size,'font-weight':700,'dominant-baseline':'middle'},g).textContent=title;
  if(handler)clickable(g,title,handler)
 }
@@ -266,7 +275,7 @@ function paintTrack(group,track,small){
  }
  return {track,arrows,total,pitch,small,cursor:[-100,-100]}
 }
-const actions={'门':'开门','钻':'低身钻过','翻':'翻越','缝':'侧身穿缝','破':'砸墙',女像:'装戒指',手铐:'开手铐',梯:'梯子'};
+const actions={'门':'开门','钻':'低身钻过','翻':'翻越','缝':'侧身穿缝','破':'砸墙',口:'穿过开口',女像:'装戒指',手铐:'开手铐',梯:'梯子'};
 function plotGates(){
  const button=$('portals'),gates=sheet().gates||[];
  button.hidden=!gates.length||original;
@@ -325,7 +334,7 @@ $('portals').onclick=()=>{
  openDialog('本段通行点','<p class="note">金色短线标出门槛和交互处。按经过顺序排列，原路返回会再次列出同一扇门。已经打开的门可直接通过。</p>'+opts.join('')+(sheet().approx?'<p class="note">部分地段缺少连续的地面数据，请结合房号与现场入口走。</p>':''));
  $('content').querySelectorAll('[data-gate]').forEach(b=>b.onclick=()=>{
   $('dialog').close();waiting=0;resetLeg();EncounterLayer.reset();fit();
-  fraction=conveyor.gates[+b.dataset.gate].f;position();renderArrows();setPlay()
+  fraction=conveyor.gates[+b.dataset.gate].f;RouteStops.seek();syncLink();position();renderArrows();setPlay()
  })
 };
 
@@ -343,7 +352,7 @@ function resetLeg(){
  $('legFocus').hidden=true
 }
 function zoomLeg(j){
- stop();EncounterLayer.reset();original=false;
+ stop();RouteStops.release();EncounterLayer.reset();original=false;
  if($('dialog').open)$('dialog').close();
  const s=sheet(),n=s.tags.length;leg=Math.max(0,Math.min(n-1,j));
  const a=s.tags[Math.max(0,leg-1)],b=s.tags[leg],next=s.tags[Math.min(n-1,leg+1)];
@@ -360,15 +369,18 @@ function zoomLeg(j){
  setBase();draw();
  const end=segments.at(-1);
  const arrival=segments.find(t=>t.source>b.i);
- fraction=b.i===0?0:arrival?arrival.start/(end.start+end.len):1;
+ fraction=b.i===0?0:arrival?arrival.start/(end.start+end.len):1;RouteStops.seek();waiting=0;
  position();renderArrows();setPlay()
 }
 function listLegs(){
- const s=sheet(),rows=s.tags.map((t,j)=>{
+ const s=sheet(),events=(s.stops||[]).map((v,j)=>({...v,j})),rows=s.tags.map((t,j)=>{
   const v=s.path[t.i][2],kind=v==='^'?'折返':v==='~'?'室内 / 互动':'前进';
-  return '<button class="crossing" data-leg-id="'+j+'"><b>'+pad(j+1)+'</b>'+esc(t.label)+'<span>'+kind+' ›</span></button>'
+  const nearby=events.filter(v=>v.i>=t.i&&v.i<(s.tags[j+1]?.i??Infinity));
+  const stops=nearby.map(z=>'<button class="crossing stopRow" data-stop-id="'+z.j+'"><b>'+(z.type==='save'?'存 '+pad(z.order):'Ⅱ')+'</b>'+esc(z.place)+'<span>'+(z.type==='save'?'存档':'观察')+' ›</span></button>').join('');
+  return '<button class="crossing" data-leg-id="'+j+'"><b>'+pad(j+1)+'</b>'+esc(t.label)+'<span>'+kind+' ›</span></button>'+stops
  }).join('');
  openDialog('分步放大 · '+s.name,'<p class="note">选择一步放大查看，地址栏会更新到这个位置。复制链接即可分享。</p>'+rows);
+ $('content').querySelectorAll('[data-stop-id]').forEach(b=>b.onclick=()=>RouteStops.jump(state.i,state.part,+b.dataset.stopId));
  $('content').querySelectorAll('[data-leg-id]').forEach(el=>el.onclick=()=>zoomLeg(+el.dataset.legId))
 }
 $('legList').onclick=listLegs;
@@ -410,7 +422,7 @@ function drawStops(s,nodes,small){
  for(const v of visible){
   if(!fitAll&&!picked.includes(v))continue;
   const prior=labels.length;
-  callout(v.at,v.label,v.i,v.back?'back':'',()=>zoomLeg(v.i-1));
+  callout(v.at,v.label,v.i,RouteStops.tone(s.tags[v.i-1])||(v.back?'back':''),()=>zoomLeg(v.i-1));
   if(labels.length===prior)continue;
  }
  $('legList').textContent='分步 '+s.tags.length;
@@ -422,7 +434,7 @@ function routeMap(){
  const s=sheet(),project=([x,y])=>screen([x*units,y*units]),nodes=s.path.map(project);
  const small=dims()[0]<540;
  const {route,active}=RouteFlow.track(itinerary,itinerary.indexOf(s),project,small?7.3:8.6,mi?.marks);
- segments=active;conveyor=paintTrack($('route'),route,small);plotGates();
+ segments=active;conveyor=paintTrack($('route'),route,small);plotGates();RouteStops.layout(s,project);
  // Keep callouts off the entire envelope including the other lane.
  for(const {a,b,len}of route){
   const count=Math.ceil(len/8);
@@ -430,7 +442,7 @@ function routeMap(){
  }
  if(!EncounterLayer.focused()){
   for(const r of EncounterLayer.obstaclesForRoute())obstacles.push([...r,2.4]);
-  drawStops(s,nodes,small)
+  drawStops(s,nodes,small);RouteStops.tags(s)
  }
  EncounterLayer.route();
  const size=small?19:22;
@@ -446,9 +458,9 @@ function position(){
  const next=sheet().tags.findIndex(t=>t.i>=pose.edge.source);
  const j=leg??(next<0?sheet().tags.length-1:next);
  const progress=leg!==null||fraction>0&&fraction<1;
- const display=progress?pad(j+1)+' / '+sheet().tags.length+'　'+sheet().tags[j].label:heading.dataset.mapTitle;
+ const display=RouteStops.caption()||(progress?pad(j+1)+' / '+sheet().tags.length+'　'+sheet().tags[j].label:heading.dataset.mapTitle);
  if(display&&heading.textContent!==display)heading.textContent=display;
- heading.classList.toggle('turn',progress);
+ heading.classList.toggle('turn',progress||!!RouteStops.caption());
  walker.setAttribute('transform','translate('+pose.point.join(' ')+') rotate('+(pose.angle+90)+')');
  $('seek').value=Math.round(fraction*1000);
  if(!flowFrame||!running)renderArrows()
@@ -503,11 +515,11 @@ function matches(p){
  return (scope==='all'||scope===p.map)&&(!q||(pad(p.number||0)+p.name+M[p.map].title).toLowerCase().includes(q))
 }
 function mode(k){
- stop();state.mode=k;original=false;scope='all';$('search').value='';
+ stop();RouteStops.reset();state.mode=k;original=false;scope='all';$('search').value='';
  if(!isRoute()){inventory();chooseItem(selected)}else go(state.i,state.part);
 }
 function go(i,part=0){
- resetLeg();EncounterLayer.reset();resetFlow();
+ resetLeg();EncounterLayer.reset();resetFlow();RouteStops.reset();
  state.i=Math.max(0,Math.min(plates.length-1,i));
  state.part=Number.isInteger(part)&&part>0&&part<=(plates[state.i].continuations?.length||0)?part:0;
  original=false;fraction=0;waiting=0;previous=null;
@@ -520,7 +532,7 @@ function advance(by){
 function move(by){
  stop();if(isRoute())advance(by);else browse(by)
 }
-function setPlay(){ $('play').textContent=running?'Ⅱ　暂停':fraction>=1?'▶　重播':fraction>0?'▶　继续':'▶　播放';$('play').setAttribute('aria-pressed',String(running)) }
+function setPlay(){ $('play').textContent=running?'Ⅱ　暂停':RouteStops.active()!==null?'▶　继续':fraction>=1?'▶　重播':fraction>0?'▶　继续':'▶　播放';$('play').setAttribute('aria-pressed',String(running)) }
 function stop(){if(running){flowPaused=true;cancelAnimationFrame(flowFrame);flowFrame=0}running=false;cancelAnimationFrame(raf);previous=null;setPlay()}
 function play(){
  if(leg!==null){resetLeg();fit()}
@@ -528,15 +540,18 @@ function play(){
  if(!isRoute())return;
  if(EncounterLayer.focused()){EncounterLayer.reset();fit()}
  if(original){original=false;setBase();draw()}
- if(fraction>=1){fraction=0;waiting=0}
+ const released=RouteStops.release();
+ if(fraction>=1&&!released){fraction=0;waiting=0;RouteStops.seek();position()}
  running=true;flowPaused=false;resumeFlow();previous=null;setPlay();raf=requestAnimationFrame(tick)
 }
 function tick(time){
  if(!running)return;
- const ms=previous===null?0:Math.min(100,time-previous)*state.speed;previous=time;
+ const dt=previous===null?0:Math.max(0,Math.min(100,time-previous)),ms=dt*state.speed;previous=time;
  const duration=Math.min(35000,Math.max(6700,sheet().path.slice(1).reduce((sum,q,i)=>sum+dist(q,sheet().path[i]),0)*25));
- if(fraction<1){fraction=Math.min(1,fraction+ms/duration);position()}
- else if(!state.auto||state.i===plates.length-1){stop();return}
+ const target=Math.min(1,fraction+ms/duration);
+ if(RouteStops.tick(dt,target)){if(running)raf=requestAnimationFrame(tick);return}
+ if(fraction<1){fraction=target;position()}
+ else if(!state.auto||sheet()===itinerary.at(-1)){stop();return}
  else if((waiting+=ms)>=1800){advance(1)}
  raf=requestAnimationFrame(tick)
 }
@@ -604,7 +619,7 @@ function renderUI(){
  const brief=$('brief');
  if(main){
   $('mapName').textContent=mi?'分图 '+pad(state.i+1)+(state.part?' · 续'+state.part:'')+' / '+plates.length:'流程示意 · 非比例图';
-  $('prev').disabled=!state.i;$('next').disabled=state.i===plates.length-1;
+  $('prev').disabled=s===itinerary[0];$('next').disabled=s===itinerary.at(-1);
   brief.innerHTML='<div class="blurb"><b>走法</b><span>'+esc(s.tip).replace(/\{(\w+)\}/g,(_,k)=>'<mark>'+esc(answer(k))+'</mark>')+'</span></div><div class="blurb risk"><b>沿途</b><span>'+esc(s.risk)+'</span></div>';
   setPlay()
  }else{
@@ -626,14 +641,33 @@ function bigPicture(){
 }
 function settings(){
  const field=(key,title,opts)=>'<label class="setting">'+title+'<select data-pref="'+key+'">'+Object.entries(opts).map(([k,v])=>'<option value="'+k+'" '+(String(state[key])===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
- openDialog('图册设置',field('difficulty','谜题难度',diffs)+field('ng','周目',{false:'普通首轮',true:'新游戏＋'})+field('hints','主线地图笔记',{on:'手写字、指示与封路',full:'再显示室内阻断与门锁',off:'只看印刷地名'})+field('color','路线配色',{mint:'旧图薄荷绿 / 蓝',red:'深红笔迹 / 蓝'})+field('style','界面字体',{smooth:'清晰黑体',song:'游戏宋体'})+'<p class="note">图册采用普通流程。难度控制谜题答案及收藏变体，周目切换会调整收藏地点。图上笔记为静态参考，开门与敌人出现时机取决于剧情。虚线只表示室内行动方向。<br><a href="REPORT.md" target="_blank">查看核对范围</a></p>');
+ openDialog('图册设置',field('difficulty','谜题难度',diffs)+field('ng','周目',{false:'普通首轮',true:'新游戏＋'})+field('hints','主线地图笔记',{on:'手写字、指示与封路',full:'再显示室内阻断与门锁',off:'只看印刷地名'})+field('dwell','存档与巡逻提醒',{brief:'稍停后继续',manual:'停下等我继续',notify:'只提示，继续走'})+field('color','路线配色',{mint:'旧图薄荷绿 / 蓝',red:'深红笔迹 / 蓝'})+field('style','界面字体',{smooth:'清晰黑体',song:'游戏宋体'})+'<p class="note">图册采用普通流程。难度控制谜题答案及收藏变体，周目切换会调整收藏地点。图上笔记为静态参考，开门与敌人出现时机取决于剧情。虚线只表示室内行动方向。<br><a href="REPORT.md" target="_blank">查看核对范围</a></p>');
  $('content').querySelectorAll('select').forEach(b=>b.onchange=()=>{state[b.dataset.pref]=b.dataset.pref==='ng'?b.value==='true':b.value;document.body.classList.toggle('song',state.style==='song');persist();mode(state.mode)})
+}
+const prisonScales=[
+ [75,'无头蛇','初始','最重','小教堂祭坛'],
+ [78,'无角牛','初始、最重','中重','死刑室电椅'],
+ [81,'无眼野猪','初始','中重、重、最重','淋浴房墙洞'],
+ [85,'无翼鸽','初始、轻、重、最重','中重','典狱长打字机'],
+ [87,'平衡','最轻、轻、重','初始、中重、最重','F6 地板']
+];
+function yardGuide(){
+ return '<section class="yard"><h3>庭院天平 · 五次回访</h3><p class="note">每次进庭院先看入口左手边的红方块。选一行定位天平，再按下一步看出口。</p>'+
+ '<div class="scaleHeaders"><b>目标</b><b>左盘</b><b>右盘</b></div>'+
+ prisonScales.map(([n,goal,left,right,from],j)=>{
+  const current=sheet().ch==='09'&&n===prisonScales.find(r=>state.i+1<=r[0])?.[0];
+  return '<button data-scale="'+n+'" class="'+(current?'current':'')+'"><span>'+pad(j+1)+' '+goal+'</span><b>'+left+'</b><b>'+right+'</b><small>新砝码取自'+from+'　›</small></button>'
+ }).join('')+'</section>'
 }
 function help(id=sheet().ch){
  const buttons='<div class="options"><select id="helpCh" aria-label="章节">'+D.chapters.map(c=>'<option value="'+c.id+'" '+(id===c.id?'selected':'')+'>'+c.id+' '+esc(c.name)+'</option>').join('')+'</select><button id="ending">结局</button></div>';
  const rows=D.puzzles.filter(p=>p.chapter===id&&(!p.name.includes('NG')||state.ng)).map(p=>'<article><h3>'+esc(p.name)+'</h3>'+(p.id==='cube'?cubeCard():'<p>'+esc(answer(p.id))+'</p><small>'+esc(p.note)+'</small>')+'</article>').join('');
- openDialog('解谜 · '+diffs[state.difficulty],buttons+(rows||'<p>本章没有额外的密码条目。</p>'));
+ openDialog('解谜 · '+diffs[state.difficulty],buttons+(id==='09'?yardGuide():'')+(rows||'<p>本章没有额外的密码条目。</p>'));
  $('helpCh').onchange=e=>help(e.target.value);
+ $('content').querySelectorAll('[data-scale]').forEach(b=>b.onclick=()=>{
+  $('dialog').close();if(!isRoute())mode('route');
+  go(+b.dataset.scale-1);zoomLeg(sheet().tags.findIndex(t=>t.label.includes('天平')))
+ });
  $('ending').onclick=()=>openDialog('结局条件',D.endings.map(e=>'<article><h3>'+esc(e.name)+(e.ng?' · 新游戏＋':'')+'</h3>'+esc(e.notes)+'</article>').join(''))
 }
 $('extra').onclick=()=>{openDialog('单独查看物资与敌人','<div class="options">'+Object.entries(extras).map(([id,title])=>'<button data-extra="'+id+'">'+title+'</button>').join('')+'</div><p class="note">物资显示配置地点，怪物位置是刷出点。实际出现时机和数量会随本局变化。</p>');$('content').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.extra=b.dataset.extra;$('dialog').close();mode('supply')})};
@@ -642,7 +676,7 @@ $('search').oninput=()=>fillList(false);$('close').onclick=()=>$('dialog').close
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>mode(b.dataset.mode));
 for(const [k,dx]of [['back',-1],['forward',1]])$(k).onclick=()=>{stop();if(isRoute())go(plates.findIndex(s=>s.ch===pad(+sheet().ch+dx)));else browse(dx)};
 $('play').onclick=play;$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('auto').onclick=()=>{state.auto=!state.auto;$('auto').setAttribute('aria-pressed',String(state.auto));persist()};
-$('speed').onchange=e=>{state.speed=+e.target.value;persist()};$('seek').oninput=e=>{stop();if(leg!==null||EncounterLayer.focused()){resetLeg();EncounterLayer.reset();fit()}if(original){original=false;setBase();draw()}fraction=+e.target.value/1000;waiting=0;position();setPlay()};
+$('speed').onchange=e=>{state.speed=+e.target.value;persist()};$('seek').oninput=e=>{stop();if(leg!==null||EncounterLayer.focused()){resetLeg();EncounterLayer.reset();fit()}if(original){original=false;setBase();draw()}fraction=+e.target.value/1000;waiting=0;RouteStops.seek();syncLink();position();setPlay()};
 $('expand').onclick=()=>document.body.classList.toggle('open');
 $('original').onclick=()=>{stop();resetLeg();EncounterLayer.reset();original=!original;setBase();draw()};
 $('locate').onclick=()=>{resetLeg();original=false;EncounterLayer.reset();setBase();fit()};$('fit').onclick=()=>{resetLeg();EncounterLayer.reset();fit(true)};
@@ -657,17 +691,19 @@ window.onkeydown=e=>{if($('dialog').open)return;if(e.key==='Escape'&&leg!==null)
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
 if(!state.edition&&state.i>=38)state.i++;
-state.edition='4.4';
+state.edition='4.5';
 function openSheetLink(){
- const target=/^#route-(\d+)(?:-(\d+))?(?:-step-(\d+))?$/.exec(location.hash);
+ const target=/^#route-(\d+)(?:-(\d+))?(?:-(step|stop)-(\d+))?$/.exec(location.hash);
  const number=Number(target?.[1]);
  if(!Number.isInteger(number)||number<1||number>plates.length)return false;
  state.i=number-1;state.part=Number(target[2]||0);mode('route');
- const step=Number(target[3]);if(step>0&&step<=sheet().tags.length)zoomLeg(step-1);
+ const step=Number(target[4]);
+ if(target[3]==='stop'&&step>0&&step<=sheet().stops?.length)RouteStops.jump(state.i,state.part,step-1);
+ if(target[3]==='step'&&step>0&&step<=sheet().tags.length)zoomLeg(step-1);
  return true
 }
 window.addEventListener('hashchange',openSheetLink);
-EncounterLayer.bind();
+EncounterLayer.bind();RouteStops.bind();
 if(!openSheetLink())mode(state.mode);
-new ResizeObserver(()=>leg!==null?zoomLeg(leg):EncounterLayer.focused()?EncounterLayer.reframe():fit(!isRoute())).observe($('paper'));
+new ResizeObserver(()=>leg!==null?zoomLeg(leg):EncounterLayer.focused()?EncounterLayer.reframe():RouteStops.spotlight()?RouteStops.reframe():fit(!isRoute())).observe($('paper'));
 Promise.all(['Hand','Body','Printed','Song'].map(f=>document.fonts.load('20px '+f))).then(()=>{drawBase();draw()});

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111a19"><title>寂静岭 2 · 南谷行路图册</title>
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=44.1">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=45">
 </head>
 <body>
 <header>
@@ -25,8 +25,14 @@
   <div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button></div>
   <button id="original" aria-pressed="false">看原图</button>
  </div>
- <div class="legend" id="legend"><div class="laneKey"><i></i>去程 <i></i>回程 <i></i>室内示意</div><button id="legList" aria-haspopup="dialog" title="查看全部步骤，按路段放大">分步</button><button id="roads" hidden aria-haspopup="dialog" title="查看封路标记和可通行的例外"><img alt="" width="22" height="22" src="assets/markers/Map_Marker_Blocked_01_A_TB.webp">封路</button><button id="portals" hidden>通行点</button><button id="intel" aria-haspopup="dialog" hidden>沿线敌情</button><button id="cubeHint" hidden aria-haspopup="dialog" title="查看三面魔方符号和入口"></button><span id="mapName"></span></div>
- <div id="brief"></div>
+ <div class="legend" id="legend"><div class="laneKey"><i></i>去程 <i></i>回程 <i></i>室内示意</div><button id="legList" aria-haspopup="dialog" title="查看全部步骤，按路段放大">分步</button><button id="roads" hidden aria-haspopup="dialog" title="查看封路标记和可通行的例外"><img alt="" width="22" height="22" src="assets/markers/Map_Marker_Blocked_01_A_TB.webp">封路</button><button id="portals" hidden>通行点</button><button id="visits" aria-haspopup="dialog" title="查看本图停留和全程存档顺序" hidden></button><button id="intel" aria-haspopup="dialog" hidden>沿线敌情</button><button id="cubeHint" hidden aria-haspopup="dialog" title="查看三面魔方符号和入口"></button><span id="mapName"></span></div>
+ <div class="routeMessages">
+  <div id="brief"></div>
+  <div id="visitCard" hidden>
+   <div role="status" aria-live="polite" aria-atomic="true"><strong id="visitTitle"></strong><p id="visitNote"></p></div>
+   <button id="visitGo">继续走</button><i aria-hidden="true"></i>
+  </div>
+ </div>
  <div id="control">
  <button id="prev" aria-label="上一张图">‹</button><button id="play">▶　播放</button><button id="next" aria-label="下一张图">›</button>
  <input type="range" min="0" max="1000" value="0" id="seek" aria-label="本图行走进度">
@@ -41,5 +47,5 @@
 </aside>
 </main>
 <dialog id="dialog"><div class="head"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="content"></div></dialog>
-<script src="data.js?v=44"></script><script src="routes.js?v=44"></script><script src="flow.js?v=44"></script><script src="threats.js?v=44.1"></script><script src="app.js?v=44.1"></script>
+<script src="data.js?v=45"></script><script src="routes.js?v=45"></script><script src="flow.js?v=45"></script><script src="threats.js?v=45"></script><script src="stops.js?v=45"></script><script src="app.js?v=45"></script>
 </body></html>

@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx=vm.createContext({window:{}});
 for(const f of ['data.js','routes.js'])vm.runInContext(read(f),ctx);
-new vm.Script(read('app.js'));new vm.Script(read('threats.js'));
+new vm.Script(read('app.js'));new vm.Script(read('threats.js'));new vm.Script(read('stops.js'));
 vm.runInContext(read('flow.js'),ctx);
 const flow=vm.runInContext('RouteFlow',ctx);
 const {BOOK:D,PLATES:pages}=ctx.window,maps=new Map(D.maps.map(m=>[m.id,m]));
@@ -135,10 +135,11 @@ for(const [i,p]of pages.entries()){
  for(const [,id]of p.tip.matchAll(/\{(\w+)\}/g)){const q=D.puzzles.find(a=>a.id===id);assert(q&&q.chapter===p.ch&&Object.values(q.answers).length===3,id);totals.keys++}
 }
 assert(totals.hand>=85&&totals.arrows>=60&&totals.returnSheets>20);
-const tags=pages.flatMap(p=>p.tags.map(t=>t.label));
+const playlist=pages.flatMap(p=>[p,...(p.continuations||[])]);
+const tags=playlist.flatMap(p=>p.tags.map(t=>t.label));
 ordered(tags,['车内取地图','进墓园','取钥匙','回围栏','钥匙开红门','修点唱机','林边公寓','投进滑道','女人硬币','蛇硬币']);
 ordered(tags,['衣柜内钻缝','下Ⅱ梯','上Ⅰ梯','下Ⅲ梯','拿小钥匙','再上Ⅰ梯','开手铐转阀','下Ⅳ梯','上Ⅴ梯','电箱取钳','剪铁丝','下Ⅶ梯']);
-ordered(tags,['寄存装备','录像带和钥匙','锅炉房拿钥匙','厨房再装阀门','取回全部装备','取走廊钥匙','播放录像带','双三角头','最终战']);
+ordered(tags,['寄存装备','录像带和钥匙','工作台取泵阀','装泵阀关蒸汽','开锅炉房门','取酒吧钥匙','取回泵阀','开酒吧厨房门','再装泵阀','取回全部装备','取走廊钥匙','播放录像带','双三角头','最终战']);
 for(const [ch,mid,x,y]of [['05','Hospital_FW_BF',589,359],['05','Hospital_FW_2F',608,353],['06','Hospital_OW_BF',306,256],['12','LakeviewHotel_FW_2F',381,247],['12','LakeviewHotel_FW_BF',381,289],['10','Labyrinth_FearPathUp',401.56,276.56]]){
  assert(pages.some(p=>p.mid===mid&&p.ch===ch&&p.path.some(v=>Math.hypot(v[0]-x,v[1]-y)<3)),mid+' '+x+' '+y)
 }
@@ -148,8 +149,8 @@ for(const zoom of [.45,1.5,4]){
  const project=([x,y])=>[x*zoom,y*zoom];
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
  let last=null;
- for(const [i,p]of pages.entries()){
-  const {route,active}=flow.track(pages,i,project,8.6,maps.get(p.mid)?.marks);
+ for(const [i,p]of playlist.entries()){
+  const {route,active}=flow.track(playlist,i,project,8.6,maps.get(p.mid)?.marks);
   assert(active.length>0 && active[0].start===0,p.name);
   if(roadCounts[p.mid])for(const q of maps.get(p.mid).marks.filter(k=>k.roadIDs)){
    if(q.passage?.ch===p.ch&&(!q.passage.sheet||q.passage.sheet===p.name))continue;
@@ -171,7 +172,7 @@ for(const zoom of [.45,1.5,4]){
     assert(shared<=10||Math.max(away(t.a),away(t.b))>=clearance,'overprinted lanes '+p.name);
    }
   }
-  if(i&&p.mid===pages[i-1].mid&&dist(p.path[0],pages[i-1].path.at(-1))<.01){
+  if(i&&p.mid===playlist[i-1].mid&&dist(p.path[0],playlist[i-1].path.at(-1))<.01){
    assert(dist(last,active[0].a)<.1,'cross-sheet discontinuity '+p.name);
   }
   last=active.at(-1).b;
@@ -204,25 +205,29 @@ assert(pages.some(s=>s.mid==='Toluca_Prison_OW_2F'&&s.gates.some(g=>g.key==='小
 assert(pages.some(s=>s.mid==='Labyrinth_FearPathUp'&&s.gates.some(g=>g.kind==='缝')&&s.gates.some(g=>g.kind==='梯')));
 // Protect the approach on BOTH sides of a threshold. Merely intersecting a
 // room's label (or a still locked door) is insufficient to pass this check.
-assert.equal(D.meta.version,'4.4');
+assert.equal(D.meta.version,'4.5');
 for(const key of 'BCA')asset('assets/markers/DecalLabPathsSigns_01_'+key+'_TBA.webp');
 totals.guardedPoints=0;
+function stage(id){
+ const [n,k]=String(id).split('-').map(Number);
+ return k?pages[n-1].continuations[k-1]:pages[n-1]
+}
 function trace(n,samples,tolerance=1.2){
- const p=pages[n-1];let at=-1;
+ const p=stage(n);let at=-1;
  for(const [x,y]of samples){
   at=p.path.findIndex(([a,b],k)=>k>at&&Math.hypot(x-a,y-b)<=tolerance);
   assert(at>=0,'missing approach '+n+' at '+[x,y]);totals.guardedPoints++
  }
 }
 function avoid(n,bars){
- const line=pages[n-1].path;
+ const line=stage(n).path;
  for(const bar of bars){
   const [x,y,z,w]=bar;
   assert(!line.some((a,k)=>k&&crosses([[x,y],[z,w]],[line[k-1],a])),'wall '+n+' '+bar.join())
  }
 }
 function interact(n,kind,x,y,description){
- const m=pages[n-1].gates.find(g=>g.kind===kind&&Math.hypot(g.at[0]-x,g.at[1]-y)<1.3);
+ const m=stage(n).gates.find(g=>g.kind===kind&&Math.hypot(g.at[0]-x,g.at[1]-y)<1.3);
  assert(m,'unmatched crossing '+n+': '+kind+' '+[x,y]);
  if(description)assert((m.action||'').includes(description)||m.key.includes(description),'wrong action '+n+' '+description)
 }
@@ -244,7 +249,35 @@ trace(54,[[295.5,250],[341.5,250],[341.5,136],[487,136],[487,223],[430,259],[430
 avoid(54,[[470,158,470,222]]);
 trace(61,[[471,378],[471,351.5],[498,351.5],[498,287],[528,287],[528,263],[466,268],[575,221],[560,194],[560,155]]);
 trace(26,[[360,355],[317,339.5],[299,339.5],[299,289],[328,289],[328,275],[306,230]]);
-trace(83,[[209,200],[209,221],[183,221],[183,348],[278,360]]);
+gateSequence(62,'门口翻缝钻门门梯');
+trace(62,[[427.4,364.6],[427.4,238.8],[449.6,238.8],[449.6,220.7],[449.6,191.8],[360.5,191.8],[337,262],[385,279],[360,289],[360,319.5],[360,341],[406,341],[427,341],[427,364.6],[400.5,399.6],[427.7,484]]);
+avoid(62,[[470,153,470,222],[371,319,400,319]]);
+interact(62,'口',449.6,220.7,'左侧');interact(62,'翻',360.5,191.8,'I1');interact(62,'缝',337.1,262.1,'发电机房');
+interact(62,'钻',360.2,319.5,'卫生间');interact(62,'门',406.25,341,'里面');
+for(const n of [75,78])trace(n,[[435,270],[435,191],[536,191],[547,169],[628,194],[536,191],[435,191],[435,270]]);
+trace(76,[[530,111],[530,268],[548,268],[548,352.7],[517,391],[463,391],[463,211.5],[418,211.5],[366,211.5],[366,263],[323,263],[323,249],[330,199],[330,133]]);
+interact(76,'门',516.8,391.4,'拔栓');interact(76,'门',418,211.5,'通电前');interact(76,'门',323,249,'南门');
+trace('76-1',[[330,133],[414.8,144.5],[454,151],[454,161],[493,161],[493,190],[463,206],[463,385],[449,385],[430,385]]);
+avoid('76-1',[[418,201,418,226]]);
+trace(77,[[414,383],[380,385],[365,286.7],[298,286.7],[286.7,249.6],[202,212.2],[215,199],[216.4,100.8]]);
+interact(77,'破',414,383);interact(77,'缝',286.7,249.6,'E10');
+trace(79,[[450,198],[463,198],[489,228],[463,198],[450,117],[351.5,117],[258,117],[258,175],[326,175]]);
+trace(80,[[326,175],[243,169.5],[232,225.5],[411,225.5],[411,242.6],[408.6,266.4],[421.6,277.3],[449.2,288]]);
+interact(80,'门',243,169.5,'拔栓');interact(80,'门',411,242.6,'小刀');
+interact('80-1','翻',640,367);interact('80-2','翻',640,367);interact('80-2','门',383.6,266.4,'从淋浴房内');
+trace(82,[[527.3,314.8],[527.3,280.5],[446,226],[420,302],[409,302],[390,302],[390,235],[265,235],[265,313],[278,313]]);
+trace('82-1',[[278,313],[265,358.5],[183,358.5],[183,220],[209,209],[236,183],[228,145],[228,103],[236.7,89.8],[236.7,68.4]]);
+trace(83,[[236.7,68.4],[236.7,89.8],[228,103],[228,145],[236,183],[209,209],[209,220],[183,220],[183,358.5],[278,360]]);
+trace('83-1',[[105,65],[150,65],[150,130],[174,154],[174,241],[85,241],[85,198]]);
+trace(84,[[252,274],[282,274],[282,260],[305.5,260],[305.5,246],[314,225],[305.5,246],[298,274.5],[282,260],[282,274],[252,274]]);
+trace('84-1',[[85,198],[85,241],[174,241],[174,196],[191,196],[229,225],[391,225],[391,122]]);
+trace(86,[[620,413],[561,413],[561,363],[561,338],[303,338],[303,202],[571,215],[536,238],[536,274],[527,274]]);
+interact(86,'缝',561,363,'变形');interact(86,'钻',571,215);
+trace('86-1',[[522,263],[447,263],[447,338],[341,360.5],[341,379],[341,360.5],[303,338],[303,241],[278,241],[236,236.4],[236,221],[246,202]]);
+interact('86-1','破',236,220,'F10');
+trace(87,[[277,189],[536,191],[547,169],[628,194],[628,175],[650,175],[691,192]]);
+trace(113,[[384,110],[355.3,125.6],[337,128.7],[312,129.5],[304,134.4],[298,151.6],[298,171],[302.6,171],[298,171],[312,129.5],[355.3,125.6],[384,110]]);
+interact(113,'门',355.3,125.6,'剪断');
 trace(115,[[567,128],[567,138],[531,138],[531,153],[516,165],[516,189.5],[593,189.5],[616,203.5],[616,239],[622,248],[633,263],[629,273],[622,248],[616,239],[593,189.5],[516,189.5],[516,165],[531,153],[567,128]]);
 avoid(115,[[537,154,592,154],[522,174,599,174],[522,180,606,180],[623,194,623,239]]);
 assert.equal(pages[114].gates.length,2);
@@ -285,7 +318,7 @@ for(const [j,want]of ladderPairs.entries()){
 }
 trace(101,[[140,108],[163,108],[163,117],[179,117],[179,137],[343,227],[343,272],[537,272],[537,283],[515,283],[537,283],[559,283],[753,283]]);
 assert(!pages[100].tags.some(t=>t.label.includes('跳洞')));
-trace(102,[[606,91],[405.7,91],[405.7,108],[405.7,124],[436,124],[528,124],[528,223],[528,349],[384,349],[323,349],[256,439],[153,489]]);
+trace(102,[[606,91],[405.7,91],[405.7,108],[405.7,124],[436,124],[528,124],[528,304],[528,223],[528,349],[384,349],[323,349],[256,439],[153,489]]);
 avoid(102,[[416,100,605,100]]);
 interact(102,'门',405.7,108,'剧情');
 trace(110,[[251,234],[328,234],[328,317],[375,317],[375,284],[375,317],[328,317]]);
@@ -295,8 +328,24 @@ for(const n of [107,117]){
  avoid(n,[[559,282,559,300]]);
 }
 trace(107,[[502,161],[465.4,209.8],[382,216]]);
-trace(118,[[76,303],[95,309],[70,354],[70,384],[128,389],[167,398],[227,414],[226,355],[227,329]]);
-interact(118,'翻',70,384,'餐厅');
+trace(118,[[240,284],[194.9,279.3],[149.5,248],[135,280],[127.7,281],[101,289.6],[75,303],[94,315]]);
+interact(118,'翻',195,279.3,'东窗');interact(118,'翻',127.5,281,'西窗');
+trace('118-1',[[94,315],[70,354],[70,384],[128,389],[141,388.7],[141,398],[168.4,398],[226.5,409]]);
+interact('118-1','翻',70,384,'餐厅');
+trace('118-2',[[226.5,409],[168.4,398],[141,398],[141,388.7],[128,389],[70,384],[70,354],[75,315]]);
+interact('118-2','翻',70,384,'翻窗');interact('118-2','钻',70,354,'低洞');
+for(const stageID of ['118-1','118-2'])avoid(stageID,[[194.6,327,234.7,327],[128.4,393.5,135.5,393.5]]);
+const kitchen=stage('118-1').path.slice(1).map(p=>p.slice(0,2)),retrace=stage('118-2').path.map(p=>p.slice(0,2)).reverse();
+assert.equal(JSON.stringify(kitchen),JSON.stringify(retrace),'return through cafe and freezer');
+trace('118-3',[[75,315],[75,303],[91,289.6],[101,289.6],[113,280],[127.7,281],[149.5,280]]);
+interact('118-3','翻',127.7,281,'西窗');interact('118-3','门',101,289.6,'巡逻');
+trace('118-4',[[149.5,280],[159,244],[159,240],[159,222],[113,222],[113,143],[101,143],[181.6,107.8],[194,90]]);
+trace(119,[[194,90],[181.6,107.8],[101,143],[113,143],[113,222],[161.6,238.5],[170,250],[161.6,238.5],[208,203]]);
+trace(120,[[221.5,214],[236.5,214],[236.5,289.5],[274.6,289.5],[274.6,301.2],[274.6,321.5],[287.3,329.7],[274.6,321.5]]);
+interact(120,'缝',274.6,301.2,'维修室');interact('120-1','缝',274.6,301.2,'原缝');
+trace('120-1',[[274.6,321.5],[274.6,301.2],[274.6,289.5],[315,289.5],[315,212.5],[342.2,212.5],[354.3,145]]);
+for(const n of [120,'120-1'])avoid(n,[[255,339,340,339],[270,237,270,271]]);
+trace('120-2',[[354,145],[369.7,127.7],[359,116.8],[338,65],[359,116.8],[369.7,127.7],[395,127.7],[429,153]]);
 trace(126,[[429,221],[475,187],[516,201],[543,210],[623,234]]);
 // Count all registered spawners independently of the along-route subset.
 // These are game instances and links, not number of simultaneous enemies.
@@ -316,7 +365,7 @@ for(const p of foes){
 assert.equal(registry.size,Object.keys(D.encounters).length);
 totals.steps=0;totals.foeLinks=0;totals.encounterSheets=0;
 for(const [i,p]of pages.entries()){
- if(i&&pages[i-1].mid===p.mid&&i!==53)assert(Math.hypot(...p.path[0].slice(0,2).map((a,k)=>a-pages[i-1].path.at(-1)[k]))<.01,'same-map handoff '+(i+1));
+
  if(p.foes.length)totals.encounterSheets++;
  if(i<5||p.mid==='schema')assert(!p.foes.length);
  for(const [j,t]of p.tags.entries())assert(!j||p.tags[j-1].i<t.i);
@@ -342,14 +391,13 @@ assert.equal(totals.sheets,130);
 // Stable chapter IDs. A continuation plays in sequence before advancing to
 // the next numbered sheet, and is addressable on its own.
 const links=pages.flatMap((p,i)=>(p.continuations||[]).map(q=>[i+1,q]));
-assert.equal(links.length,7);
-assert.equal(links.map(([i])=>i).join(','),'46,46,92,100,115,115,124');
-const playlist=pages.flatMap(p=>[p,...(p.continuations||[])]);
-totals.continuations=links.length;
+assert.equal(links.length,21);
+assert.equal(links.map(([i])=>i).join(','),'46,46,67,76,80,80,82,83,84,86,92,100,115,115,118,118,118,118,120,120,124');
+totals.continuations=links.length;totals.schematics=playlist.filter(p=>p.mid==='schema').length;
 totals.frames=playlist.length;
 for(const [key,p] of links){
  assert.equal(p.after,key);assert.equal(p.ch,pages[key-1].ch);
- assert(p.tags.length>1&&p.tip&&p.risk&&maps.has(p.mid));
+ assert(p.tags.length>1&&p.tip&&p.risk&&(maps.has(p.mid)||key===67&&p.mid==='schema'));
  assert(p.tags.every((t,i)=>t.label&&t.i<p.path.length&&(!i||t.i>p.tags[i-1].i)));
  for(const q of p.path)valid(q[0],q[1]);
  for(const g of p.gates){
@@ -367,4 +415,32 @@ assert.equal(pages[114].continuations[0].mid,'LakeviewHotel_OW_1F');
 assert.equal(pages[114].continuations[1].mid,'LakeviewHotel_OW_2F');
 assert(pages[114].continuations[0].tags.at(-1).label.includes('向南上二楼'));
 totals.along=seen.size;
+const visits=[],waits=[];
+for(const [i,p]of playlist.entries()){
+ const prev=playlist[i-1];
+ if(prev&&prev.mid===p.mid&&p!==pages[53])assert(Math.hypot(...p.path[0].slice(0,2).map((x,j)=>x-prev.path.at(-1)[j]))<.01,'same-map handoff '+p.name);
+ const arc=[0];for(let j=1;j<p.path.length;j++)arc.push(arc.at(-1)+Math.hypot(p.path[j][0]-p.path[j-1][0],p.path[j][1]-p.path[j-1][1]));
+ let last=-1;
+ for(const q of p.stops||[]){
+  assert(q.i>last&&q.i<p.path.length&&q.place);last=q.i;
+  assert(Math.abs(q.distance-arc[q.i]/arc.at(-1))<.00001);
+  valid(...q.at);
+  if(q.type==='save'){
+   assert.equal(q.order,visits.length+1);
+   assert(Math.hypot(...q.at.map((v,j)=>v-p.path[q.i][j]))<23,p.name);
+   if(q.symbol)assert((p.mid==='schema'?D.maps.flatMap(m=>m.marks||[]):maps.get(p.mid).marks).some(m=>m.name===q.symbol&&m.group==='Save'&&!m.inactiveSave));
+   visits.push(q.place)
+  }else{
+   assert(q.type==='wait'&&q.note&&p.ch==='11');waits.push(q.place)
+  }
+ }
+}
+assert.equal(visits.length,D.saveSummary.visits);assert.equal(visits.length,76);
+assert.equal(new Set(visits).size,44);assert.equal(waits.length,9);
+assert.equal(visits.filter(s=>s==='监狱庭院').length,5);
+assert.equal(visits.at(-1),'终战前九格');
+assert.equal(visits.filter(s=>s==='迷宫中心').length,4);
+assert(stage(102).stops[0].i<stage(102).tags.find(t=>t.label.includes('拿巨剑')).i);
+totals.visits=visits.length;totals.saves=new Set(visits).size;totals.lookouts=waits.length;
+assert.equal(playlist.length,151);
 console.log(JSON.stringify(totals));
