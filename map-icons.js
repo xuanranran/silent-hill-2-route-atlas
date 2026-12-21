@@ -5,7 +5,8 @@ const MapIcons=(()=>{
  const rules=()=>D.field.difficulty,defs=()=>D.field.icons;
  const supply=['drink','syringe','handgun','shotgun','rifle'];
  const monsters=['lying','mannequin','spider','nurse','mandarin','creeper','pyramid','flesh','frame','eddie','mary'];
- const codes=['quest','photo',...supply,...monsters];
+ const collectibles=['memo','photo','glimpse'];
+ const codes=['quest','chainsaw',...collectibles,...supply,...monsters];
  const full=()=>state.mode==='atlas';
  const hidden=k=>state.hiddenIcons?.includes(k);
  const section=code=>monsters.includes(code)?'enemy':code;
@@ -117,7 +118,7 @@ const MapIcons=(()=>{
   const candidates=visible(mi).map(p=>({p,pt:screen(p.xy)})).filter(({pt:[x,y]})=>x>=0&&x<=w&&y>=0&&y<=h);
   // Nearby markers keep their world origin. Only the printed glyph moves,
   // with a fine leader when a second symbol occupies the same screen pixels.
-  const priority={quest:4,photo:5};
+  const priority={chainsaw:9,quest:6,photo:5,glimpse:5,memo:4};
   candidates.sort((a,b)=>(priority[b.p.symbol]||0)-(priority[a.p.symbol]||0)||a.p.id.localeCompare(b.p.id));
   const steps=[[0,0],[1,0],[-1,0],[0,-1],[0,1],[-.72,-.72],[.72,-.72],[-.72,.72],[.72,.72]];
   const avoid=[[w-45,0,45,94],[w-81,h-48,81,48],...reserved(w,h)];
@@ -145,6 +146,7 @@ const MapIcons=(()=>{
       const y=Math.min(h-dy/2-1,Math.max(dy/2+1,pt[1]+b*radius*distance));
       const box=[x-dx/2,y-dy/2,dx,dy];
       let cost=dist(pt,[x,y])+(f===sz?0:15);
+      if(k==='chainsaw'&&!full()&&y>pt[1]-dy*.65)cost+=30;
       if(cost>=low)continue;
       for(const other of slots)cost+=overlap(box,other,1.2)*8;
       if(cost>=low)continue;
@@ -164,7 +166,7 @@ const MapIcons=(()=>{
    obstacles.push([...box,12]);drawings.push({p,pt,x,y,f});
    if(dist(pt,[x,y])>4){
     const leader='M'+pt.join(' ')+' L'+x+' '+y;
-    const ink=p.enc?'#7a1015':p.symbol==='photo'?'#b100a7':p.symbol==='quest'?'#154d30':'#093c71';
+    const ink=p.enc?'#7a1015':({photo:'#b100a7',quest:'#154d30',memo:'#76430e',glimpse:'#582573',chainsaw:'#a33909'})[p.symbol]||'#093c71';
     for(const [stroke,sw]of [['#f6ecd4',2.4],[ink,1.08]])el('path',{d:leader,stroke,'stroke-width':sw,opacity:.94,'pointer-events':'none'},g);
     el('circle',{cx:pt[0],cy:pt[1],r:small?2:2.45,fill:ink,stroke:'#fff7df','stroke-width':.9,'data-tip':p.id,'pointer-events':'none'},g)
    }
@@ -188,7 +190,12 @@ const MapIcons=(()=>{
    sub.push(p.place?p.note:actor.manual?'条件触发位置':'关卡配置位置');
    if(actor.pts.length)sub.push([walks&&('活动点 '+walks),traps&&('埋伏点 '+traps)].filter(Boolean).join(' · '));
    if(!['frame','mary','pyramid','flesh','eddie'].includes(p.symbol))sub.push('实际位置随战况变化')
-  }else if(p.category==='photo')sub.push('奇怪照片'+(p.number?' · '+pad(p.number):''));
+  }else if(collectibles.includes(p.symbol)){
+   sub.push(defs()[p.symbol].title+' · '+pad(p.number)+(p.ngplus?' · 新游戏＋':p.normalonly?' · 首轮':''));
+   if(p.roomReward)sub.push('与劳拉对话后自动获得，标记为餐厅位置');
+   else if(p.difficulties.length<3)sub.push('谜题难度 · '+p.difficulties.map(k=>diffs[k]).join(' / '));
+   else if(p.symbol==='glimpse')sub.push('靠近调查，触发回响')
+  }else if(p.symbol==='chainsaw')sub.push('新游戏＋ · 牧场招牌对面','检查路边原木堆，拾取电锯');
   else if(p.category==='quest')sub.push(p.ngplus?'任务道具 · 新游戏＋':'任务道具');
   else{
    const t=p.supplyRule&&rules()[p.supplyRule];
@@ -198,7 +205,8 @@ const MapIcons=(()=>{
     sub.push(num===0?'配置目标为零，当前仅作对照':(num!=null?'全场配置目标 '+num+'，单点数量不固定':'随战斗配置分配'))
    }else sub.push('补给 · 关卡放置点')
   }
-  const icon=p.icon&&['photo','quest'].includes(p.category)?p.icon:defs()[p.symbol].src;
+  const icon=p.symbol==='glimpse'?p.media?.image||defs().glimpse.src:
+   (p.icon&&['memo','photo','quest','weapon'].includes(p.category)?p.icon:defs()[p.symbol].src);
   return '<img src="'+esc(icon)+'" alt=""><div><b>'+esc(name)+'</b>'+sub.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>'
  }
  function watch(e){
@@ -215,7 +223,7 @@ const MapIcons=(()=>{
   leave();hoverId=pick.p.id;
   timer=setTimeout(()=>{
    if(hoverId!==pick.p.id||$('dialog').open||map.hasPointerCapture(e.pointerId))return leave();
-   const card=$('mapHint');card.innerHTML=describe(pick.p);card.hidden=false;
+   const card=$('mapHint');card.dataset.type=pick.p.symbol;card.innerHTML=describe(pick.p);card.hidden=false;
    const clamp=(n,max)=>Math.max(6,Math.min(n,max-6));
    const right=pick.x+pick.w/2+12,left=pick.x-pick.w/2-card.offsetWidth-12;
    card.style.left=clamp(right+card.offsetWidth+6<=bounds.width?right:left,bounds.width-card.offsetWidth)+'px';
@@ -227,7 +235,7 @@ const MapIcons=(()=>{
   const b=$('mapLayers');b.hidden=!isRoute()||!mi||original;
   if(!b.hidden){
    const count=visible(mi).length;
-   b.textContent=count?'地图筛选 '+count:'地图筛选';b.title='按种类显示本层物资、照片和敌人'
+   b.textContent=count?'地图筛选 '+count:'地图筛选';b.title='筛选本层的收藏品、物资和敌人，切换周目'
   }
  }
  function reset(){
@@ -251,7 +259,7 @@ const MapIcons=(()=>{
    const check='<label class="allOf"><input type="checkbox" data-set="'+tag+'" data-members="'+test.join(' ')+'" '+(n===test.length?'checked':n?'data-mixed':'')+' aria-label="'+title+'整组切换">'+title+'</label>';
    return '<section class="filterBlock"><h3>'+check+'<small>'+keys.reduce((v,k)=>v+(counts[k]||0),0)+' 处</small></h3><div class="pinRows">'+(keys.length?keys.map(row).join(''):'<span class="emptyGroup">本段没有已关联的敌人点位</span>')+'</div></section>'
   };
-  const switches='<div class="pinPresets"><button data-preset="all">全显</button><button data-preset="items">只看物资</button><button data-preset="enemy">只看敌人</button><button data-preset="none">全隐</button></div>';
+  const switches='<div class="pinPresets"><button data-preset="all">全显</button><button data-preset="collection">只看收藏</button><button data-preset="items">只看物资</button><button data-preset="enemy">只看敌人</button><button data-preset="none">全隐</button></div>';
   const special=Array.from(types,rule=>{
    const t=rules()[rule],values=t.values[state.combat][0];
    return '<div class="stockInfo"><b>'+esc(rule)+' · 战斗配置目标</b><p>'+supply.filter(k=>k in values).map(k=>defs()[k].title+' '+values[k]).join('　')+'</p></div>'
@@ -261,8 +269,12 @@ const MapIcons=(()=>{
   const goals=nt?'<label class="goalToggle allOf"><input type="checkbox" data-goals '+(state.goals?'checked':'')+'>显示全部目标文字与指示</label>':'';
   const scope=inAtlas?'':'<div class="enemyScope" role="group" aria-label="遇敌范围"><span>敌人</span><button data-enemies="route" aria-pressed="'+along()+'">仅沿线</button><button data-enemies="floor" aria-pressed="'+!along()+'">全图显示</button></div>';
   const controls='<label class="battle">战斗难度<select data-combat aria-label="战斗难度">'+Object.keys(diffs).map(k=>'<option value="'+k+'" '+(k===state.combat?'selected':'')+'>'+diffs[k]+'</option>').join('')+'</select></label>';
-  return '<div class="scopeRow">'+controls+scope+'</div><div class="pinActions">'+switches+goals+'</div>'+
-    '<div class="pinColumns">'+group(counts.quest?'道具与收藏':'收藏品',counts.quest?['quest','photo']:['photo'],'objects')+group('物资',supply,'supplies')+group('敌人',mobs,'monsters')+'</div>'+
+  const run='<label class="battle runChoice">周目<select data-campaign aria-label="切换周目"><option value="first"'+(!state.ng?' selected':'')+'>普通首轮</option><option value="plus"'+(state.ng?' selected':'')+'>新游戏＋</option></select></label>';
+  const localGear=['chainsaw','quest'].filter(k=>counts[k]);
+  const gear=localGear.length?group(counts.chainsaw?'武器与道具':'任务道具',localGear,'gear'):'';
+  const opening=m.id==='RoadToCity'?'<div class="ranchNote">'+(state.ng?'<span>牧场招牌对面的原木堆</span><button data-find-saw>定位电锯 ›</button>':'切换到新游戏＋，显示牧场电锯和取锯路线。')+'</div>':'';
+  return '<div class="scopeRow">'+run+controls+scope+'</div><div class="pinActions">'+switches+goals+'</div>'+
+    opening+'<div class="pinColumns">'+gear+group('收藏品',collectibles,'objects')+group('物资',supply,'supplies')+group('敌人',mobs,'monsters')+'</div>'+
     (conditional.length?'<div class="uncertain"><p><b>◆</b> 受首领战配置影响。目标值不等于地面的实际数量。'+(zero?('当前'+(state.allCandidates?'显示':'隐藏')+' '+zero+' 处直接绑定且目标为零的点。'):'')+'</p>'+special+
     '<button data-policy aria-pressed="'+(!!state.allCandidates)+'">'+(state.allCandidates?'按难度筛选':'查看全部配置点')+'</button></div>':'')+
     '<p class="pinNote">悬停图标查看详情，可直接拖动地图。'+(along()?'沿线按当前分段的刷出、埋伏和活动位置筛选。':'全图包含本层不同阶段的配置点。')+'实际出没随剧情和巡逻变化。</p>'
@@ -301,9 +313,25 @@ const MapIcons=(()=>{
   });
   host.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
    const k=b.dataset.preset;
-   state.hiddenIcons=codes.filter(t=>k==='none'||k==='items'&&!supply.includes(t)||k==='enemy'&&!monsters.includes(t));
-   state.riskLayer=k==='none'||k==='items'?'off':'near';renew()
+   state.hiddenIcons=codes.filter(t=>k==='none'||k==='items'&&!supply.includes(t)||k==='collection'&&!collectibles.includes(t)||k==='enemy'&&!monsters.includes(t));
+   state.riskLayer=['none','items','collection'].includes(k)?'off':'near';renew()
   });
+  const saw=host.querySelector('[data-find-saw]');
+  if(saw)saw.onclick=()=>{
+   const i=plates.findIndex(p=>p.newGamePlus?.tags.some(t=>t.item==='Chainsaw'));
+   if(!state.ng||i<0)return;
+   stop();if($('dialog').open)$('dialog').close();
+   state.hiddenIcons=state.hiddenIcons.filter(k=>k!=='chainsaw');
+   document.body.classList.remove('open');
+   go(i);zoomLeg(sheet().tags.findIndex(t=>t.item==='Chainsaw'));
+   if(innerWidth<881)$('paper').scrollIntoView({block:'center'})
+  };
+  host.querySelector('[data-campaign]').onchange=e=>{
+   const wasChosen=selectedTasks();
+   applyCampaign(e.target.value==='plus');
+   if(isRoute()&&sheet().newGamePlus)go(state.i,state.part,wasChosen);
+   renew()
+  };
   host.querySelector('[data-combat]').onchange=e=>{state.combat=e.target.value;renew()};
   const policy=host.querySelector('[data-policy]');if(policy)policy.onclick=()=>{state.allCandidates=!state.allCandidates;renew()}
  }

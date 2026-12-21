@@ -1,7 +1,7 @@
 'use strict';
-const D=window.BOOK,plates=window.PLATES,$=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const D=window.BOOK,plates=window.PLATES.map(p=>p.newGamePlus?{...p}:p),$=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 const M=Object.fromEntries(D.maps.map(m=>[m.id,m])),chapters=Object.fromEntries(D.chapters.map(c=>[c.id,c]));
-const modes={route:'主线走线',atlas:'图例地图',memo:'备忘录',photo:'奇怪照片',glimpse:'旧日回想',supply:'沿途物资'};
+const modes={route:'主线走线',atlas:'图例地图',memo:'备忘录',photo:'奇怪照片',glimpse:'旧日回响',supply:'沿途物资'};
 const extras={quest:'任务道具',weapon:'武器',save:'存档点',enemy:'敌人位置'};
 const diffs={light:'简单',standard:'标准',hard:'困难'};
 const state={i:0,part:0,mode:'route',difficulty:'standard',combat:'standard',ng:false,riskLayer:'near',style:'smooth',hints:'on',goals:false,speed:1,auto:true,dwell:'brief',extra:'quest',hiddenIcons:[],allCandidates:false,history:{},color:'mint'};
@@ -11,6 +11,24 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pad=n=>String(n).padStart(2,'0');
 function el(type,attrs,root){const node=document.createElementNS(NS,type);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);root.append(node);return node}
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+// Keep the bookmark, playback order and both routes' data stable on a run switch.
+const campaignPages=plates.flatMap(p=>{
+ if(!p.newGamePlus)return [];
+ const first=Object.fromEntries(Object.keys(p.newGamePlus).map(k=>[k,p[k]]));
+ return [{p,first}]
+});
+function applyCampaign(enabled,updateLink=true){
+ state.ng=!!enabled;
+ for(const {p,first} of campaignPages)Object.assign(p,state.ng?p.newGamePlus:first);
+ if(!updateLink)return;
+ try{
+  const url=new URL(location.href);
+  if(state.ng)url.searchParams.set('ng','1');else url.searchParams.delete('ng');
+  if(url.href!==location.href)history.replaceState(history.state,'',url)
+ }catch{}
+}
+const requestedRun=new URLSearchParams(location.search).get('ng');
+applyCampaign(requestedRun==='1'||(requestedRun!=='0'&&state.ng),false);
 const allowed=p=>p.difficulties.includes(state.difficulty)&&(!p.ngplus||state.ng)&&(!p.normalonly||!state.ng);
 const answer=k=>D.puzzles.find(p=>p.id===k)?.answers[state.difficulty]||'';
 const short=m=>m.title.replace('布鲁克黑文','').replace('托卢卡监狱 · ','监狱 · ').replace('湖景酒店','酒店');
@@ -712,8 +730,8 @@ function bigPicture(){
 }
 function settings(){
  const field=(key,title,opts)=>'<label class="setting">'+title+'<select data-pref="'+key+'">'+Object.entries(opts).map(([k,v])=>'<option value="'+k+'" '+(String(state[key])===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
- openDialog('图册设置',field('combat','战斗难度',diffs)+field('difficulty','谜题难度',diffs)+field('ng','周目',{false:'普通首轮',true:'新游戏＋'})+field('goals','目标标注',{false:'隐藏目标圈、指示和手写字',true:'显示全部目标文字与指示'})+field('hints','通行标记',{on:'门洞、存档与封路',full:'再显示室内阻断与门锁',off:'隐藏通行标记'})+field('dwell','存档与巡逻提醒',{brief:'稍停后继续',manual:'停下等我继续',notify:'只提示，继续走'})+field('color','路线配色',{mint:'旧图薄荷绿 / 蓝',red:'深红笔迹 / 蓝'})+field('style','界面字体',{smooth:'清晰黑体',song:'游戏宋体'})+'<p class="note">图册采用普通流程。战斗难度用于切换首领战补给配置。普通地点缺少难度开关时保留标记。谜题难度调整密码和物品变体。图上笔记为静态参考，开门与敌人出现时机取决于剧情。虚线只表示室内行动方向。<br><a href="REPORT.md" target="_blank">查看核对范围</a></p>');
- $('content').querySelectorAll('select').forEach(b=>b.onchange=()=>{state[b.dataset.pref]=['ng','goals'].includes(b.dataset.pref)?b.value==='true':b.value;document.body.classList.toggle('song',state.style==='song');persist();mode(state.mode)})
+ openDialog('图册设置',field('combat','战斗难度',diffs)+field('difficulty','谜题难度',diffs)+field('ng','周目',{false:'普通首轮',true:'新游戏＋'})+field('goals','目标标注',{false:'隐藏目标圈、指示和手写字',true:'显示全部目标文字与指示'})+field('hints','通行标记',{on:'门洞、存档与封路',full:'再显示室内阻断与门锁',off:'隐藏通行标记'})+field('dwell','存档与巡逻提醒',{brief:'稍停后继续',manual:'停下等我继续',notify:'只提示，继续走'})+field('color','路线配色',{mint:'旧图薄荷绿 / 蓝',red:'深红笔迹 / 蓝'})+field('style','界面字体',{smooth:'清晰黑体',song:'游戏宋体'})+'<p class="note">新游戏＋会在第 1 章的牧场段加入电锯，并切换相应的备忘录。战斗难度用于切换首领战补给配置。普通地点缺少难度开关时保留标记。谜题难度调整密码和物品变体。图上笔记为静态参考，开门与敌人出现时机取决于剧情。虚线只表示室内行动方向。<br><a href="REPORT.md" target="_blank">查看核对范围</a></p>');
+ $('content').querySelectorAll('select').forEach(b=>b.onchange=()=>{state[b.dataset.pref]=['ng','goals'].includes(b.dataset.pref)?b.value==='true':b.value;if(b.dataset.pref==='ng')applyCampaign(state.ng);document.body.classList.toggle('song',state.style==='song');persist();mode(state.mode)})
 }
 const prisonScales=[
  [75,'无头蛇','初始','最重','小教堂祭坛'],
@@ -762,7 +780,7 @@ window.onkeydown=e=>{if($('dialog').open)return;if(e.key==='Escape'&&leg!==null)
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
 if(!state.edition&&state.i>=38)state.i++;
-state.edition='4.6';
+state.edition='4.7';
 function openSheetLink(){
  const locationMap=/^#atlas-([A-Za-z_0-9]+)$/.exec(location.hash);
  if(locationMap&&M[locationMap[1]]){MapIcons.setMap(locationMap[1]);return true}

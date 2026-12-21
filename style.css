@@ -326,3 +326,25 @@ body .paper:not(.schema){background:linear-gradient(130deg,#b4ac9f,#958e81 76%,#
 .pinActions{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;justify-content:space-between}
 .goalToggle{font-size:13px;cursor:pointer;margin:4px 1px 8px;line-height:1.6}
 .pinActions .pinPresets{margin-bottom:4px}
+
+/* Map legend and click-through item previews. */
+.pinFilter .ranchNote{color:#643718;background:#f0e5ca;border-left:3px solid #ad6023;font-size:12px;line-height:1.65;margin:6px 0 3px;padding:5px 8px}
+#mapHint[data-type=glimpse] img{width:83px;height:53px;object-fit:cover;flex:none;padding:2px}
+#mapHint[data-type=chainsaw] img{width:54px;height:54px;flex:none}
+#mapHint[data-type=memo] img{width:42px;height:50px;padding:2px;flex:none}
+.pinFilter .runChoice select{min-width:106px}
+.pinFilter [data-symbol=chainsaw] .iconHolder img{max-width:27px}
+@media(min-width:501px){#quickFilter .pinActions .pinPresets{gap:5px}}
+@media(max-width:500px){
+ .pinFilter .scopeRow{gap:5px 9px}.pinFilter .scopeRow .battle{min-height:34px}
+ #quickFilter .enemyScope{margin-top:3px}
+ .pinFilter .runChoice select{padding-block:6px}
+}
+
+
+#pinList .pinPresets{display:grid;grid-template-columns:auto 1fr 1fr 1fr auto;gap:3px}
+#pinList .pinPresets button{font-size:12px;letter-spacing:0;text-align:center;padding:5px 3px;white-space:nowrap}
+.pinFilter .ranchNote{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.pinFilter button[data-find-saw]{border:1px solid #a27042;color:#70330f;padding:3px 7px;border-radius:5px;background:#fffbef;font-size:12px;font-weight:bold}
+@media(min-width:881px) and (max-width:1120px){#pinList .pinPresets button{font-size:11px;padding-inline:2px}}
+@media(max-width:500px){#pinList .pinPresets button{min-height:36px;font-size:11px;padding-inline:2px}.pinFilter .ranchNote{padding:5px 6px}}

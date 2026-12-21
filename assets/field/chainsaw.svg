@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="38" height="27" viewBox="0 0 38 27" fill="none" stroke-linejoin="round" stroke-linecap="round"><title>电锯</title><g transform="rotate(-22 19 14)" stroke="#fffae4" stroke-width="3.6">
+ <path d="M3 13H7V9C7 3 18 3 18 9V11L34 11Q39 14 34 18H19L18 22H5L2 20Z"/>
+</g><g transform="rotate(-22 19 14)" stroke="#42241b">
+ <path d="M17 11H34A3.6 3.6 0 0 1 34 18H17Z" fill="#fff4da" stroke-width="1.9"/>
+ <path d="M19 12.7H34M19 16.4H34" stroke-width="1" stroke-dasharray="1.2 2.1"/>
+ <path d="M3.5 14H7V9.5C7 4 17 3 17 10V14H5L2 18Z" fill="none" stroke-width="2.8"/>
+ <path d="M6 11H17L20 15V21.5H5L2 19Z" fill="#ff8637" stroke-width="1.9"/>
+ <path d="M18.5 14 21 8M7.6 15.4v3m3-3v3m3-3v3" stroke-width="1.8"/></g></svg>

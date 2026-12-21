@@ -43,6 +43,8 @@ for(const k of Object.values(D.categoryImages))asset(k);
 for(const difficulty of ['light','standard','hard'])for(const ng of [false,true]){
  for(const [category,total]of Object.entries({memo:68,photo:26,glimpse:26})){
   const rows=D.points.filter(q=>q.category===category&&q.difficulties.includes(difficulty)&&(ng||!q.ngplus)&&(!ng||!q.normalonly));
+  assert.equal(rows.length,total);
+  assert(rows.every(p=>p.symbol===category&&D.field.icons[p.symbol]?.src),category+' layer '+difficulty);
   assert.equal(new Set(rows.map(q=>q.number)).size,total);
   for(let n=1;n<=total;n++)assert(rows.some(p=>p.number===n),category+' '+n);
   if(category==='memo')assert(rows.some(p=>p.number===59&&p.chapter===(ng?'04':'11')))
@@ -207,7 +209,7 @@ assert(pages.some(s=>s.mid==='Toluca_Prison_OW_2F'&&s.gates.some(g=>g.key==='小
 assert(pages.some(s=>s.mid==='Labyrinth_FearPathUp'&&s.gates.some(g=>g.kind==='缝')&&s.gates.some(g=>g.kind==='梯')));
 // Protect the approach on BOTH sides of a threshold. Merely intersecting a
 // room's label (or a still locked door) is insufficient to pass this check.
-assert.equal(D.meta.version,'4.6');
+assert.equal(D.meta.version,'4.7');
 for(const key of 'BCA')asset('assets/markers/DecalLabPathsSigns_01_'+key+'_TBA.webp');
 totals.guardedPoints=0;
 function stage(id){
@@ -523,4 +525,35 @@ trace(13,[[365,400],[382,400],[382,465],[268,491],[291,491],[291,516]]);
 trace(47,[[437,264],[360,264],[360,233],[351,233]]);
 trace(52,[[434,469],[377,459],[377,483],[473,492],[489.6,492]]);
 trace(65,[[496,341],[531,341],[531,258]]);
+// The pickup lives on the log pile. The optional leg uses a separate
+// interaction position on the path side instead of stepping into the wood.
+const ranch=pages[1],ngRanch={...ranch,...ranch.newGamePlus};
+const saw=D.points.find(p=>p.item==='Chainsaw'),logMap=maps.get('RoadToCity');
+assert.equal(D.points.filter(p=>p.symbol==='chainsaw').length,1);
+assert(saw?.symbol==='chainsaw'&&saw.map===ranch.mid&&saw.ngplus&&saw.category==='weapon');
+assert(!ranch.tags.some(t=>t.item||t.label.includes('电锯')));
+assert.equal(pages.filter(p=>p.newGamePlus).length,1);
+assert.equal(ngRanch.tags.length,ranch.tags.length+1);
+assert.equal(ngRanch.tags[5].item,'Chainsaw');
+assert.equal(ngRanch.tags[5].label,'原木堆取电锯');
+const approach=ngRanch.path[ngRanch.tags[5].i],sawActor=[33748.567,25874.6097];
+for(const [i,n] of sawActor.entries())assert(Math.abs(saw.xy[i]-(logMap.offset[i]+n*logMap.scale[i]))<.002);
+const nearLog=approach.slice(0,2).map((v,i)=>(v*2.56-logMap.offset[i])/logMap.scale[i]);
+assert(nearLog[1]>25886+40&&Math.hypot(nearLog[0]-sawActor[0],nearLog[1]-sawActor[1])<90);
+assert.equal(ranch.path[0].join(),ngRanch.path[0].join());
+assert.equal(ranch.path.at(-1).join(),ngRanch.path.at(-1).join());
+assert.equal(D.points.find(p=>p.symbol==='glimpse'&&p.number===7).map,'BlueCreek_1F');
+assert.equal(D.points.find(p=>p.symbol==='glimpse'&&p.number===8).map,'BlueCreek_2F');
+assert(D.points.find(p=>p.symbol==='memo'&&p.number===61).roomReward);
+for(const [i,t]of ngRanch.tags.entries())assert(t.i<ngRanch.path.length&&(!i||t.i>ngRanch.tags[i-1].i));
+for(const gap of [7.3,8.6])for(let pct=32;pct<=600;pct++){
+ const {route,active}=flow.track([pages[0],ngRanch,pages[2]],1,([x,y])=>[x*pct/100,y*pct/100],gap,logMap.marks);
+ assert(active.length>0&&route.length>0);
+ for(const [j,t]of route.entries()){
+  assert(Number.isFinite(t.len)&&t.len>0);
+  if(j)assert(Math.hypot(t.a[0]-route[j-1].b[0],t.a[1]-route[j-1].b[1])<.001);
+  for(const marker of logMap.marks.filter(q=>q.roadIDs))assert(!crosses(roadChecks.get(marker).map(([x,y])=>[x*pct/100,y*pct/100]),[t.a,t.b]),marker.name)
+ }
+}
+totals.newGamePlusSteps=totals.steps+1;totals.chainsawVariants=1138;
 console.log(JSON.stringify(totals));
