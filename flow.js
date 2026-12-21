@@ -241,6 +241,39 @@ const RouteFlow = (() => {
     }
     return result;
   }
+  // Layout on adjacent sheets can contain a different number of visits
+  // to the same doorway. Pin the shared bend to the actual sheet boundary
+  // and ease the residual displacement into both sides of the turn.
+  function anchorTurns(track,stops,gap,barriers){
+    if(!stops.length)return track;
+    const points=[track[0].a,...track.map(t=>t.b)];
+    const distance=[0,...track.map(t=>t.start+t.len)];
+    const fixes=stops.map(([j,p])=>{
+      let reach=gap*2;
+      for(const [a,b] of barriers){
+        const dir=sub(b,a);
+        const t=Math.max(0,Math.min(1,dot(sub(p,a),dir)/(dot(dir,dir)||1)));
+        const near=length(sub(p,add(a,dir,t)));
+        reach=Math.min(reach,Math.max(.01,near-length(sub(p,points[j]))));
+      }
+      return {s:distance[j],d:sub(p,points[j]),reach}
+    });
+    for(let i=0;i<points.length;i++){
+      for(const {s,d,reach} of fixes){
+        const v=Math.max(0,1-Math.abs(distance[i]-s)/reach);
+        if(v)points[i]=add(points[i],d,v*v*(3-2*v));
+      }
+    }
+    for(const [j,p] of stops)points[j]=p;
+    const result=[];let start=0;
+    for(let i=0;i<track.length;i++){
+      const a=points[i],b=points[i+1],delta=sub(b,a),len=length(delta);
+      if(len<EPS)continue;
+      result.push({...track[i],a,b,len,start,angle:Math.atan2(delta[1],delta[0])*180/Math.PI});
+      start+=len;
+    }
+    return result;
+  }
   function track(pages,i,project,gap,marks){
     const cur=pages[i],before=common(pages[i-1],cur),after=common(cur,pages[i+1]);
     const lead=before?trim(pages[i-1].path,before,true):[];
@@ -248,9 +281,20 @@ const RouteFlow = (() => {
     const legs=[...lead,...trim(cur.path,Infinity,false),...tail];
     // On small overview maps cap the lane gap to the paper-space width
     // of a street so a return stroke cannot jump to the other side.
-    if(marks?.some(m=>m.roadIDs))gap=Math.min(gap,18*length(sub(project([1,0]),project([0,0]))));
-    const route=layout([project(legs[0][0]),...legs.map(t=>project(t[1]))],['-',...legs.map(t=>t[2])],gap,bars(marks,cur,project));
-    const last=legs.length-tail.length;
+    const scale=length(sub(project([1,0]),project([0,0])));
+    if(marks?.some(m=>m.roadIDs))gap=Math.min(gap,18*scale);
+    // A display-pixel offset must also respect narrow passages at full-map
+    // scale. In particular the two posts west of 107 have a 12-unit opening.
+    const clearance={LakeviewHotel_OW_GF:6.25,LakeviewHotel_OW_2F:13,Labyrinth_DisgustPath:13}[cur.mid];
+    if(clearance)gap=Math.min(gap,clearance*scale);
+    const barriers=bars(marks,cur,project);
+    let route=layout([project(legs[0][0]),...legs.map(t=>project(t[1]))],['-',...legs.map(t=>t[2])],gap,barriers);
+    const last=legs.length-tail.length,stops=[];
+    if(before)stops.push([route.findIndex(t=>t.source>lead.length),project(cur.path[0])]);
+    if(after)stops.push([route.findIndex(t=>t.source>last),project(cur.path.at(-1))]);
+    // Always pin the exact handoff. A cafe or room within a street map
+    // can have different lane spacing on the two adjacent sheets.
+    route=anchorTurns(route,stops.filter(([j])=>j>=0),gap,barriers);
     const active=route.filter(t=>t.source>lead.length&&t.source<=last);
     const base=active[0].start;
     return {route,active:active.map(t=>({...t,source:t.source-lead.length,start:t.start-base}))};

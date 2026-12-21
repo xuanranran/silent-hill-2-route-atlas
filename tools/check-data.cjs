@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx=vm.createContext({window:{}});
 for(const f of ['data.js','routes.js'])vm.runInContext(read(f),ctx);
-new vm.Script(read('app.js'));
+new vm.Script(read('app.js'));new vm.Script(read('threats.js'));
 vm.runInContext(read('flow.js'),ctx);
 const flow=vm.runInContext('RouteFlow',ctx);
 const {BOOK:D,PLATES:pages}=ctx.window,maps=new Map(D.maps.map(m=>[m.id,m]));
@@ -50,7 +50,8 @@ for(const difficulty of ['light','standard','hard'])for(const ng of [false,true]
 const roadCounts={RoadToCity:5,CityEast:17,CityWest:24,CityEastOW:24,CityWestOW:26};
 const passages={
   MartinEnc_BlockedPath:[5,'钻卷帘门'],TunnelRP_Blockade_1:[34,'穿地下通道'],
-  FogStorm_Blockade_1:[36,'断路前触发剧情'],HN_Blockade:[36,'玛丽亚开门'],
+  FogStorm_Blockade_1:[36,'断路前触发剧情'],'CityWest/HN_Blockade':[36,'玛丽亚开门'],
+  'CityWestOW/HN_Blockade':[69,'砸墙穿缝'],Backyard_blockade_1:[69,'开围挡铁门'],
   LOTL_Blockade:[37,'开树林大门'],NeelyNorth_BlockedPath:[71,'穿过围挡门']
 };
 const roadChecks=new Map();
@@ -68,7 +69,7 @@ for(const m of D.maps){
   valid(...center,m.width,m.height);
   for(const id of mark.roadIDs){assert(!keys.has(id),id);keys.add(id)}
   assert(!centers.has(center.join()),mark.name);centers.add(center.join());
-  if(mark.passage)assert(passages[mark.name]&&mark.passage.detail);
+  if(mark.passage)assert((passages[m.id+'/'+mark.name]||passages[mark.name])&&mark.passage.detail);
   const angle=(+tr?.[3]||0)*Math.PI/180;
   // Endpoints of the visible vertical brush, measured at 50% opacity on 256 px source textures.
   const [top,bottom]=mark.src.endsWith('02_A.webp')?[26,230]:[30,234];
@@ -89,13 +90,13 @@ for(const [i,p]of pages.entries()){
   const hit=p.path.slice(1).some((b,j)=>crosses(bar,[p.path[j],b]));
   const open=q.passage?.ch===p.ch&&(!q.passage.sheet||q.passage.sheet===p.name);
   if(hit){
-   const [num,label]=passages[q.name]||[];
+   const [num,label]=passages[p.mid+'/'+q.name]||passages[q.name]||[];
    assert(open&&num===i+1&&p.tags.some(t=>t.label===label),'blocked path '+(i+1)+' '+q.name);
-   interactions.add(q.name);
+   interactions.add(p.mid+'/'+q.name);
   }
  }
 }
-assert.equal(interactions.size,6);
+assert.equal(interactions.size,8);
 assert.equal(totals.outdoorSheets,19);
 const gateSequence=(n,expected)=>assert.equal(pages[n-1].gates.map(g=>g.kind).join(''),expected);
 gateSequence(5,'门钻缝');
@@ -104,7 +105,7 @@ assert(pages[4].path.some(([x,y])=>Math.abs(x-430)<1&&y<290),'Lindsey north past
 assert(!pages[4].path.some(([x,y])=>x<401&&y>=325),'cannot enter Katz from Lindsey');
 assert(pages[10].gates.some(g=>Math.hypot(g.at[0]-387.3,g.at[1]-348.1)<.1),'fog storm alley');
 assert(pages[34].path.some(([x,y])=>x<565&&y>200&&y<210),'motel front entrance');
-assert(pages[70].gates.some(g=>Math.hypot(g.at[0]-289.5,g.at[1]-241)<.2),'night scaffold door');
+assert(pages[70].gates.some(g=>Math.hypot(g.at[0]-285.94,g.at[1]-239.84)<.2),'night scaffold door');
 
 
 const reception=pages.find(p=>p.name==='绕过接待台 → 开门取钥匙');
@@ -135,10 +136,10 @@ for(const [i,p]of pages.entries()){
 }
 assert(totals.hand>=85&&totals.arrows>=60&&totals.returnSheets>20);
 const tags=pages.flatMap(p=>p.tags.map(t=>t.label));
-ordered(tags,['车内取地图','进墓园','取钥匙','回围栏','用钥匙开门','修点唱机','林边公寓','投进滑道','女人硬币','蛇硬币']);
+ordered(tags,['车内取地图','进墓园','取钥匙','回围栏','钥匙开红门','修点唱机','林边公寓','投进滑道','女人硬币','蛇硬币']);
 ordered(tags,['衣柜内钻缝','下Ⅱ梯','上Ⅰ梯','下Ⅲ梯','拿小钥匙','再上Ⅰ梯','开手铐转阀','下Ⅳ梯','上Ⅴ梯','电箱取钳','剪铁丝','下Ⅶ梯']);
 ordered(tags,['寄存装备','录像带和钥匙','锅炉房拿钥匙','厨房再装阀门','取回全部装备','取走廊钥匙','播放录像带','双三角头','最终战']);
-for(const [ch,mid,x,y]of [['05','Hospital_FW_BF',589,359],['05','Hospital_FW_2F',608,353],['06','Hospital_OW_BF',306,256],['12','LakeviewHotel_FW_2F',381,247],['12','LakeviewHotel_FW_BF',381,289],['10','Labyrinth_FearPathUp',402,271]]){
+for(const [ch,mid,x,y]of [['05','Hospital_FW_BF',589,359],['05','Hospital_FW_2F',608,353],['06','Hospital_OW_BF',306,256],['12','LakeviewHotel_FW_2F',381,247],['12','LakeviewHotel_FW_BF',381,289],['10','Labyrinth_FearPathUp',401.56,276.56]]){
  assert(pages.some(p=>p.mid===mid&&p.ch===ch&&p.path.some(v=>Math.hypot(v[0]-x,v[1]-y)<3)),mid+' '+x+' '+y)
 }
 // Test clipped shared sections, cross-sheet continuity and U-turns at
@@ -166,7 +167,8 @@ for(const zoom of [.45,1.5,4]){
     const away=q=>Math.abs((q[0]-s.a[0])*y-(q[1]-s.a[1])*x);
     const u=projectAlong(t.a),v=projectAlong(t.b);
     const shared=Math.min(Math.max(u,v),s.len)-Math.max(0,Math.min(u,v));
-    assert(shared<=10||Math.max(away(t.a),away(t.b))>=4.8,'overprinted lanes '+p.name);
+    const clearance=t.pair&&s.pair?Math.min(4.8,.9*t.gap,.9*s.gap):4.8;
+    assert(shared<=10||Math.max(away(t.a),away(t.b))>=clearance,'overprinted lanes '+p.name);
    }
   }
   if(i&&p.mid===pages[i-1].mid&&dist(p.path[0],pages[i-1].path.at(-1))<.01){
@@ -200,4 +202,169 @@ assert(pages.some(s=>s.mid==='Hospital_FW_2F'&&s.gates.some(g=>g.key==='L1房间
 assert(pages.some(s=>s.mid==='LakeviewHotel_OW_3F'&&s.gates.some(g=>g.key==='3楼走廊钥匙')));
 assert(pages.some(s=>s.mid==='Toluca_Prison_OW_2F'&&s.gates.some(g=>g.key==='小刀钥匙')));
 assert(pages.some(s=>s.mid==='Labyrinth_FearPathUp'&&s.gates.some(g=>g.kind==='缝')&&s.gates.some(g=>g.kind==='梯')));
+// Protect the approach on BOTH sides of a threshold. Merely intersecting a
+// room's label (or a still locked door) is insufficient to pass this check.
+assert.equal(D.meta.version,'4.4');
+for(const key of 'BCA')asset('assets/markers/DecalLabPathsSigns_01_'+key+'_TBA.webp');
+totals.guardedPoints=0;
+function trace(n,samples,tolerance=1.2){
+ const p=pages[n-1];let at=-1;
+ for(const [x,y]of samples){
+  at=p.path.findIndex(([a,b],k)=>k>at&&Math.hypot(x-a,y-b)<=tolerance);
+  assert(at>=0,'missing approach '+n+' at '+[x,y]);totals.guardedPoints++
+ }
+}
+function avoid(n,bars){
+ const line=pages[n-1].path;
+ for(const bar of bars){
+  const [x,y,z,w]=bar;
+  assert(!line.some((a,k)=>k&&crosses([[x,y],[z,w]],[line[k-1],a])),'wall '+n+' '+bar.join())
+ }
+}
+function interact(n,kind,x,y,description){
+ const m=pages[n-1].gates.find(g=>g.kind===kind&&Math.hypot(g.at[0]-x,g.at[1]-y)<1.3);
+ assert(m,'unmatched crossing '+n+': '+kind+' '+[x,y]);
+ if(description)assert((m.action||'').includes(description)||m.key.includes(description),'wrong action '+n+' '+description)
+}
+gateSequence(3,'门翻门门门');
+trace(3,[[315,221],[337.7,227.2],[333.6,230.1],[324.1,233.5],[321.9,228.1],[315,221],[303.1,214.1]]);
+interact(3,'翻',333.6,230.1,'右');interact(3,'门',321.9,228.1,'拔栓');interact(3,'门',303.1,214.1,'汽车配件钥匙');
+assert.equal(pages[2].gates.filter(g=>g.kind==='翻').length,1);
+for(const n of [12,15,16,23])avoid(n,[[395,416,395,447]]);
+trace(15,[[354,439],[382,439],[382,463],[464,463],[464,416],[545,286],[549,204],[691,204],[691,370],[678,346],[464,416],[464,463]]);
+interact(15,'门',464.3,415.95,'滑道庭院');interact(15,'翻',545.4,286.33);interact(15,'门',677,346,'东廊');
+trace(22,[[300,206],[342.3,207],[342.3,197.4],[342.3,191],[342.3,207],[340,241]]);
+interact(22,'门',342.3,197.4,'浴室');
+trace(25,[[603,191],[569,115],[569,105],[545,105],[545,126.5],[466,126.5],[466,105],[339,105],[339,128],[253,128],[206,205],[265,377],[400,448],[379,392]]);
+avoid(25,[[387,115,387,205],[496,139,496,199]]);
+for(const n of [27,28])avoid(n,[[294,91,294,116]]);
+interact(28,'钻',225.6,198);interact(28,'门',239,116,'306');
+for(const n of [46,51]){trace(n,[[238,162],[136,162],[136,273],[154,273],[136,273],[136,162],[238,162]]);avoid(n,[[185,177,185,241]])}
+trace(54,[[295.5,250],[341.5,250],[341.5,136],[487,136],[487,223],[430,259],[430,271]]);
+avoid(54,[[470,158,470,222]]);
+trace(61,[[471,378],[471,351.5],[498,351.5],[498,287],[528,287],[528,263],[466,268],[575,221],[560,194],[560,155]]);
+trace(26,[[360,355],[317,339.5],[299,339.5],[299,289],[328,289],[328,275],[306,230]]);
+trace(83,[[209,200],[209,221],[183,221],[183,348],[278,360]]);
+trace(115,[[567,128],[567,138],[531,138],[531,153],[516,165],[516,189.5],[593,189.5],[616,203.5],[616,239],[622,248],[633,263],[629,273],[622,248],[616,239],[593,189.5],[516,189.5],[516,165],[531,153],[567,128]]);
+avoid(115,[[537,154,592,154],[522,174,599,174],[522,180,606,180],[623,194,623,239]]);
+assert.equal(pages[114].gates.length,2);
+assert(pages[114].path.every((pt,i,r)=>Math.hypot(...r[r.length-1-i].slice(0,2).map((v,k)=>v-pt[k]))<.01),'garden retrace');
+for(let j=0;j<7;j++){
+ const p=pages[97].path.at(-1-j),q=pages[99].path[j];
+ assert(Math.hypot(p[0]-q[0],p[1]-q[1])<.01,'octagon reverse mismatch')
+}
+
+trace(66,[[528,301],[528,317],[552,317],[552,337]]);
+avoid(66,[[540,301,572,301]]);
+trace(68,[[601,421],[601,466],[601,502],[437,502],[437,457],[312,457],[312,472],[288,512],[364,499],[380,499],[380,457],[437,457],[437,515],[437,555]]);
+avoid(68,[[403,471,403,514],[322,514,424,514]]);
+interact(68,'门',312,472,'北门');interact(68,'门',364,499,'接待');interact(68,'门',437,555,'医院入口钥匙');
+gateSequence(69,'门破门翻门门门');
+trace(69,[[309,380],[309,403],[360,403],[386,403],[386,394],[404,394],[427,408],[428,422],[421,458],[421,481],[457,500],[488,509],[516,481],[602,481],[602,537],[629,537]]);
+avoid(69,[[391,400,391,412],[476,468,476,490]]);
+interact(70,'翻',350,352.7344,'右窗');
+trace(90,[[415.5,224.6],[397,388],[364,440],[367.5,460],[383,503],[398,503],[448,496]]);
+trace(91,[[402,496],[402,469],[427,460],[435,440],[547,418],[547,425.5],[580,425.5],[580,447],[580,425.5],[616,425.5],[616,388],[577.7,367],[577.7,306],[628.5,306],[628.5,343.8],[668.5,343.8],[668.5,306],[697,307],[732,307],[732,335],[706.5,335],[732,335],[734,290],[716,245],[704,274],[687,256]]);
+avoid(91,[[406,479,433,479],[703,323,726,323],[640,295,640,335],[660,295,660,335],[642,334,659,334]]);
+trace(92,[[556,150],[701,150],[556,150],[529,149],[540,166],[460,186]]);
+trace(93,[[525,539],[525,506],[345,506],[345,423],[345,308],[359,241],[378,277],[401,277],[431,277],[431,334],[442,334],[476,320]]);
+trace(94,[[438,451],[438,380],[264,380],[264,426],[243,426],[243,505],[335,505],[335,464],[295,464]]);
+trace(95,[[321,309],[289,320],[289,363],[119,363],[119,312],[182,312]]);
+avoid(95,[[252,295,252,340],[199,296,199,319]]);
+interact(96,'门',255,333,'拔栓');interact(97,'手铐',253,309,'小钥匙');interact(97,'翻',354,134,'踩车');
+trace(98,[[402,320],[402,259],[559,259],[559,408],[472.5,440],[472.5,518],[548,541],[548,491],[548,452],[522,452],[507,473]]);
+trace(100,[[507,473],[522,452],[548,452],[548,491],[548,541],[614,517],[614,437],[559,408],[559,259],[405,259],[405,245],[405,191]]);
+interact(98,'破',522,452,'砸');interact(100,'缝',522,452,'原墙缝');interact(100,'缝',405,245,'钢丝钳');
+for(const n of [98,100])avoid(n,[[490,460,490,482],[500,485,537,485]]);
+const ladderPairs=['ⅡⅠ','ⅠⅢ','ⅢⅠ','ⅠⅣ','ⅣⅤ','ⅤⅤ','ⅤⅦ'];
+for(const [j,want]of ladderPairs.entries()){
+ const a=pages[93+j],b=pages[92+j],here=a.gates.filter(q=>q.ladder);
+ assert.equal(here.map(g=>g.ladder).join(''),want);
+ assert.equal(b.gates.at(-1).ladder,here[0].ladder,'ladder mismatch '+(94+j));
+ assert(b.mid!==a.mid&&b.gates.at(-1).action.includes(b.mid.endsWith('Up')?'下':'上'));
+}
+trace(101,[[140,108],[163,108],[163,117],[179,117],[179,137],[343,227],[343,272],[537,272],[537,283],[515,283],[537,283],[559,283],[753,283]]);
+assert(!pages[100].tags.some(t=>t.label.includes('跳洞')));
+trace(102,[[606,91],[405.7,91],[405.7,108],[405.7,124],[436,124],[528,124],[528,223],[528,349],[384,349],[323,349],[256,439],[153,489]]);
+avoid(102,[[416,100,605,100]]);
+interact(102,'门',405.7,108,'剧情');
+trace(110,[[251,234],[328,234],[328,317],[375,317],[375,284],[375,317],[328,317]]);
+trace(117,[[236,234],[534,234],[534,309],[561,309],[573,328],[591.4,353],[561,309],[534,234],[351,234],[351,312]]);
+for(const n of [107,117]){
+ trace(n,[[534,234],[561,309],[573,328],[585,374],[561,309],[534,234]]);
+ avoid(n,[[559,282,559,300]]);
+}
+trace(107,[[502,161],[465.4,209.8],[382,216]]);
+trace(118,[[76,303],[95,309],[70,354],[70,384],[128,389],[167,398],[227,414],[226,355],[227,329]]);
+interact(118,'翻',70,384,'餐厅');
+trace(126,[[429,221],[475,187],[516,201],[543,210],[623,234]]);
+// Count all registered spawners independently of the along-route subset.
+// These are game instances and links, not number of simultaneous enemies.
+const registry=new Set(),seen=new Set(),foes=D.points.filter(p=>p.category==='enemy');
+const areas={};
+for(const p of foes){
+ const e=D.encounters[p.enc],m=maps.get(p.map);
+ assert(e&&e.name===p.name&&e.map===p.map&&!registry.has(p.enc));registry.add(p.enc);
+ assert(Math.hypot(p.xy[0]-e.at[0]*2.56,p.xy[1]-e.at[1]*2.56)<.01);
+ for(const [x,y]of [e.at,...e.pts])valid(x,y,m.width/2.56,m.height/2.56);
+ for(const [k,list]of Object.entries(e.areas))for(const a of list){
+  assert(['spawn','chase','trip','work'].includes(k)&&['box','round','bound'].includes(a.kind));
+  assert(a.points.length===(a.kind==='round'?32:4)&&a.points.flat().every(Number.isFinite));
+  assert(typeof a.instance==='boolean');areas[k]=(areas[k]||0)+1
+ }
+}
+assert.equal(registry.size,Object.keys(D.encounters).length);
+totals.steps=0;totals.foeLinks=0;totals.encounterSheets=0;
+for(const [i,p]of pages.entries()){
+ if(i&&pages[i-1].mid===p.mid&&i!==53)assert(Math.hypot(...p.path[0].slice(0,2).map((a,k)=>a-pages[i-1].path.at(-1)[k]))<.01,'same-map handoff '+(i+1));
+ if(p.foes.length)totals.encounterSheets++;
+ if(i<5||p.mid==='schema')assert(!p.foes.length);
+ for(const [j,t]of p.tags.entries())assert(!j||p.tags[j-1].i<t.i);
+ totals.steps+=p.tags.length;
+ for(const [label]of p.storyFoes||[])assert(p.tags.some(t=>t.label===label));
+ let prev=-1;const unique=new Set();
+ for(const [id,anchor,f,linked]of p.foes){
+  const e=D.encounters[id];
+  assert(!unique.has(id)&&registry.has(id)&&e.map===p.mid);
+  assert(f>=0&&f>=prev&&f<=1);
+  const indexes=[anchor,...linked];
+  assert.equal(indexes.length,new Set(indexes).size);
+  assert(indexes.every(x=>Number.isInteger(x)&&x>=0&&x<=e.pts.length));
+  seen.add(id);unique.add(id);prev=f;totals.foeLinks++
+ }
+}
+assert(pages[92].foes.some(([id,n])=>!n&&D.encounters[id].name==='人偶'&&Math.hypot(D.encounters[id].at[0]-437,D.encounters[id].at[1]-386)<1));
+Object.assign(totals,{foes:registry.size,along:seen.size,areas});
+assert.equal(totals.foes,558);
+assert.equal(totals.sheets,130);
+
+
+// Stable chapter IDs. A continuation plays in sequence before advancing to
+// the next numbered sheet, and is addressable on its own.
+const links=pages.flatMap((p,i)=>(p.continuations||[]).map(q=>[i+1,q]));
+assert.equal(links.length,7);
+assert.equal(links.map(([i])=>i).join(','),'46,46,92,100,115,115,124');
+const playlist=pages.flatMap(p=>[p,...(p.continuations||[])]);
+totals.continuations=links.length;
+totals.frames=playlist.length;
+for(const [key,p] of links){
+ assert.equal(p.after,key);assert.equal(p.ch,pages[key-1].ch);
+ assert(p.tags.length>1&&p.tip&&p.risk&&maps.has(p.mid));
+ assert(p.tags.every((t,i)=>t.label&&t.i<p.path.length&&(!i||t.i>p.tags[i-1].i)));
+ for(const q of p.path)valid(q[0],q[1]);
+ for(const g of p.gates){
+  assert(g.distance>=0&&g.distance<=1);
+  const seg=p.path.slice(1).map((v,k)=>[p.path[k],v]);
+  assert(seg.some(([a,b])=>Math.abs(Math.hypot(a[0]-g.at[0],a[1]-g.at[1])+Math.hypot(b[0]-g.at[0],b[1]-g.at[1])-Math.hypot(a[0]-b[0],a[1]-b[1]))<.01))
+ }
+ for(const [id,idx,f]of p.foes){
+  assert.equal(D.encounters[id].map,p.mid);assert(idx<=D.encounters[id].pts.length&&f>=0&&f<=1);seen.add(id)
+ }
+ totals.gates+=p.gates.length;totals.steps+=p.tags.length;totals.foeLinks+=p.foes.length;
+ if(p.foes.length)totals.encounterSheets++
+}
+assert.equal(pages[114].continuations[0].mid,'LakeviewHotel_OW_1F');
+assert.equal(pages[114].continuations[1].mid,'LakeviewHotel_OW_2F');
+assert(pages[114].continuations[0].tags.at(-1).label.includes('向南上二楼'));
+totals.along=seen.size;
 console.log(JSON.stringify(totals));

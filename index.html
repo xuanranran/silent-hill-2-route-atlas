@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111a19"><title>寂静岭 2 · 南谷行路图册</title>
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=43">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=44">
 </head>
 <body>
 <header>
@@ -17,13 +17,15 @@
  <div class="paper" id="paper">
   <svg id="map" role="img" aria-label="简体中文游戏地图" xmlns="http://www.w3.org/2000/svg">
    <defs><clipPath id="crop"><rect id="clip" width="2048" height="1520"/></clipPath></defs>
-   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="print"></g><g id="ink"></g></g>
+   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="print"></g><g id="ink"></g><g id="zones"></g></g><g id="threats"></g>
    <g id="route"></g><g id="symbols"></g><g id="leaders"></g><g id="pins"></g><g id="player"></g>
   </svg>
+  <div id="legFocus" hidden><button id="legPrev" aria-label="上一步">‹</button><b id="legTitle"></b><button id="legNext" aria-label="下一步">›</button><button id="legBack">整段</button></div>
+  <div id="threatFocus" hidden></div>
   <div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button></div>
   <button id="original" aria-pressed="false">看原图</button>
  </div>
- <div class="legend" id="legend"><i></i>去程 <i></i>回程 <i></i>室内示意 <button id="roads" hidden aria-haspopup="dialog" title="查看封路标记和可通行的例外"><img alt="" width="22" height="22" src="assets/markers/Map_Marker_Blocked_01_A_TB.webp">封路</button><button id="portals" hidden>通行点</button><span id="mapName"></span></div>
+ <div class="legend" id="legend"><div class="laneKey"><i></i>去程 <i></i>回程 <i></i>室内示意</div><button id="legList" aria-haspopup="dialog" title="查看全部步骤，按路段放大">分步</button><button id="roads" hidden aria-haspopup="dialog" title="查看封路标记和可通行的例外"><img alt="" width="22" height="22" src="assets/markers/Map_Marker_Blocked_01_A_TB.webp">封路</button><button id="portals" hidden>通行点</button><button id="intel" aria-haspopup="dialog" hidden>沿线敌情</button><button id="cubeHint" hidden aria-haspopup="dialog" title="查看三面魔方符号和入口"></button><span id="mapName"></span></div>
  <div id="brief"></div>
  <div id="control">
  <button id="prev" aria-label="上一张图">‹</button><button id="play">▶　播放</button><button id="next" aria-label="下一张图">›</button>
@@ -39,5 +41,5 @@
 </aside>
 </main>
 <dialog id="dialog"><div class="head"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="content"></div></dialog>
-<script src="data.js?v=43"></script><script src="routes.js?v=43"></script><script src="flow.js?v=43"></script><script src="app.js?v=43"></script>
+<script src="data.js?v=44"></script><script src="routes.js?v=44"></script><script src="flow.js?v=44"></script><script src="threats.js?v=44"></script><script src="app.js?v=44"></script>
 </body></html>
