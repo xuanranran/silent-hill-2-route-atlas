@@ -209,7 +209,7 @@ assert(pages.some(s=>s.mid==='Toluca_Prison_OW_2F'&&s.gates.some(g=>g.key==='小
 assert(pages.some(s=>s.mid==='Labyrinth_FearPathUp'&&s.gates.some(g=>g.kind==='缝')&&s.gates.some(g=>g.kind==='梯')));
 // Protect the approach on BOTH sides of a threshold. Merely intersecting a
 // room's label (or a still locked door) is insufficient to pass this check.
-assert.equal(D.meta.version,'4.9');
+assert.equal(D.meta.version,'4.9.1');
 for(const key of 'BCA')asset('assets/markers/DecalLabPathsSigns_01_'+key+'_TBA.webp');
 totals.guardedPoints=0;
 function stage(id){
@@ -560,6 +560,24 @@ totals.newGamePlusSteps=totals.steps+1;totals.chainsawVariants=1138;
 // hospital must not inherit any daytime or fog-storm encounters.
 const revisit=pages[71],section=revisit.visit;
 assert.equal(revisit.ch,'08');
+// The second visit starts with an automatic Angela scene. Only afterwards
+// does the player search the ground for the Historical Society key.
+const sceneTag=revisit.tags[2],groundTag=revisit.tags[3];
+assert.equal(revisit.tags.length,7);
+assert.equal(sceneTag.scene,'C046');assert.equal(groundTag.interaction,'GC015');
+assert.equal(sceneTag.kind,'自动触发');assert.equal(groundTag.kind,'手动调查');
+ordered(revisit.tags.map(t=>t.label),['进公园','安吉拉','调查地面取钥匙','出园','西行','资料馆正门']);
+assert(/铁门.*安吉拉.*过场结束后.*雕像前.*盒子.*历史资料馆钥匙/.test(revisit.tip));
+assert(sceneTag.focusFrom<sceneTag.i&&sceneTag.i<groundTag.i&&groundTag.i<revisit.stops[0].i);
+const atNight=(j,x,y)=>Math.hypot(revisit.path[j][0]-x,revisit.path[j][1]-y)<.015;
+assert(atNight(sceneTag.focusFrom,669.2,123.7));
+assert(atNight(sceneTag.i,609.29548,122.90685));
+assert(atNight(groundTag.i,598.34119,117.48879));
+const plan=revisit.scenePlan;
+for(const k of ['walk','wall','plinth','bench','hedge'])assert(plan[k].every(ring=>ring.length>=3&&ring.flat().every(Number.isFinite)));
+const inScene=i=>[0,1].every(axis=>revisit.path[i][axis]>=plan.trigger[0][axis]&&revisit.path[i][axis]<=plan.trigger[1][axis]);
+assert(inScene(sceneTag.i)&&!inScene(groundTag.i)&&!inScene(sceneTag.i-1));
+assert(Math.abs(plan.statue[0]-revisit.path[groundTag.i][0])<.3&&plan.statue[1]<revisit.path[groundTag.i][1]);
 assert.equal(revisit.mid,'CityWest');
 assert(section?.quiet&&!revisit.foes.length&&!revisit.storyFoes?.length);
 assert(revisit.risk.includes('没有敌人')&&!/人偶|爬虫|卧躯/.test(revisit.risk));
@@ -570,6 +588,9 @@ assert.equal(revisit.stops.map(t=>t.symbol).join(),section.saves.join());
 assert.equal(section.saves.join(),'Motel_Save,Bowling_Save');
 assert.equal(revisit.stops.map(t=>t.order).join(),'37,38');
 assert(nightPoints.some(p=>p.item==='WcOW_HistoricalSocietyKey'&&revisit.questIDs.includes(p.id)));
+const parkKey=nightPoints.find(p=>p.item==='WcOW_HistoricalSocietyKey');
+const toKey=t=>Math.hypot(...parkKey.xy.map((v,i)=>v/2.56-revisit.path[t.i][i]));
+assert(toKey(sceneTag)>10&&toKey(groundTag)<2);
 assert(nightPoints.some(p=>p.category==='glimpse'&&p.number===10));
 assert(nightPoints.every(p=>p.xy[0]/2.56>180&&p.xy[1]/2.56<232));
 for(const difficulty of ['light','standard','hard'])for(const ng of [true,false]){

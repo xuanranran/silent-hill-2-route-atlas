@@ -292,7 +292,9 @@ const MapIcons=(()=>{
   const localGear=['chainsaw','quest'].filter(k=>counts[k]);
   const gear=localGear.length?group(counts.chainsaw?'武器与道具':'任务道具',localGear,'gear'):'';
   const opening=m.id==='RoadToCity'?'<div class="ranchNote">'+(state.ng?'<span>牧场招牌对面的原木堆</span><button data-find-saw>定位电锯 ›</button>':'切换到新游戏＋，显示牧场电锯和取锯路线。')+'</div>':'';
-  const notice=v?'<div class="ranchNote"><strong>'+esc(v.label)+' · 夜间无敌人</strong><span>只显示沿路和两处存档支路。白天已拿的补给可能不在。</span></div>':'';
+  const scene=v&&sheet().tags.find(t=>t.scene);
+  const jump=scene?'<button data-find-scene>定位'+esc(scene.label)+' ›</button>':'';
+  const notice=v?'<div class="ranchNote"><strong>'+esc(v.label)+' · 夜间无敌人</strong>'+jump+'<span>只显示沿路和两处存档支路。白天已拿的补给可能不在。</span></div>':'';
   const explain=v?'其他街区的记录保留在图例地图的「全部时期」。':(along()?'沿线按当前分段的刷出、埋伏和活动位置筛选。':'全图包含本层不同阶段的配置点。')+'实际出没随剧情和巡逻变化。';
   return '<div class="scopeRow">'+run+controls+scope+'</div><div class="pinActions">'+switches+goals+'</div>'+
     opening+notice+'<div class="pinColumns">'+gear+group('收藏品',collectibles,'objects')+group('物资',supply,'supplies')+(v?.quiet?'':group('敌人',mobs,'monsters'))+'</div>'+
@@ -337,6 +339,16 @@ const MapIcons=(()=>{
    state.hiddenIcons=codes.filter(t=>k==='none'||k==='items'&&!supply.includes(t)||k==='collection'&&!collectibles.includes(t)||k==='enemy'&&!monsters.includes(t));
    state.riskLayer=['none','items','collection'].includes(k)?'off':'near';renew()
   });
+  const story=host.querySelector('[data-find-scene]');
+  if(story)story.onclick=()=>{
+   const j=sheet().tags.findIndex(t=>t.scene);
+   if(j<0)return;
+   stop();if($('dialog').open)$('dialog').close();
+   document.body.classList.remove('open');
+   if(inAtlas)go(state.i,state.part);
+   zoomLeg(j);
+   if(innerWidth<881)$('paper').scrollIntoView({block:'center'})
+  };
   const saw=host.querySelector('[data-find-saw]');
   if(saw)saw.onclick=()=>{
    const i=plates.findIndex(p=>p.newGamePlus?.tags.some(t=>t.item==='Chainsaw'));

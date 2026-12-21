@@ -190,7 +190,7 @@ function draw(){
  if(!updateCamera())return;
  paintedView=extent;
  const [w,h]=dims();
- $('zones').replaceChildren();
+ $('zones').replaceChildren();$('storyPlan').replaceChildren();
  for(const k of ['threats','route','fieldPins','symbols','leaders','pins','player']){
   $(k).replaceChildren();$(k).setAttribute('transform','translate('+extent[0]+' '+extent[1]+') scale('+scale+')')
  }
@@ -256,7 +256,7 @@ function callout(pt,title,i,tone='',handler=null){
  measure.font='bold '+size+'px Body,sans-serif';const w=Math.ceil(measure.measureText(title).width)+height+14;
  const [[x,y],end]=boxAt(pt,w,height);
  guideLines.push([pt,end]);
- const col=tone==='save'?['#ffe9d0','#811d23']:tone==='watch'?['#ffdf93','#523511']:tone==='risk'?['#ffb6a7','#652a21']:tone==='back'?['#bcdcff','#142f48']:['#89ffda','#0d3730'];
+ const col=tone==='save'?['#ffe9d0','#811d23']:tone==='scene'?['#ffeaad','#503211']:tone==='watch'?['#ffdf93','#523511']:tone==='risk'?['#ffb6a7','#652a21']:tone==='back'?['#bcdcff','#142f48']:['#89ffda','#0d3730'];
  const d='M'+pt.join(' ')+' L'+end.join(' ');
  for(const [stroke,width] of [[col[1],3],[col[0],1.35]])el('path',{d,fill:'none',stroke,'stroke-width':width},$('leaders'));
  const shared=[...$('leaders').querySelectorAll('[data-step-tip]')].find(t=>Math.hypot(+t.getAttribute('cx')-pt[0],+t.getAttribute('cy')-pt[1])<2);
@@ -439,8 +439,10 @@ function zoomLeg(j){
  if($('dialog').open)$('dialog').close();
  const s=sheet(),n=s.tags.length;leg=Math.max(0,Math.min(n-1,j));
  const a=s.tags[Math.max(0,leg-1)],b=s.tags[leg],next=s.tags[Math.min(n-1,leg+1)];
- const part=s.path.slice(a.i,(leg===0?next:b).i+1);
+ // Frame an automatic scene from its approach through the next interaction.
  const [w,h]=dims(),mx=2048,my=mi?.height||1520;
+ const start=b.scene&&w<620?Math.max(a.i,b.i-1):(b.focusFrom??a.i);
+ const part=s.path.slice(start,(leg===0||b.scene?next:b).i+1);
  const xs=part.map(q=>q[0]*units),ys=part.map(q=>q[1]*units);
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),d=Math.max(...ys);
  const want=Math.max((r-l)/(.62*w),(d-t)/(.53*h),(mi?.id?.startsWith('City')?96:154)/Math.min(w,h));
@@ -457,7 +459,7 @@ function zoomLeg(j){
 }
 function listLegs(){
  const s=sheet(),events=(s.stops||[]).map((v,j)=>({...v,j})),rows=s.tags.map((t,j)=>{
-  const v=s.path[t.i][2],kind=v==='^'?'折返':v==='~'?'室内 / 互动':'前进';
+  const v=s.path[t.i][2],kind=t.kind||(v==='^'?'折返':v==='~'?'室内 / 互动':'前进');
   const nearby=events.filter(v=>v.i>=t.i&&v.i<(s.tags[j+1]?.i??Infinity));
   const stops=nearby.map(z=>'<button class="crossing stopRow" data-stop-id="'+z.j+'"><b>'+(z.type==='save'?'存 '+pad(z.order):'Ⅱ')+'</b>'+esc(z.place)+'<span>'+(z.type==='save'?'存档':'观察')+' ›</span></button>').join('');
   return '<button class="crossing" data-leg-id="'+j+'"><b>'+pad(j+1)+'</b>'+esc(t.label)+'<span>'+kind+' ›</span></button>'+stops
@@ -473,8 +475,8 @@ $('legBack').onclick=()=>{resetLeg();fit()};
 function drawStops(s,nodes,small){
  const [w,h]=dims(),shown=s.tags.map((t,j)=>({at:nodes[t.i],label:t.label,back:s.path[t.i][2]==='^',i:j+1}));
  const inside=shown.filter(({at:[x,y]})=>x>=0&&x<=w&&y>=0&&y<=h);
- const visible=inside.filter(p=>leg===null||p.i===leg||p.i===leg+1||leg===0&&p.i===2);
- const capacity=leg!==null?3:small?Math.min(9,Math.max(6,Math.floor(w*h/17000))):Math.min(16,Math.max(8,Math.floor(w*h/34600)));
+ const visible=inside.filter(p=>leg===null||p.i===leg||p.i===leg+1||(leg===0||s.tags[leg]?.scene)&&p.i===leg+2);
+ const capacity=leg!==null?3:small?Math.min(9,Math.max(s.scenePlan&&w>=316&&h>=303?7:6,Math.floor(w*h/17000))):Math.min(16,Math.max(8,Math.floor(w*h/34600)));
  const fitAll=visible.length<=capacity;
  const picked=[];
  if(!fitAll){
@@ -488,7 +490,7 @@ function drawStops(s,nodes,small){
   const critical=/沿池东侧南下|绕过南端|隔墙前右转|上斜台阶|右转绕西端|过矮墙开口|黄桶取|进推车房|搜冰箱|踩车攀洞|翻右窗|从内拔栓出左门|钻缝|双门进红灯房|原墙缝返回|墙上拿地图|绕过洗衣房隔墙|正门进|绕北廊凸墙|北廊向西到底|从北侧触发剧情|推车翻围栏|从北侧开口绕出/;
   for(const v of visible){
    if(picked.length>=capacity)break;
-   if(!picked.includes(v)&&critical.test(v.label))picked.push(v)
+   if(!picked.includes(v)&&(critical.test(v.label)||s.tags[v.i-1].scene||s.tags[v.i-1].interaction))picked.push(v)
   }
   while(picked.length<capacity){
    let best=null,score=-1;
@@ -505,7 +507,8 @@ function drawStops(s,nodes,small){
  for(const v of visible){
   if(!fitAll&&!picked.includes(v))continue;
   const prior=labels.length;
-  callout(v.at,v.label,v.i,RouteStops.tone(s.tags[v.i-1])||(v.back?'back':''),()=>zoomLeg(v.i-1));
+  const tag=s.tags[v.i-1];
+  callout(v.at,v.label,v.i,tag.scene?'scene':RouteStops.tone(tag)||(v.back?'back':''),()=>zoomLeg(v.i-1));
   if(labels.length===prior)continue;
  }
  $('legList').textContent='分步 '+s.tags.length;
@@ -513,11 +516,45 @@ function drawStops(s,nodes,small){
 }
 
 
+// The town paper shows the park as an empty block. Use the registered
+// walkway and monument only in the two relevant close-ups.
+function sceneDetail(s,project){
+ const plan=s.scenePlan,tag=s.tags[leg];
+ if(!plan||!(tag?.scene||tag?.interaction))return;
+ const g=el('g',{transform:'scale('+units+')'},$('storyPlan'));
+ // Soften the edge of the local survey where it meets the town map.
+ const [[left,top],[right,bottom]]=plan.bounds;
+ const defs=el('defs',{},g),fade=el('radialGradient',{id:'detailEdge'},defs);
+ el('stop',{offset:'.65','stop-color':'white'},fade);
+ el('stop',{offset:'1','stop-color':'black'},fade);
+ const mask=el('mask',{id:'detailFade',maskUnits:'userSpaceOnUse',x:left,y:top,width:right-left,height:bottom-top},defs);
+ el('rect',{x:left,y:top,width:right-left,height:bottom-top,fill:'url(#detailEdge)'},mask);
+ const ground=el('g',{mask:'url(#detailFade)'},g);
+ const paint=(name,fill,stroke,width,opacity)=>{
+  const d=plan[name].map(p=>'M'+p.map(xy=>xy.join(' ')).join('L')+'Z').join(' ');
+  el('path',{d,fill,stroke,opacity,'stroke-width':width,'fill-rule':'evenodd','stroke-linejoin':'round','data-detail':name},ground)
+ };
+ paint('walk','#f4ebcf','#937a5b',.12,.70);
+ paint('hedge','#606a4c','#515a43',.09,.55);
+ paint('wall','#664e35','#4e3b2b',.10,.79);
+ paint('bench','#906e49','#533e2f',.09,.86);
+ paint('plinth','#4a3728','#fff4cc',.16,1);
+ const [[l,t],[r,b]]=plan.trigger;
+ el('rect',{x:l,y:t,width:r-l,height:b-t,fill:'#ffc440','fill-opacity':.38,rx:.22,
+  stroke:'#80510f','stroke-width':.16,'stroke-dasharray':'.54 .32','data-trigger':s.tags.find(v=>v.scene).scene},g);
+ const [x,y]=project(plan.statue),font=dims()[0]<500?11:13;
+ const ly=y-Math.max(10,1.1*units/scale)-5;
+ el('text',{x,y:ly,'font-weight':700,'font-size':font,fill:'#433223','text-anchor':'middle',
+  stroke:'#f7eed7','stroke-width':3,'paint-order':'stroke','pointer-events':'none','data-monument':''},$('symbols')).textContent='雕像';
+ obstacles.push([x-font-5,ly-font-3,font*2+10,y-ly+font+6,9]);
+ const [cx,cy]=project(plan.trigger[0]),[dx,dy]=project(plan.trigger[1]);
+ obstacles.push([cx-3,cy-3,dx-cx+6,dy-cy+6,9])
+}
 function routeMap(){
  const s=sheet(),project=([x,y])=>screen([x*units,y*units]),nodes=s.path.map(project);
  const small=dims()[0]<540;
  const {route,active}=RouteFlow.track(itinerary,itinerary.indexOf(s),project,small?7.3:8.6,mi?.marks);
- segments=active;conveyor=paintTrack($('route'),route,small);plotGates();RouteStops.layout(s,project);
+ segments=active;conveyor=paintTrack($('route'),route,small);sceneDetail(s,project);plotGates();RouteStops.layout(s,project);
  // Keep callouts off the entire envelope including the other lane.
  for(const {a,b,len}of route){
   const count=Math.ceil(len/8);
@@ -542,7 +579,7 @@ function position(){
  const next=sheet().tags.findIndex(t=>t.i>=pose.edge.source);
  const j=leg??(next<0?sheet().tags.length-1:next);
  const progress=leg!==null||fraction>0&&fraction<1;
- const display=RouteStops.caption()||(progress?pad(j+1)+' / '+sheet().tags.length+'　'+sheet().tags[j].label:heading.dataset.mapTitle);
+ const display=RouteStops.caption()||(progress?pad(j+1)+' / '+sheet().tags.length+'　'+sheet().tags[j].label+(sheet().tags[j].kind?' · '+sheet().tags[j].kind:''):heading.dataset.mapTitle);
  if(display&&heading.textContent!==display)heading.textContent=display;
  heading.classList.toggle('turn',progress||!!RouteStops.caption());
  walker.setAttribute('transform','translate('+pose.point.join(' ')+') rotate('+(pose.angle+90)+')');
@@ -808,7 +845,7 @@ window.onkeydown=e=>{if($('dialog').open)return;if(e.key==='Escape'&&leg!==null)
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
 if(!state.edition&&state.i>=38)state.i++;
-state.edition='4.9';
+state.edition='4.9.1';
 function openSheetLink(){
  const locationMap=/^#atlas-([A-Za-z_0-9-]+)$/.exec(location.hash);
  if(locationMap&&MapIcons.hasMap(locationMap[1])){MapIcons.setMap(locationMap[1]);return true}
