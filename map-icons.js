@@ -8,6 +8,22 @@ const MapIcons=(()=>{
  const collectibles=['memo','photo','glimpse'];
  const codes=['quest','chainsaw',...collectibles,...supply,...monsters];
  const full=()=>state.mode==='atlas';
+ // A streamed revisit may share the paper with an earlier chapter.
+ // Restrict the source before applying layer toggles, counts or presets.
+ const visits=new Map(window.PLATES.flatMap((p,i)=>p.visit?[[p.mid+'-'+(i+1),{...p.visit,mid:p.mid,ch:p.ch,i}]]:[]));
+ const visit=m=>{
+  if(!m)return null;
+  const v=full()?visits.get(state.mapVisit):isRoute()?sheet().visit:null;
+  return v&&m.id===(full()?v.mid:sheet().mid)?v:null
+ };
+ function onSheet(p,s=sheet()){return !s.visit||s.visit.points.includes(p.id)}
+ function showInk(m,q){
+  const v=visit(m);
+  if(!v||q.roadIDs)return true;
+  if(q.group==='Save')return v.saves.includes(q.name);
+  if(q.objective)return v.clues.includes(q.name);
+  return v.passages.includes(q.name)
+ }
  const hidden=k=>state.hiddenIcons?.includes(k);
  const section=code=>monsters.includes(code)?'enemy':code;
  const record=(k,src=defs()[k])=>'<img alt="" draggable="false" width="'+src.w+'" height="'+src.h+'" src="'+esc(src.src)+'">';
@@ -19,19 +35,21 @@ const MapIcons=(()=>{
  const belongs=(p,s=sheet())=>p.category!=='quest'||s.questIDs?.includes(p.id);
  function chooseRoute(explicit){picked=explicit?sheet():null;catalogId=''}
  function tasks(s=sheet()){
-  const a=(byMap.get(s.mid)||[]).filter(p=>p.category==='quest'&&allowed(p)&&belongs(p,s));
+  const a=(byMap.get(s.mid)||[]).filter(p=>p.category==='quest'&&allowed(p)&&belongs(p,s)&&onSheet(p,s));
   return a.filter((p,i)=>a.findIndex(q=>p.name===q.name&&dist(p.xy,q.xy)<1.4)===i)
  }
  const along=()=>isRoute()&&state.enemyScope!=='floor';
  function batch(m){
   // A story step binds to a specific spawn or activity point. Do not draw both
   // positions or carry an earlier chapter's spawn pool into a later visit.
-  const map=byMap.get(m.id)||[],limited=along();
+  const scope=visit(m);
+  const map=(byMap.get(m.id)||[]).filter(p=>!scope||scope.points.includes(p.id));
+  const limited=along();
   const list=map.filter(p=>p.category!=='quest'&&(!limited||!p.enc));
-  if(limited&&m.id===sheet().mid){
+  if(limited&&!scope?.quiet&&m.id===sheet().mid){
    for(const [id,k] of sheet().foes||[]){
     const p=byEncounter.get(id),at=k?D.encounters[id].pts[k-1]:null;
-    if(!p||p.map!==m.id)continue;
+    if(!p||p.map!==m.id||!onSheet(p))continue;
     list.push(at?{...p,place:k,xy:at.slice(0,2).map(n=>n*units),note:at[2]?'沿途埋伏位置':'沿途活动位置'}:p)
    }
   }
@@ -40,7 +58,7 @@ const MapIcons=(()=>{
  let series=[],catalogId='',active='';const atlasUrl=()=>location.protocol==='file:'?'#atlas-':'#atlas-';
  function source(m,force=false){
   if(!m)return [];
-  const cacheKey=[m.id,selectedTasks(),along(),state.combat,state.difficulty,state.ng,state.allCandidates,state.i,state.part].join('|');
+  const cacheKey=[m.id,full()?state.mapVisit:'route',selectedTasks(),along(),state.combat,state.difficulty,state.ng,state.allCandidates,state.i,state.part].join('|');
   if(!force&&cacheKey===catalogId)return series;
   const all=batch(m);
   series=all.filter(available);
@@ -235,7 +253,7 @@ const MapIcons=(()=>{
   const b=$('mapLayers');b.hidden=!isRoute()||!mi||original;
   if(!b.hidden){
    const count=visible(mi).length;
-   b.textContent=count?'地图筛选 '+count:'地图筛选';b.title='筛选本层的收藏品、物资和敌人，切换周目'
+   b.textContent=count?'地图筛选 '+count:'地图筛选';b.title=visit(mi)?'夜间重访，仅筛选本段资源':'筛选本层的收藏品、物资和敌人，切换周目'
   }
  }
  function reset(){
@@ -243,6 +261,7 @@ const MapIcons=(()=>{
  }
  function filterPanel(inAtlas){
   const m=mi;if(!m)return '';
+  const v=visit(m);
   const pool=source(m,true),all=batch(m).filter(p=>allowed(p)&&p.symbol);
   const zero=all.filter(onlyZero).length;
   const conditional=all.filter(p=>p.supplyRule);
@@ -259,7 +278,7 @@ const MapIcons=(()=>{
    const check='<label class="allOf"><input type="checkbox" data-set="'+tag+'" data-members="'+test.join(' ')+'" '+(n===test.length?'checked':n?'data-mixed':'')+' aria-label="'+title+'整组切换">'+title+'</label>';
    return '<section class="filterBlock"><h3>'+check+'<small>'+keys.reduce((v,k)=>v+(counts[k]||0),0)+' 处</small></h3><div class="pinRows">'+(keys.length?keys.map(row).join(''):'<span class="emptyGroup">本段没有已关联的敌人点位</span>')+'</div></section>'
   };
-  const switches='<div class="pinPresets"><button data-preset="all">全显</button><button data-preset="collection">只看收藏</button><button data-preset="items">只看物资</button><button data-preset="enemy">只看敌人</button><button data-preset="none">全隐</button></div>';
+  const switches='<div class="pinPresets'+(v?.quiet?' quiet':'')+'"><button data-preset="all">'+(v?'本段全显':'全显')+'</button><button data-preset="collection">只看收藏</button><button data-preset="items">只看物资</button>'+(v?.quiet?'':'<button data-preset="enemy">只看敌人</button>')+'<button data-preset="none">全隐</button></div>';
   const special=Array.from(types,rule=>{
    const t=rules()[rule],values=t.values[state.combat][0];
    return '<div class="stockInfo"><b>'+esc(rule)+' · 战斗配置目标</b><p>'+supply.filter(k=>k in values).map(k=>defs()[k].title+' '+values[k]).join('　')+'</p></div>'
@@ -267,17 +286,19 @@ const MapIcons=(()=>{
   const mobs=monsters.filter(k=>counts[k]);
   const nt=(m.labels||[]).filter(t=>t.hand).length+(m.marks||[]).filter(t=>t.objective).length;
   const goals=nt?'<label class="goalToggle allOf"><input type="checkbox" data-goals '+(state.goals?'checked':'')+'>显示全部目标文字与指示</label>':'';
-  const scope=inAtlas?'':'<div class="enemyScope" role="group" aria-label="遇敌范围"><span>敌人</span><button data-enemies="route" aria-pressed="'+along()+'">仅沿线</button><button data-enemies="floor" aria-pressed="'+!along()+'">全图显示</button></div>';
+  const scope=inAtlas||v?.quiet?'':'<div class="enemyScope" role="group" aria-label="遇敌范围"><span>敌人</span><button data-enemies="route" aria-pressed="'+along()+'">仅沿线</button><button data-enemies="floor" aria-pressed="'+!along()+'">全图显示</button></div>';
   const controls='<label class="battle">战斗难度<select data-combat aria-label="战斗难度">'+Object.keys(diffs).map(k=>'<option value="'+k+'" '+(k===state.combat?'selected':'')+'>'+diffs[k]+'</option>').join('')+'</select></label>';
   const run='<label class="battle runChoice">周目<select data-campaign aria-label="切换周目"><option value="first"'+(!state.ng?' selected':'')+'>普通首轮</option><option value="plus"'+(state.ng?' selected':'')+'>新游戏＋</option></select></label>';
   const localGear=['chainsaw','quest'].filter(k=>counts[k]);
   const gear=localGear.length?group(counts.chainsaw?'武器与道具':'任务道具',localGear,'gear'):'';
   const opening=m.id==='RoadToCity'?'<div class="ranchNote">'+(state.ng?'<span>牧场招牌对面的原木堆</span><button data-find-saw>定位电锯 ›</button>':'切换到新游戏＋，显示牧场电锯和取锯路线。')+'</div>':'';
+  const notice=v?'<div class="ranchNote"><strong>'+esc(v.label)+' · 夜间无敌人</strong><span>只显示沿路和两处存档支路。白天已拿的补给可能不在。</span></div>':'';
+  const explain=v?'其他街区的记录保留在图例地图的「全部时期」。':(along()?'沿线按当前分段的刷出、埋伏和活动位置筛选。':'全图包含本层不同阶段的配置点。')+'实际出没随剧情和巡逻变化。';
   return '<div class="scopeRow">'+run+controls+scope+'</div><div class="pinActions">'+switches+goals+'</div>'+
-    opening+'<div class="pinColumns">'+gear+group('收藏品',collectibles,'objects')+group('物资',supply,'supplies')+group('敌人',mobs,'monsters')+'</div>'+
+    opening+notice+'<div class="pinColumns">'+gear+group('收藏品',collectibles,'objects')+group('物资',supply,'supplies')+(v?.quiet?'':group('敌人',mobs,'monsters'))+'</div>'+
     (conditional.length?'<div class="uncertain"><p><b>◆</b> 受首领战配置影响。目标值不等于地面的实际数量。'+(zero?('当前'+(state.allCandidates?'显示':'隐藏')+' '+zero+' 处直接绑定且目标为零的点。'):'')+'</p>'+special+
     '<button data-policy aria-pressed="'+(!!state.allCandidates)+'">'+(state.allCandidates?'按难度筛选':'查看全部配置点')+'</button></div>':'')+
-    '<p class="pinNote">'+(matchMedia('(any-pointer: coarse)').matches?'单指拖动地图，双指张开放大、捏合缩小。':'悬停图标查看详情，可直接拖动地图。')+(along()?'沿线按当前分段的刷出、埋伏和活动位置筛选。':'全图包含本层不同阶段的配置点。')+'实际出没随剧情和巡逻变化。</p>'
+    '<p class="pinNote">'+(matchMedia('(any-pointer: coarse)').matches?'单指拖动地图，双指张开放大、捏合缩小。':'悬停图标查看详情，可直接拖动地图。')+explain+'</p>'
  }
  function connect(host,inAtlas){
   const renew=()=>{
@@ -335,25 +356,40 @@ const MapIcons=(()=>{
   host.querySelector('[data-combat]').onchange=e=>{state.combat=e.target.value;renew()};
   const policy=host.querySelector('[data-policy]');if(policy)policy.onclick=()=>{state.allCandidates=!state.allCandidates;renew()}
  }
- function link(){const hash=atlasUrl()+mi.id;if(location.hash!==hash)try{history.replaceState(history.state,'',hash)}catch{}}
+ function link(){const hash=atlasUrl()+(state.mapVisit||mi.id);if(location.hash!==hash)try{history.replaceState(history.state,'',hash)}catch{}}
+ function openAtlas(){
+  const mid=mi?.id||state.mapKey;
+  if(isRoute()&&sheet().visit)return setMap(mid+'-'+(state.i+1));
+  if(full()&&visits.has(state.mapVisit))return setMap(state.mapVisit);
+  setMap(mid)
+ }
  function setMap(mid,keep=false){
+  const v=visits.get(mid),visitID=v?mid:'';
+  if(v)mid=v.mid;
   const id=M[mid]?mid:M[sheet().mid]?sheet().mid:({73:'Scene_Historical',88:'Scene_LabBoss',103:'Scene_Lake',130:'Scene_Final'}[state.i+1]||'RoadToCity');
   stop();RouteStops.reset();resetLeg();EncounterLayer.reset();resetFlow();
   if($('dialog').open)$('dialog').close();
-  chooseRoute(false);state.mode='atlas';state.mapKey=id;original=false;scope='all';
+  if(v){state.i=v.i;state.part=0}
+  chooseRoute(false);state.mode='atlas';state.mapKey=id;state.mapVisit=visitID;original=false;scope='all';
   selected=null;items=[];catalogId='';
   document.body.classList.remove('open');setBase();renderUI();fit(!keep);persist();link()
  }
  function renderPanel(){
-  $('mapChoice').innerHTML=D.maps.map(t=>'<option value="'+t.id+'">'+esc(t.title)+'</option>').join('');
-  $('mapChoice').value=mi.id;
-  $('title').textContent=mi.title;$('number').textContent=pad(D.maps.indexOf(mi)+1);
-  $('subtitle').textContent=mi.schematic?'解包场景俯视图 · 分层示意':'中文地图 · 全层标记';$('subtitle').dataset.mapTitle=$('subtitle').textContent;$('subtitle').classList.remove('turn');
+  const v=visit(mi);
+  const option=(id,title)=>'<option value="'+id+'">'+esc(title)+'</option>';
+  $('mapChoice').innerHTML=D.maps.map(t=>{
+   const extra=[...visits].filter(([id,q])=>q.mid===t.id);
+   return option(t.id,t.title+(extra.length?' · 全部时期':''))+extra.map(([id,q])=>option(id,q.title)).join('')
+  }).join('');
+  $('mapChoice').value=state.mapVisit||mi.id;
+  $('title').textContent=v?.title||mi.title;$('number').textContent=pad(D.maps.indexOf(mi)+1);
+  $('subtitle').textContent=v?'第 '+v.ch+' 章 · '+v.label:mi.schematic?'解包场景俯视图 · 分层示意':'中文地图 · 全层标记';$('subtitle').dataset.mapTitle=$('subtitle').textContent;$('subtitle').classList.remove('turn');
   const host=$('pinList');host.innerHTML=filterPanel(true);connect(host,true);host.scrollTop=0;
   $('mapPos').textContent=(1+D.maps.indexOf(mi))+' / '+D.maps.length
  }
  function turn(by){
-  const i=D.maps.indexOf(mi),n=D.maps.length;setMap(D.maps[(i+n+by)%n].id)
+  const i=D.maps.indexOf(mi),n=D.maps.length,next=D.maps[(i+n+by)%n].id;
+  const stage=next+'-'+(state.i+1);setMap(visits.has(stage)?stage:next)
  }
  function bind(){
   const map=$('map');
@@ -374,7 +410,7 @@ const MapIcons=(()=>{
   if(!Object.hasOwn(extras,state.extra)){state.extra='quest';if(state.mode==='supply')state.mode='route'}
   $('mapLayers').onclick=()=>{
    if(EncounterLayer.focused()){EncounterLayer.reset();fit()}
-   openDialog('地图筛选 · '+short(mi),'<div class="pinFilter" id="quickFilter">'+filterPanel(false)+'</div>');
+   openDialog('地图筛选 · '+(visit(mi)?.title||short(mi)),'<div class="pinFilter" id="quickFilter">'+filterPanel(false)+'</div>');
    connect($('quickFilter'),false)
   };
   $('mapChoice').onchange=e=>setMap(e.target.value);
@@ -382,5 +418,5 @@ const MapIcons=(()=>{
   $('prevMap').onclick=()=>turn(-1);$('nextMap').onclick=()=>turn(1);
   $('filterJump').onclick=()=>$('pinBoard').scrollIntoView({block:'start'});
  }
- return {bind,mark,along,tasks,selectedTasks,chooseRoute,resetPrint,turn,setMap,link,renderPanel,record,full,synchronize,drawMain,source,visible,onlyZero,enc:id=>byEncounter.get(id)}
+ return {bind,mark,along,tasks,showInk,visit,openAtlas,hasMap:id=>!!M[id]||visits.has(id),selectedTasks,chooseRoute,resetPrint,turn,setMap,link,renderPanel,record,full,synchronize,drawMain,source,visible,onlyZero,enc:id=>byEncounter.get(id)}
 })();

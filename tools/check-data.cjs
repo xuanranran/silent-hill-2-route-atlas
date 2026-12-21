@@ -209,7 +209,7 @@ assert(pages.some(s=>s.mid==='Toluca_Prison_OW_2F'&&s.gates.some(g=>g.key==='小
 assert(pages.some(s=>s.mid==='Labyrinth_FearPathUp'&&s.gates.some(g=>g.kind==='缝')&&s.gates.some(g=>g.kind==='梯')));
 // Protect the approach on BOTH sides of a threshold. Merely intersecting a
 // room's label (or a still locked door) is insufficient to pass this check.
-assert.equal(D.meta.version,'4.8');
+assert.equal(D.meta.version,'4.9');
 for(const key of 'BCA')asset('assets/markers/DecalLabPathsSigns_01_'+key+'_TBA.webp');
 totals.guardedPoints=0;
 function stage(id){
@@ -556,4 +556,29 @@ for(const gap of [7.3,8.6])for(let pct=32;pct<=600;pct++){
  }
 }
 totals.newGamePlusSteps=totals.steps+1;totals.chainsawVariants=1138;
+// Western South Vale is one sheet with two visits. The return after the
+// hospital must not inherit any daytime or fog-storm encounters.
+const revisit=pages[71],section=revisit.visit;
+assert.equal(revisit.ch,'08');
+assert.equal(revisit.mid,'CityWest');
+assert(section?.quiet&&!revisit.foes.length&&!revisit.storyFoes?.length);
+assert(revisit.risk.includes('没有敌人')&&!/人偶|爬虫|卧躯/.test(revisit.risk));
+assert.equal(new Set(section.points).size,section.points.length);
+const nightPoints=section.points.map(id=>D.points.find(t=>t.id===id));
+assert(nightPoints.every(p=>p&&p.map==='CityWest'&&!p.enc&&p.category!=='enemy'));
+assert.equal(revisit.stops.map(t=>t.symbol).join(),section.saves.join());
+assert.equal(section.saves.join(),'Motel_Save,Bowling_Save');
+assert.equal(revisit.stops.map(t=>t.order).join(),'37,38');
+assert(nightPoints.some(p=>p.item==='WcOW_HistoricalSocietyKey'&&revisit.questIDs.includes(p.id)));
+assert(nightPoints.some(p=>p.category==='glimpse'&&p.number===10));
+assert(nightPoints.every(p=>p.xy[0]/2.56>180&&p.xy[1]/2.56<232));
+for(const difficulty of ['light','standard','hard'])for(const ng of [true,false]){
+ const visible=nightPoints.filter(p=>p.difficulties.includes(difficulty)&&(ng||!p.ngplus)&&(!ng||!p.normalonly));
+ for(const [key,n]of Object.entries({enemy:0,quest:1,save:2,glimpse:1,memo:ng?1:0,drink:3,handgun:6,syringe:3}))assert.equal(visible.filter(t=>t.category===key).length,n,'night '+key);
+ if(ng)assert(visible.some(t=>t.item==='End_Bliss_Bowling_Note'));
+}
+assert(pages[34].foes.length&&pages[35].foes.length);
+assert(pages[70].foes.some(q=>D.encounters[q[0]].name==='曼达林'));
+assert(pages[72].continuations.find(p=>p.mid==='Scene_HistoryPit').foes.some(q=>D.encounters[q[0]].name==='卧躯'));
+totals.nightSupplies=nightPoints.filter(p=>['drink','syringe','handgun','shotgun','rifle'].includes(p.category)).length;
 console.log(JSON.stringify(totals));

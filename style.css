@@ -348,3 +348,4 @@ body .paper:not(.schema){background:linear-gradient(130deg,#b4ac9f,#958e81 76%,#
 .pinFilter button[data-find-saw]{border:1px solid #a27042;color:#70330f;padding:3px 7px;border-radius:5px;background:#fffbef;font-size:12px;font-weight:bold}
 @media(min-width:881px) and (max-width:1120px){#pinList .pinPresets button{font-size:11px;padding-inline:2px}}
 @media(max-width:500px){#pinList .pinPresets button{min-height:36px;font-size:11px;padding-inline:2px}.pinFilter .ranchNote{padding:5px 6px}}
+#pinList .pinPresets.quiet{grid-template-columns:auto 1fr 1fr auto}

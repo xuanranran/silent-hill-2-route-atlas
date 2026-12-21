@@ -56,6 +56,7 @@ function drawBase(){
  const objectives=(isRoute()||MapIcons.full())&&state.goals===true;
  const printedHints=[];
  if(showInk||objectives)for(const q of mi.marks||[]){
+  if(!MapIcons.showInk(mi,q))continue;
   if(q.objective?!objectives:!showInk)continue;
   if(['Hint','Other'].includes(q.group)&&!objectives)continue;
   if(q.inactiveSave&&!original&&state.hints!=='full')continue;
@@ -90,7 +91,7 @@ function drawBase(){
   }
  }
  for(const l of mi.labels){
-  if(l.hand&&!objectives)continue;
+  if(l.hand&&(!objectives||MapIcons.visit(mi)))continue;
   const [x,y,w,h]=l.box,ff=l.hand?'Hand':'Printed',sz=l.size*l.factor*96/72;
   measure.font=sz+'px '+ff+',Body,sans-serif';
   // In the map's composite HandWriting font, Gloria_Hallelujah7 provides
@@ -404,7 +405,7 @@ $('roads').onclick=()=>{
  const roads=mi.marks.filter(q=>q.roadIDs),special=roads.filter(isPassage);
  const text=original?'原图展示全部时段的封路符号。':state.hints==='off'?'当前只显示印刷地名，可在设置中恢复封路标记。':'主线图显示 '+(roads.length-special.length)+' 处封路，按本章通行情况区分。';
  const entry=({passage})=>'<li>'+esc(passage.detail)+'</li>';
- openDialog('道路封闭 · '+short(mi),'<p>深红波浪线横在路面上，表示此处不能直接走通。'+text+'</p>'+
+ openDialog('道路封闭 · '+(MapIcons.visit(mi)?.title||short(mi)),'<p>深红波浪线横在路面上，表示此处不能直接走通。'+text+'</p>'+
   (special.length?'<h3>本章的特殊通路</h3><ul>'+special.map(entry).join('')+'</ul>':'')+
   '<p class="note">位置和朝向来自游戏地图控件。这里汇总多个路口的标记，游戏内笔迹会随进度变化。原图包含不同阶段的笔迹。</p><div class="options"><button id="showRoads">看全部原图标记（'+roads.length+' 处）</button><button id="guideRoads">定位主线</button></div>');
  $('showRoads').onclick=()=>{$('dialog').close();resetLeg();EncounterLayer.reset();original=true;setBase();fit(true)};
@@ -598,7 +599,7 @@ function matches(p){
  return (scope==='all'||scope===p.map)&&(!q||(pad(p.number||0)+p.name+M[p.map].title).toLowerCase().includes(q))
 }
 function mode(k){
- if(k==='atlas'){MapIcons.setMap(mi?.id||state.mapKey);return}
+ if(k==='atlas'){MapIcons.openAtlas();return}
  stop();RouteStops.reset();state.mode=k;original=false;scope='all';$('search').value='';
  if(!isRoute()){MapIcons.chooseRoute(false);inventory();chooseItem(selected)}else go(state.i,state.part);
 }
@@ -649,7 +650,7 @@ function row(n,part=0){
  if(part===span-1&&part)b.classList.add('sectionLast');
  if(active){b.classList.add('active');b.setAttribute('aria-current','step')}
  const num=main?(part?'↳':pad(plates.slice(0,n+1).filter(s=>s.ch===p.ch).length)):p.number?pad(p.number):'';
- const location=main?(M[p.mid]?short(M[p.mid]):'流程示意'):'';
+ const location=main?(p.visit?.title||(M[p.mid]?short(M[p.mid]):'流程示意')):'';
  const descr=main?(span>1?location.replace(/^.*? · /,'')+' · '+p.tags.length+' 步':location+'　·　'+p.tags.length+' 处指示'):short(M[p.map]);
  b.innerHTML=(num?'<i>'+num+'</i>':'')+(main?'':thumb(p))+'<div><b>'+esc(p.name)+'</b><small>'+(span>1?'<span class="phaseNo">'+(part+1)+' / '+span+'</span>':'')+esc(descr)+'</small></div>';
  if(main&&MapIcons.tasks(p).length){
@@ -722,7 +723,7 @@ function renderUI(){
  $('auto').setAttribute('aria-pressed',String(state.auto));$('speed').value=String(state.speed);
  $('number').textContent=main?(pad(plates.slice(0,state.i+1).filter(q=>q.ch===s.ch).length)):selected.number?pad(selected.number):'图';
  $('title').textContent=main?s.name:selected.name;
- $('subtitle').textContent=main?'第 '+s.ch+' 章　/　'+ch.name+'　·　'+(mi?short(mi):'场景顺序示意'):modes[state.mode]+'　/　'+mi.title;
+ $('subtitle').textContent=main?'第 '+s.ch+' 章　/　'+ch.name+'　·　'+(s.visit?.title||(mi?short(mi):'场景顺序示意')):modes[state.mode]+'　/　'+mi.title;
  $('subtitle').dataset.mapTitle=$('subtitle').textContent;
  $('subtitle').classList.remove('turn');
  if(main&&plates[state.i].continuations?.length){
@@ -807,10 +808,10 @@ window.onkeydown=e=>{if($('dialog').open)return;if(e.key==='Escape'&&leg!==null)
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
 if(!state.edition&&state.i>=38)state.i++;
-state.edition='4.8';
+state.edition='4.9';
 function openSheetLink(){
- const locationMap=/^#atlas-([A-Za-z_0-9]+)$/.exec(location.hash);
- if(locationMap&&M[locationMap[1]]){MapIcons.setMap(locationMap[1]);return true}
+ const locationMap=/^#atlas-([A-Za-z_0-9-]+)$/.exec(location.hash);
+ if(locationMap&&MapIcons.hasMap(locationMap[1])){MapIcons.setMap(locationMap[1]);return true}
  const proof=location.hash.endsWith('-proof');
  const target=/^#route-(\d+)(?:-(\d+))?(?:-(step|stop)-(\d+))?$/.exec(location.hash.replace(/-proof$/,''));
  const number=Number(target?.[1]);
