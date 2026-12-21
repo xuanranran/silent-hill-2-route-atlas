@@ -11,26 +11,6 @@ const EncounterLayer=(()=>{
  const desc=(e,n)=>n?(e.pts[n-1][2]?'伏击位':'活动点'):'刷出点';
  const near=()=>sheet().foes||[];
  const recordAt=location;
- // Ring contours follow the recorded coordinates. Padding is only for
- // legibility of the ink. Do not convert symbol size into combat range.
- function drawCluster(group,small){
-  const anchors=group.items,all=anchors.flatMap(a=>a.cloud),pts=all.length?all:anchors.map(a=>[a.x,a.y]);
-  if(pts.length<=1)return;
-  const cx=group.x,cy=group.y;
-  // Draw disconnected clusters separately. A long route on one patrol
-  // graph is not a license to shade an entire room or a different wing.
-  const limit=small?27:39;
-  const close=pts.filter(p=>Math.hypot(p[0]-cx,p[1]-cy)<=limit);
-  if(close.length<2)return;
-  const left=Math.min(...close.map(q=>q[0])),right=Math.max(...close.map(q=>q[0])),top=Math.min(...close.map(q=>q[1])),bottom=Math.max(...close.map(q=>q[1]));
-  if(Math.hypot(right-left,bottom-top)<10)return;
-  const r=small?6:8;
-  const X=(left+right)/2,Y=(top+bottom)/2;
-  const a=(right-left)/2+r,b=(bottom-top)/2+r;
-  const factor=Math.max(1,...close.map(pt=>Math.hypot((pt[0]-X)/a,(pt[1]-Y)/b)));
-  el('ellipse',{cx:X,cy:Y,rx:a*factor,ry:b*factor,stroke:ink,fill,'stroke-dasharray':'4 3','fill-opacity':.05,'stroke-opacity':.8,'stroke-width':1.5,'pointer-events':'none','data-cluster':close.length},$('threats'));
- }
- const hits=()=>isRoute()?near():items.filter(p=>p.map===mi?.id&&p.enc).map(p=>[p.enc,0]);
  function reset(){focusId='';detail='activity';$('threatFocus').hidden=true;delete $('threatFocus').dataset.key}
  function controls(){
   const b=$('intel');b.hidden=original||!isRoute()||(!near().length&&!sheet().storyFoes);
@@ -49,23 +29,17 @@ const EncounterLayer=(()=>{
     'stroke-linejoin':'round','stroke-dasharray':explicit?'none':'6 4','vector-effect':'non-scaling-stroke',
     'data-area':tag,'data-basis':area.kind},$('zones'))
  }
- function ring(x,y,r,name,run,opts={}){
-  const g=el('g',{class:'risk-mark click',transform:'translate('+x+' '+y+')','data-risk':opts.id||'story','data-place':opts.index||0},$('threats'));
-  el('title',{},g).textContent=name;
-  const shape={rx:r,ry:r*1.1,transform:'rotate(-11)',fill,stroke:ink,'stroke-width':1.8,'fill-opacity':.13};
-  el('ellipse',{...shape,stroke:'#f8d7b4','stroke-width':3.3,'fill-opacity':0,opacity:.65},g);
-  el('ellipse',{...shape,'stroke-dasharray':opts.focus?'none':'5 3'},g);
-  if(r>9)el('path',{d:'M'+(-r*.68)+' '+(-r*.74)+' Q'+(r*.24)+' '+(-r*1.58)+' '+(r*.95)+' '+(-r*.46),stroke:ink,fill:'none',opacity:.67,'stroke-width':1.1},g);
-  if(opts.small){
-   el('path',{d:'M-2 -2L2 2M-2 2L2 -2',stroke:ink,'stroke-width':'1.6','stroke-linecap':'round'},g);
-  }else{
-   const t=el('text',{x:0,y:0,'font-family':'Body,sans-serif','font-size':r>11?12:10,'font-weight':'bold','text-anchor':'middle','dominant-baseline':'central',fill:ink,stroke:'#f8e1cd','stroke-width':2,'paint-order':'stroke'},g);
-   t.textContent=opts.count>1?String(opts.count):opts.glyph||'!';
+ function glyph(x,y,id,index=0,scale=.86){
+  const p=MapIcons.enc(id);
+  if(!p)return;
+  if(index){
+   const g=el('g',{'data-place':index,'data-risk':id,transform:'translate('+x+' '+y+')','pointer-events':'none'},$('threats'));
+   const ambush=!!data(id).pts[index-1][2];
+   el('path',{d:ambush?'M0 -4.6 4.5 3.5H-4.5Z':'M0 -4 4 0 0 4 -4 0Z',fill:ambush?'#8f251d':'#ffeed0',stroke:ambush?'#ffeed0':'#6c2519','stroke-width':1.35},g);
+   return g
   }
-  if(run)clickable(g,name,run);
-  else g.setAttribute('pointer-events','none')
+  return MapIcons.mark($('threats'),p.symbol,x,y,scale*.44,p,{index})
  }
- const letters={'卧躯':'卧','蜘蛛人偶':'蛛','泡泡头护士':'护','护士':'护','爬虫':'虫','曼达林':'曼','三角头':'△','人偶':'偶','血肉之唇':'唇'};
  function drawLinked(id){
   const enemy=data(id),menu=$('threatFocus');
   const list=enemy.areas[detail]||[];
@@ -74,10 +48,10 @@ const EncounterLayer=(()=>{
   anchors.forEach((p,k)=>{
    const [x,y]=toScreen(p);
    if(x<0||x>w||y<0||y>h)return;
-   const place=desc(enemy,k);
-   ring(x,y,k?8:13,enemy.name+' · '+place,null,{focus:k===0,glyph:k?p[2]?'伏':'行':letters[enemy.name]||'!',index:k,id})
+   if(k&&detail!=='activity')return;
+   glyph(x,y,id,k,.92)
   });
-  const caption=detail==='activity'?'圈出刷出点和行动记录，伏表示伏击位，行表示其他活动点。':
+  const caption=detail==='activity'?'轮廓是刷出点。实心三角标出埋伏位置，空心菱形标出其他活动位置。':
     (list.some(a=>a.kind==='bound')?'虚线是组件尺寸外框，游戏文件未指定完整形状。':'实线按游戏组件的形状和朝向投影。')+
     ({trip:'进入后可能启动刷新事件。',spawn:'用于刷新判定。',chase:'用于追击判定。',work:'对应行动点的配置。'}[detail]||'')+
     (list.some(a=>!a.instance)?' 含继承值。':'');
@@ -130,8 +104,8 @@ const EncounterLayer=(()=>{
   const kinds=[...new Set(rows.map(r=>data(r[0]).name))];
   const storyHtml=story.map(([a,b])=>'<p class="beat"><b>'+esc(a)+'</b>　'+esc(b)+' · 剧情提示</p>').join('');
   openDialog(limited?'此处的敌情':'沿线敌情', '<div class="riskPanel">'+
-    (limited?'':'<div class="regionTabs"><button data-layer="near">出没标记</button><button data-layer="activity">活动分布</button>'+(triggers?'<button data-layer="trip">触发区</button>':'')+'<button data-layer="off">隐藏红圈</button></div>')+
-    '<p class="note">红圈标出刷出点和附近活动位置，数字为合并的记录数。选择一条查看游戏配置。实线为已知范围，虚线为点位或尺寸外框，均不表示攻击距离。</p>'+
+    (limited?'':'<div class="regionTabs"><button data-layer="near">仅沿线</button><button data-layer="floor">全图显示</button>'+(triggers?'<button data-layer="trip">触发区</button>':'')+'<button data-layer="off">隐藏敌人</button></div>')+
+    '<p class="note">下方按路线顺序列出可能的遭遇。选择单条查看其活动点和触发范围。多个配置点可能对应同一位首领。</p>'+
     (storyHtml&&!limited?storyHtml:'')+
     (kinds.length>1?'<div class="species"><button data-filter="all">全部</button>'+kinds.map(s=>'<button data-filter="'+esc(s)+'">'+esc(s)+'</button>').join('')+'</div>':'')+
     '<div class="riskRows">'+list+'</div></div>');
@@ -144,86 +118,38 @@ const EncounterLayer=(()=>{
   box.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>filter(b.dataset.filter));
   box.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>focus(b.dataset.target));
   box.querySelectorAll('[data-layer]').forEach(b=>{
-    b.setAttribute('aria-pressed',String((!triggers&&state.riskLayer==='trip'?'near':state.riskLayer)===b.dataset.layer));
-    b.onclick=()=>{state.riskLayer=b.dataset.layer;resetLeg();reset();$('dialog').close();persist();fit()}
+    b.setAttribute('aria-pressed',String((state.riskLayer==='off'?'off':state.riskLayer==='trip'&&triggers?'trip':state.enemyScope)===(b.dataset.layer==='near'?'route':b.dataset.layer)));
+    b.onclick=()=>{state.enemyScope=b.dataset.layer==='floor'?'floor':'route';state.riskLayer=b.dataset.layer==='floor'?'near':b.dataset.layer;if(state.riskLayer!=='off')state.hiddenIcons=state.hiddenIcons.filter(k=>!Object.values(D.field.enemyTypes).includes(k));resetLeg();reset();$('dialog').close();persist();fit()}
   })
  }
 
  function render(forFloor){
-  const [w,h]=dims(),small=w<545;
   if(focusId){drawLinked(focusId);return}
   if(!forFloor&&state.riskLayer==='off')return;
-  const rows=hits();
-  if(!forFloor&&sheet().storyFoes)for(const [label,name]of sheet().storyFoes){
-   const at=sheet().tags.find(t=>t.label===label);
-   if(at){const [x,y]=toScreen(sheet().path[at.i]);ring(x,y,15,name+' · 剧情提示',()=>listDialog(),{glyph:'!',id:'story'})}
-  }
-  if(!rows.length)return;
-  const groups=[],seen=new Set();
-  if(forFloor)rows.sort((a,b)=>Number(b[0]===selected?.enc)-Number(a[0]===selected?.enc));
-  const more=[];
-  for(const [id,index,order,related=[]] of rows){
-   const e=data(id),pos=location(e,index),[x,y]=toScreen(pos);
-   if(!forFloor&&state.riskLayer==='trip')for(const a of e.areas.trip||[]){
-    const key=a.points.join();
-    if(seen.has(key))continue;
-    seen.add(key);drawArea(a,'trip',true)
+  const [w,h]=dims();
+  if(forFloor){
+   for(const p of items.filter(p=>p.map===mi.id)){
+    const [x,y]=screen(p.xy);
+    if(x<0||x>w||y<0||y>h)continue;
+    const g=glyph(x,y,p.enc,0,p===selected?.97:.65);
+    if(g)g.dataset.kind='enemy'
    }
-   if(!forFloor&&state.riskLayer==='activity')related.forEach(j=>more.push({id,index:j,order,pt:toScreen(recordAt(e,j)),e}));
-   if(x<0||x>w||y<0||y>h)continue;
-   const cloud=[[x,y],...related.map(j=>toScreen(recordAt(e,j)))];
-   const hit={id,index,order,x,y,e,cloud},r=small?9:11;
-   const pack=groups.find(g=>Math.hypot(g.x-x,g.y-y)<r*2+3);
-   if(pack)pack.items.push(hit);else groups.push({x,y,items:[hit]})
+   return
   }
-  const tagged=new Set(),named=[];
-  const shown=groups.map(p=>[p.x,p.y]);
-  for(const marker of more){
-   const [x,y]=marker.pt;
-   if(x<0||x>w||y<0||y>h||shown.some(p=>dist(p,marker.pt)<11))continue;
-   shown.push(marker.pt);
-   ring(x,y,6,marker.e.name+' · '+desc(marker.e,marker.index),()=>focus(marker.id),{small:true,id:marker.id,index:marker.index})
-  }
-  if(!forFloor&&state.riskLayer==='activity')for(const group of groups)drawCluster(group,small);
-  for(const group of groups){
-   const {x,y,items:g}=group;
-   const e=g[0].e,active=forFloor&&g.some(k=>k.id===selected?.enc);
-   const keys=[...new Set(g.map(k=>k.e.name))],summary=keys.join('、')+(g.length>1?' · '+g.length+' 条记录':' · '+desc(e,g[0].index));
-   const r=active?14:small?9:11;
-   const node=$('threats').childElementCount;
-   ring(x,y,r,summary,()=>{
-    if(!forFloor||g.length>1)return inspectGroup(g);
-    const p=items.find(p=>p.enc===g[0].id);
-    if(p)chooseItem(p,true);focus(g[0].id)
-   },{id:g[0].id,index:g[0].index,count:g.length,glyph:letters[e.name],focus:active});
-   if(forFloor)$('threats').children[node].dataset.kind='enemy';
-   if(!forFloor&&keys.length===1&&!tagged.has(e.name)&&!labels.some(q=>overlap(q,[x-r,y-r,2*r,2*r])>0)){
-    tagged.add(e.name);named.push(group)
+  const seen=new Set();
+  for(const [id,k,order,related=[]]of near()){
+   const e=data(id),p=MapIcons.enc(id);
+   if(!p||state.hiddenIcons.includes(p.symbol))continue;
+   if(state.riskLayer==='trip')for(const a of e.areas.trip||[]){
+    const sig=a.points.join();if(seen.has(sig))continue;seen.add(sig);drawArea(a,'trip',true)
    }
-  }
-  // Keep the route legible. More labels appear on zoom and every marker
-  // remains available through the list, including overlapping encounters.
-  const max=small?(labels.length>=6||groups.length>6?0:1):Math.min(3,Math.max(1,Math.floor(w*h/190000)));
-  for(const {x,y,items:g}of named.slice(0,max)){
-   const before=labels.length,leadCount=$('leaders').childElementCount,pinCount=$('pins').childElementCount;
-   const e=g[0].e;
-   callout([x,y],e.name+(e.rising?'·可能起身':e.under?'·下方':''),'!','risk',()=>inspectGroup(g));
-   const box=labels.at(-1);
-   if(labels.length>before&&(labels.slice(0,-1).some(other=>overlap(box,other,2)>0)||points.some(a=>overlap(box,[a[0]-3,a[1]-3,6,6]))||groups.some(q=>overlap(box,[q.x-8,q.y-8,16,16])))){
-    labels.pop();guideLines.pop();
-    while($('pins').childElementCount>pinCount)$('pins').lastChild.remove();
-    while($('leaders').childElementCount>leadCount)$('leaders').lastChild.remove();
-   }
+
   }
  }
  function bind(){
+  if(!['near','off','trip'].includes(state.riskLayer))state.riskLayer='near';
   $('intel').onclick=()=>listDialog();
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open&&focusId){reset();fit(!isRoute())}})
  }
- function obstaclesForRoute(){
-  if(focusId||state.riskLayer==='off')return [];
-  const r=dims()[0]<545?10:12;
-  return near().map(([id,index])=>{const [x,y]=toScreen(recordAt(data(id),index));return [x-r,y-r,r*2,r*2]})
- }
- return {reset,controls,bind,obstaclesForRoute,route:()=>render(false),floor:()=>render(true),focus,focused:()=>!!focusId,reframe}
+ return {reset,controls,bind,route:()=>render(false),floor:()=>render(true),focus,focused:()=>!!focusId,reframe}
 })();

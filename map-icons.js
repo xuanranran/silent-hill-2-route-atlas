@@ -1,0 +1,358 @@
+'use strict';
+// The atlas, route layer and legend all use the same vector files, data keys
+// and registered anchors. The three collectible catalogues stay independent.
+const MapIcons=(()=>{
+ const rules=()=>D.field.difficulty,defs=()=>D.field.icons;
+ const supply=['drink','syringe','handgun','shotgun','rifle'];
+ const monsters=['lying','mannequin','spider','nurse','mandarin','creeper','pyramid','flesh','frame','eddie','mary'];
+ const codes=['quest','photo',...supply,...monsters];
+ const full=()=>state.mode==='atlas';
+ const hidden=k=>state.hiddenIcons?.includes(k);
+ const section=code=>monsters.includes(code)?'enemy':code;
+ const record=(k,src=defs()[k])=>'<img alt="" draggable="false" width="'+src.w+'" height="'+src.h+'" src="'+esc(src.src)+'">';
+ const onlyZero=p=>p.supplyRule&&rules()[p.supplyRule].explicit&&rules()[p.supplyRule].values[state.combat]?.[0]?.[p.category]===0;
+ const available=p=>allowed(p)&&p.symbol&&(!onlyZero(p)||state.allCandidates);
+ const byMap=new Map(),byEncounter=new Map();
+ let picked=null;
+ const selectedTasks=()=>isRoute()&&picked===sheet();
+ const belongs=(p,s=sheet())=>p.category!=='quest'||s.questIDs?.includes(p.id);
+ function chooseRoute(explicit){picked=explicit?sheet():null;catalogId=''}
+ function tasks(s=sheet()){
+  const a=(byMap.get(s.mid)||[]).filter(p=>p.category==='quest'&&allowed(p)&&belongs(p,s));
+  return a.filter((p,i)=>a.findIndex(q=>p.name===q.name&&dist(p.xy,q.xy)<1.4)===i)
+ }
+ const along=()=>isRoute()&&state.enemyScope!=='floor';
+ function batch(m){
+  // A story step binds to a specific spawn or activity point. Do not draw both
+  // positions or carry an earlier chapter's spawn pool into a later visit.
+  const map=byMap.get(m.id)||[],limited=along();
+  const list=map.filter(p=>p.category!=='quest'&&(!limited||!p.enc));
+  if(limited&&m.id===sheet().mid){
+   for(const [id,k] of sheet().foes||[]){
+    const p=byEncounter.get(id),at=k?D.encounters[id].pts[k-1]:null;
+    if(!p||p.map!==m.id)continue;
+    list.push(at?{...p,place:k,xy:at.slice(0,2).map(n=>n*units),note:at[2]?'沿途埋伏位置':'沿途活动位置'}:p)
+   }
+  }
+  return selectedTasks()&&m.id===sheet().mid?list.concat(tasks()):list
+ }
+ let series=[],catalogId='',active='';const atlasUrl=()=>location.protocol==='file:'?'#atlas-':'#atlas-';
+ function source(m,force=false){
+  if(!m)return [];
+  const cacheKey=[m.id,selectedTasks(),along(),state.combat,state.difficulty,state.ng,state.allCandidates,state.i,state.part].join('|');
+  if(!force&&cacheKey===catalogId)return series;
+  const all=batch(m);
+  series=all.filter(available);
+  catalogId=cacheKey;
+  return series
+ }
+ function iconSize(k,factor=1){
+  const def=defs()[k];return [(def.w*factor),(def.h*factor)]
+ }
+ function mark(g,k,x,y,f,p,opt={}){
+  const [w,h]=iconSize(k,f);
+  const group=el('g',{'data-icon':k,'data-anchor':(opt.anchor||[x,y]).join(','),transform:'translate('+x+' '+y+')',class:'field-icon'+(section(k)==='enemy'?' risk-mark':''),'aria-hidden':'true','pointer-events':'none'},g);
+  if(p?.id)group.dataset.point=p.id;
+  if(p?.enc||opt.enc){group.dataset.risk=p?.enc||opt.enc;group.dataset.place=String(opt.index||p?.place||0)}
+  el('image',{x:-w/2,y:-h/2,width:w,height:h,href:defs()[k].src},group);
+  if(p)hitList.push({x,y,w,h,p})
+  if(p?.supplyRule){
+   group.dataset.rule=p.supplyRule;
+   if(onlyZero(p))group.setAttribute('opacity','.44');
+   const e=Math.max(2.8,3.7*f);
+   el('path',{d:'M'+(w/2-e)+' '+(-h/2-e)+'l'+e+' '+e+' -'+e+' '+e+' -'+e+' -'+e+' Z',fill:'#d79b32',stroke:'#5a3a13','stroke-width':.8},group);
+  }
+  return group
+ }
+ function visible(m){
+  return source(m).filter(p=>!hidden(p.symbol)&&(!p.enc||state.riskLayer!=='off'))
+ }
+ function factor(k,fullSheet=false){
+  const [w]=dims(),tiny=w<530;
+  const native=units/scale/2.05;
+  const nominal=Math.max(tiny?.47:.59,Math.min(1,native));
+  const normal=fullSheet?nominal:Math.min(tiny?.68:1,Math.max(tiny?.53:.67,nominal));
+  return normal*(section(k)==='enemy'?.44:1)
+ }
+ // Cache glyph footprints once per base print. Project them through the same
+ // camera on every zoom and pan, even when a room name has been rotated.
+ let wordBoxes=null;
+ function resetPrint(){wordBoxes=null}
+ function reserved(w,h){
+  if(!wordBoxes){
+   wordBoxes=[];
+   function imprint(node,left,top,right,bottom){
+    const a=node.transform.baseVal.consolidate()?.matrix;
+    const p=[left,right].flatMap(x=>[top,bottom].map(y=>a?new DOMPoint(x,y).matrixTransform(a):{x,y}));
+    const xs=p.map(t=>t.x),ys=p.map(t=>t.y);
+    wordBoxes.push([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)])
+   }
+   for(const t of document.querySelectorAll('#print text,#ink text')){
+    measure.font=t.getAttribute('font-size')+'px '+t.getAttribute('font-family');
+    for(const q of t.children){
+     const e=measure.measureText(q.textContent);
+     const x=+q.getAttribute('x')-({start:0,middle:.5,end:1}[t.getAttribute('text-anchor')]||0)*e.width,y=+q.getAttribute('y');
+     imprint(t,x-e.actualBoundingBoxLeft,y-e.actualBoundingBoxAscent,x+e.actualBoundingBoxRight,y+e.actualBoundingBoxDescent)
+    }
+   }
+   for(const mark of $('ink').querySelectorAll('image')){
+    const type=mark.dataset.ink;
+    if(!['Save','Opened','OneWay','Path','Ladder','Blocked','Locked'].includes(type))continue;
+    const x=+mark.getAttribute('x'),y=+mark.getAttribute('y'),u=+mark.getAttribute('width'),v=+mark.getAttribute('height');
+    if(Math.max(u,v)>140)continue;
+    imprint(mark,x+.18*u,y+.18*v,x+.82*u,y+.82*v)
+   }
+  }
+  const a=[];
+  for(const [l,t,r,b]of wordBoxes){
+   const [x,y]=screen([l,t]),[x2,y2]=screen([r,b]);
+   if(x2>0&&x<w&&y2>0&&y<h)a.push([x,y,x2-x,y2-y])
+  }
+  return a
+ }
+ function drawMain(){
+  const g=$('fieldPins');
+  if(!mi||original||(!full()&&!isRoute())||EncounterLayer.focused())return;
+  const [w,h]=dims(),slots=[],small=w<530;
+  const candidates=visible(mi).map(p=>({p,pt:screen(p.xy)})).filter(({pt:[x,y]})=>x>=0&&x<=w&&y>=0&&y<=h);
+  // Nearby markers keep their world origin. Only the printed glyph moves,
+  // with a fine leader when a second symbol occupies the same screen pixels.
+  const priority={quest:4,photo:5};
+  candidates.sort((a,b)=>(priority[b.p.symbol]||0)-(priority[a.p.symbol]||0)||a.p.id.localeCompare(b.p.id));
+  const steps=[[0,0],[1,0],[-1,0],[0,-1],[0,1],[-.72,-.72],[.72,-.72],[-.72,.72],[.72,.72]];
+  const avoid=[[w-45,0,45,94],[w-81,h-48,81,48],...reserved(w,h)];
+  if(leg!==null)avoid.push([0,h-50,w-96,50]);
+  function routeNear(x,y,dx,dy){
+   if(!segments.length)return 0;
+   for(const t of segments){
+    const span=Math.max(dx,dy)/2+4;
+    if(x>Math.max(t.a[0],t.b[0])+span||x<Math.min(t.a[0],t.b[0])-span||y<Math.min(t.a[1],t.b[1])-span||y>Math.max(t.a[1],t.b[1])+span)continue;
+    if(lineDistance([x,y],t.a,t.b)<Math.min(dx,dy)*.38+4)return 1
+   }
+   return 0
+  }
+  const drawings=[];
+  const origins=candidates.map(({pt:[x,y]})=>[x-2.3,y-2.3,4.6,4.6]);
+  for(const {p,pt} of candidates){
+   const k=p.symbol,sz=factor(k,full());
+   let best,low=Infinity;
+   for(const f of [sz,sz*.82]){
+    const [dx,dy]=iconSize(k,f),distance=Math.min(25,Math.max(dx,dy)*.62+4);
+    for(const radius of [1,1.62,2.16]){
+     for(const [a,b]of steps){
+      if(!a&&!b&&radius!==1)continue;
+      const x=Math.min(w-dx/2-1,Math.max(dx/2+1,pt[0]+a*radius*distance));
+      const y=Math.min(h-dy/2-1,Math.max(dy/2+1,pt[1]+b*radius*distance));
+      const box=[x-dx/2,y-dy/2,dx,dy];
+      let cost=dist(pt,[x,y])+(f===sz?0:15);
+      if(cost>=low)continue;
+      for(const other of slots)cost+=overlap(box,other,1.2)*8;
+      if(cost>=low)continue;
+      for(const other of avoid)cost+=overlap(box,other,2)*16;
+      for(const other of origins){if(Math.abs(other[0]+2.3-pt[0])<.25&&Math.abs(other[1]+2.3-pt[1])<.25)continue;cost+=overlap(box,other,1)*3}
+      if(cost>=low)continue;
+      if(!full()&&routeNear(x,y,dx,dy))cost+=distance*1.48;
+      if(cost<low){low=cost;best={x,y,box,f}}
+      if(cost===0)break;
+     }
+     if(low<=distance*1.08)break
+    }
+    if(low<distance*1.2)break
+   }
+   if(!best)continue;
+   const {box,x,y,f}=best;slots.push(box);
+   obstacles.push([...box,12]);drawings.push({p,pt,x,y,f});
+   if(dist(pt,[x,y])>4){
+    const leader='M'+pt.join(' ')+' L'+x+' '+y;
+    const ink=p.enc?'#7a1015':p.symbol==='photo'?'#b100a7':p.symbol==='quest'?'#154d30':'#093c71';
+    for(const [stroke,sw]of [['#f6ecd4',2.4],[ink,1.08]])el('path',{d:leader,stroke,'stroke-width':sw,opacity:.94,'pointer-events':'none'},g);
+    el('circle',{cx:pt[0],cy:pt[1],r:small?2:2.45,fill:ink,stroke:'#fff7df','stroke-width':.9,'data-tip':p.id,'pointer-events':'none'},g)
+   }
+  }
+  for(const t of g.querySelectorAll('[data-tip]'))g.appendChild(t);
+  for(const {p,pt,x,y,f}of drawings)mark(g,p.symbol,x,y,f,p,{anchor:pt})
+ }
+ // The glyphs never receive pointer events. The map observes cursor coordinates
+ // against the displayed ink (including any offset), without changing its target.
+ const hitList=[];
+ let hoverId='',timer=0;
+ function leave(){
+  clearTimeout(timer);hoverId='';$('mapHint').hidden=true
+ }
+ function describe(p){
+  const name=p.item==='LhOW_SecondValve'?'取回的阀柄':p.item==='LhOW_MusicBoxKey'?'装饰钥匙':p.name;
+  const sub=[];
+  if(p.enc){
+   const actor=D.encounters[p.enc];
+   const traps=actor.pts.filter(pt=>pt[2]).length,walks=actor.pts.length-traps;
+   sub.push(p.place?p.note:actor.manual?'条件触发位置':'关卡配置位置');
+   if(actor.pts.length)sub.push([walks&&('活动点 '+walks),traps&&('埋伏点 '+traps)].filter(Boolean).join(' · '));
+   if(!['frame','mary','pyramid','flesh','eddie'].includes(p.symbol))sub.push('实际位置随战况变化')
+  }else if(p.category==='photo')sub.push('奇怪照片'+(p.number?' · '+pad(p.number):''));
+  else if(p.category==='quest')sub.push(p.ngplus?'任务道具 · 新游戏＋':'任务道具');
+  else{
+   const t=p.supplyRule&&rules()[p.supplyRule];
+   const num=t?.values[state.combat][0]?.[p.category];
+   if(t){
+    sub.push(t.name+' · '+diffs[state.combat]+'难度');
+    sub.push(num===0?'配置目标为零，当前仅作对照':(num!=null?'全场配置目标 '+num+'，单点数量不固定':'随战斗配置分配'))
+   }else sub.push('补给 · 关卡放置点')
+  }
+  const icon=p.icon&&['photo','quest'].includes(p.category)?p.icon:defs()[p.symbol].src;
+  return '<img src="'+esc(icon)+'" alt=""><div><b>'+esc(name)+'</b>'+sub.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>'
+ }
+ function watch(e){
+  if(e.pointerType==='touch'||e.buttons||e.target.closest('.click')||!hitList.length)return leave();
+  const map=$('map'),bounds=map.getBoundingClientRect(),x=e.clientX-bounds.left,y=e.clientY-bounds.top;
+  let pick=null,score=Infinity;
+  for(const t of hitList){
+   const dx=Math.abs(x-t.x),dy=Math.abs(y-t.y);
+   if(dx>t.w/2+2||dy>t.h/2+2)continue;
+   if(dx*dx+dy*dy<score){pick=t;score=dx*dx+dy*dy}
+  }
+  if(!pick)return leave();
+  if(pick.p.id===hoverId)return;
+  leave();hoverId=pick.p.id;
+  timer=setTimeout(()=>{
+   if(hoverId!==pick.p.id||$('dialog').open||map.hasPointerCapture(e.pointerId))return leave();
+   const card=$('mapHint');card.innerHTML=describe(pick.p);card.hidden=false;
+   const clamp=(n,max)=>Math.max(6,Math.min(n,max-6));
+   const right=pick.x+pick.w/2+12,left=pick.x-pick.w/2-card.offsetWidth-12;
+   card.style.left=clamp(right+card.offsetWidth+6<=bounds.width?right:left,bounds.width-card.offsetWidth)+'px';
+   card.style.top=clamp(pick.y-card.offsetHeight/2,bounds.height-card.offsetHeight)+'px'
+  },135)
+ }
+ function synchronize(){
+  hitList.length=0;leave();
+  const b=$('mapLayers');b.hidden=!isRoute()||!mi||original;
+  if(!b.hidden){
+   const count=visible(mi).length;
+   b.textContent=count?'地图筛选 '+count:'地图筛选';b.title='按种类显示本层物资、照片和敌人'
+  }
+ }
+ function reset(){
+  state.hiddenIcons=[];state.riskLayer='near';state.allCandidates=false
+ }
+ function filterPanel(inAtlas){
+  const m=mi;if(!m)return '';
+  const pool=source(m,true),all=batch(m).filter(p=>allowed(p)&&p.symbol);
+  const zero=all.filter(onlyZero).length;
+  const conditional=all.filter(p=>p.supplyRule);
+  const types=new Set(conditional.map(p=>p.supplyRule));
+  const counts={};for(const p of pool)counts[p.symbol]=(counts[p.symbol]||0)+1;
+  const row=k=>{
+   const t=defs()[k],on=!hidden(k)&&(section(k)!=='enemy'||state.riskLayer!=='off');
+   const size=Math.min(1,27/t.w,29/t.h);
+   return '<button class="pinOption" data-symbol="'+k+'" aria-pressed="'+on+'"><span class="iconHolder"><img src="'+t.src+'" style="width:'+t.w*size+'px;height:'+t.h*size+'px" alt=""></span><span>'+esc(t.title)+'</span><small>'+(counts[k]||0)+'</small></button>'
+  };
+  const group=(title,keys,tag)=>{
+   const test=tag==='monsters'?monsters:keys;
+   const n=test.filter(k=>!hidden(k)&&(section(k)!=='enemy'||state.riskLayer!=='off')).length;
+   const check='<label class="allOf"><input type="checkbox" data-set="'+tag+'" data-members="'+test.join(' ')+'" '+(n===test.length?'checked':n?'data-mixed':'')+' aria-label="'+title+'整组切换">'+title+'</label>';
+   return '<section class="filterBlock"><h3>'+check+'<small>'+keys.reduce((v,k)=>v+(counts[k]||0),0)+' 处</small></h3><div class="pinRows">'+(keys.length?keys.map(row).join(''):'<span class="emptyGroup">本段没有已关联的敌人点位</span>')+'</div></section>'
+  };
+  const switches='<div class="pinPresets"><button data-preset="all">全显</button><button data-preset="items">只看物资</button><button data-preset="enemy">只看敌人</button><button data-preset="none">全隐</button></div>';
+  const special=Array.from(types,rule=>{
+   const t=rules()[rule],values=t.values[state.combat][0];
+   return '<div class="stockInfo"><b>'+esc(rule)+' · 战斗配置目标</b><p>'+supply.filter(k=>k in values).map(k=>defs()[k].title+' '+values[k]).join('　')+'</p></div>'
+  }).join('');
+  const mobs=monsters.filter(k=>counts[k]);
+  const nt=(m.labels||[]).filter(t=>t.hand).length+(m.marks||[]).filter(t=>t.objective).length;
+  const goals=nt?'<label class="goalToggle allOf"><input type="checkbox" data-goals '+(state.goals?'checked':'')+'>显示全部目标文字与指示</label>':'';
+  const scope=inAtlas?'':'<div class="enemyScope" role="group" aria-label="遇敌范围"><span>敌人</span><button data-enemies="route" aria-pressed="'+along()+'">仅沿线</button><button data-enemies="floor" aria-pressed="'+!along()+'">全图显示</button></div>';
+  const controls='<label class="battle">战斗难度<select data-combat aria-label="战斗难度">'+Object.keys(diffs).map(k=>'<option value="'+k+'" '+(k===state.combat?'selected':'')+'>'+diffs[k]+'</option>').join('')+'</select></label>';
+  return '<div class="scopeRow">'+controls+scope+'</div><div class="pinActions">'+switches+goals+'</div>'+
+    '<div class="pinColumns">'+group(counts.quest?'道具与收藏':'收藏品',counts.quest?['quest','photo']:['photo'],'objects')+group('物资',supply,'supplies')+group('敌人',mobs,'monsters')+'</div>'+
+    (conditional.length?'<div class="uncertain"><p><b>◆</b> 受首领战配置影响。目标值不等于地面的实际数量。'+(zero?('当前'+(state.allCandidates?'显示':'隐藏')+' '+zero+' 处直接绑定且目标为零的点。'):'')+'</p>'+special+
+    '<button data-policy aria-pressed="'+(!!state.allCandidates)+'">'+(state.allCandidates?'按难度筛选':'查看全部配置点')+'</button></div>':'')+
+    '<p class="pinNote">悬停图标查看详情，可直接拖动地图。'+(along()?'沿线按当前分段的刷出、埋伏和活动位置筛选。':'全图包含本层不同阶段的配置点。')+'实际出没随剧情和巡逻变化。</p>'
+ }
+ function connect(host,inAtlas){
+  const renew=()=>{
+   persist();const pos=host.scrollTop;
+   host.innerHTML=filterPanel(inAtlas);connect(host,inAtlas);host.scrollTop=pos;
+   if(isRoute())fillList(false);if(isRoute())$('difficulty').textContent='战斗 '+diffs[state.combat]+' · 谜题 '+diffs[state.difficulty]+(state.ng?' · 新游戏＋':'');
+   draw()
+  };
+  const goal=host.querySelector('[data-goals]');
+  if(goal)goal.onchange=()=>{state.goals=goal.checked;drawBase();renew()};
+  host.querySelectorAll('[data-set]').forEach(box=>{
+   box.indeterminate=box.hasAttribute('data-mixed');
+   box.onchange=()=>{
+    const removed=new Set(state.hiddenIcons);
+    const keys=box.dataset.members.split(' ');
+    for(const k of keys)if(box.checked)removed.delete(k);else removed.add(k);
+    if(box.dataset.set==='monsters')state.riskLayer=box.checked?'near':'off';
+    state.hiddenIcons=[...removed];renew()
+   }
+  });
+  host.querySelectorAll('[data-enemies]').forEach(b=>b.onclick=()=>{
+   state.enemyScope=b.dataset.enemies;
+   if(state.riskLayer==='off'||monsters.every(hidden)){
+    state.riskLayer='near';state.hiddenIcons=state.hiddenIcons.filter(k=>!monsters.includes(k))
+   }
+   renew()
+  });
+  host.querySelectorAll('[data-symbol]').forEach(b=>b.onclick=()=>{
+   const k=b.dataset.symbol;const removed=new Set(state.hiddenIcons);
+   if(section(k)==='enemy'&&state.riskLayer==='off'){state.riskLayer='near';monsters.forEach(m=>removed.add(m))}
+   if(removed.has(k))removed.delete(k);else removed.add(k);
+   state.hiddenIcons=[...removed];if(monsters.every(hidden))state.riskLayer='off';renew()
+  });
+  host.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+   const k=b.dataset.preset;
+   state.hiddenIcons=codes.filter(t=>k==='none'||k==='items'&&!supply.includes(t)||k==='enemy'&&!monsters.includes(t));
+   state.riskLayer=k==='none'||k==='items'?'off':'near';renew()
+  });
+  host.querySelector('[data-combat]').onchange=e=>{state.combat=e.target.value;renew()};
+  const policy=host.querySelector('[data-policy]');if(policy)policy.onclick=()=>{state.allCandidates=!state.allCandidates;renew()}
+ }
+ function link(){const hash=atlasUrl()+mi.id;if(location.hash!==hash)try{history.replaceState(history.state,'',hash)}catch{}}
+ function setMap(mid,keep=false){
+  const id=M[mid]?mid:M[sheet().mid]?sheet().mid:({73:'Scene_Historical',88:'Scene_LabBoss',103:'Scene_Lake',130:'Scene_Final'}[state.i+1]||'RoadToCity');
+  stop();RouteStops.reset();resetLeg();EncounterLayer.reset();resetFlow();
+  if($('dialog').open)$('dialog').close();
+  chooseRoute(false);state.mode='atlas';state.mapKey=id;original=false;scope='all';
+  selected=null;items=[];catalogId='';
+  document.body.classList.remove('open');setBase();renderUI();fit(!keep);persist();link()
+ }
+ function renderPanel(){
+  $('mapChoice').innerHTML=D.maps.map(t=>'<option value="'+t.id+'">'+esc(t.title)+'</option>').join('');
+  $('mapChoice').value=mi.id;
+  $('title').textContent=mi.title;$('number').textContent=pad(D.maps.indexOf(mi)+1);
+  $('subtitle').textContent=mi.schematic?'解包场景俯视图 · 分层示意':'中文地图 · 全层标记';$('subtitle').dataset.mapTitle=$('subtitle').textContent;$('subtitle').classList.remove('turn');
+  const host=$('pinList');host.innerHTML=filterPanel(true);connect(host,true);host.scrollTop=0;
+  $('mapPos').textContent=(1+D.maps.indexOf(mi))+' / '+D.maps.length
+ }
+ function turn(by){
+  const i=D.maps.indexOf(mi),n=D.maps.length;setMap(D.maps[(i+n+by)%n].id)
+ }
+ function bind(){
+  const map=$('map');
+  map.addEventListener('pointermove',watch,{passive:true});
+  for(const event of ['pointerleave','pointerdown','pointercancel','wheel','lostpointercapture'])map.addEventListener(event,leave,{passive:true});
+  window.addEventListener('blur',leave);
+  window.addEventListener('scroll',leave,{passive:true,capture:true});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape')leave()});
+  for(const p of D.points){
+   if(!p.symbol)continue;
+   if(!byMap.has(p.map))byMap.set(p.map,[]);
+   byMap.get(p.map).push(p);
+   if(p.enc)byEncounter.set(p.enc,p)
+  }
+  if(!['floor','route'].includes(state.enemyScope))state.enemyScope='route';
+  if(!Array.isArray(state.hiddenIcons))state.hiddenIcons=[];
+  if(!Object.hasOwn(diffs,state.combat))state.combat='standard';
+  if(!Object.hasOwn(extras,state.extra)){state.extra='quest';if(state.mode==='supply')state.mode='route'}
+  $('mapLayers').onclick=()=>{
+   if(EncounterLayer.focused()){EncounterLayer.reset();fit()}
+   openDialog('地图筛选 · '+short(mi),'<div class="pinFilter" id="quickFilter">'+filterPanel(false)+'</div>');
+   connect($('quickFilter'),false)
+  };
+  $('mapChoice').onchange=e=>setMap(e.target.value);
+  $('mapReturn').onclick=$('resumeGuide').onclick=()=>mode('route');
+  $('prevMap').onclick=()=>turn(-1);$('nextMap').onclick=()=>turn(1);
+  $('filterJump').onclick=()=>$('pinBoard').scrollIntoView({block:'start'});
+ }
+ return {bind,mark,along,tasks,selectedTasks,chooseRoute,resetPrint,turn,setMap,link,renderPanel,record,full,synchronize,drawMain,source,visible,onlyZero,enc:id=>byEncounter.get(id)}
+})();

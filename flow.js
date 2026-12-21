@@ -285,8 +285,8 @@ const RouteFlow = (() => {
     if(marks?.some(m=>m.roadIDs))gap=Math.min(gap,18*scale);
     // A display-pixel offset must also respect narrow passages at full-map
     // scale. In particular the two posts west of 107 have a 12-unit opening.
-    const clearance={Toluca_Prison_OW_1F_Main:10,Toluca_Prison_OW_1F_Boar:10,
-      LakeviewHotel_OW_EF:5.6,LakeviewHotel_OW_1F:10,LakeviewHotel_OW_GF:6.25,LakeviewHotel_OW_2F:13,Labyrinth_DisgustPath:13}[cur.mid];
+    const clearance={Woodside_2F:9,LakeviewHotel_OW_3F:8,Toluca_Prison_OW_1F_Main:10,Toluca_Prison_OW_1F_Boar:10,
+      LakeviewHotel_OW_BF:5.8,LakeviewHotel_OW_EF:5.6,LakeviewHotel_OW_1F:10,LakeviewHotel_OW_GF:6.25,LakeviewHotel_OW_2F:9,Labyrinth_DisgustPath:13}[cur.mid];
     if(clearance)gap=Math.min(gap,clearance*scale);
     const barriers=bars(marks,cur,project);
     let route=layout([project(legs[0][0]),...legs.map(t=>project(t[1]))],['-',...legs.map(t=>t[2])],gap,barriers);

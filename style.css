@@ -1,4 +1,4 @@
-@font-face{font-family:Body;src:url(assets/fonts/AtlasUISans-Regular.woff2)}@font-face{font-family:Body;src:url(assets/fonts/AtlasUISans-Bold.woff2);font-weight:bold}@font-face{font-family:Song;src:url(assets/fonts/AtlasGameSerif.woff2)}@font-face{font-family:Printed;src:url(assets/fonts/AtlasMapPrinted.woff2)}@font-face{font-family:Hand;src:url(assets/fonts/AtlasMapHandwriting.woff2)}
+@font-face{font-family:Body;src:url(assets/fonts/AtlasUISans-Regular.woff2)}@font-face{font-family:Body;src:url(assets/fonts/AtlasUISans-Bold.woff2);font-weight:bold}@font-face{font-family:Song;src:url(assets/fonts/AtlasGameSerif.woff2)}@font-face{font-family:Printed;src:url(assets/fonts/AtlasMapPrinted.woff2)}@font-face{font-family:Hand;src:url(assets/fonts/AtlasMapHandwriting.woff2)}@font-face{font-family:Hand;src:url(assets/fonts/AtlasMapHandSymbols.woff2);unicode-range:U+0020-007E,U+221C}
 :root{color-scheme:dark;--bg:#111a19;--paper:#eee9dc;--mint:#9cedcf;--gray:#abbab2;--rust:#ffb39c;--edge:#3c514b;font:15px/1.6 Body,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--paper)}
 *{box-sizing:border-box}body,h1,h2,h3,p{margin:0}body.song{font-family:Song,serif}[hidden]{display:none!important}button,input,select{font:inherit;color:inherit}button,select,input[type=search]{background:transparent;border:1px solid transparent;border-radius:7px;padding:7px 11px}button,select{cursor:pointer;white-space:nowrap}button:disabled{opacity:.4;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mint)}button:not(:disabled):hover,.active,button[aria-pressed=true]{background:#a9ecd914;color:var(--mint)}select,input[type=search]{background:#111b19;border-color:var(--edge);max-width:100%;text-overflow:ellipsis}a{color:var(--mint)}
 header,.brand,nav,.tools,.title,.legend,#control,.asideBottom,.indexCaption,.head,.entry,.blurb,.setting,.browse{display:flex;align-items:center}
@@ -38,10 +38,10 @@ body[data-pen=red] .legend i:first-child{background:#ad292c}body[data-pen=red] .
 
 /* Encounter ink, inspection and the compact controls share the paper palette. */
 #intel{color:#ffc6af;border:1px solid #8f5449;background:#361f1a;display:inline-flex;align-items:center;gap:6px;font-size:inherit;padding:3px 8px}
-#intel:before{content:"";width:12px;height:12px;display:inline-block;border-radius:50%;border:1.6px dashed #fa9b7d;transform:rotate(-18deg)}
+
 #intel:hover{border-color:#fbb29a}
-#threats .risk-mark{cursor:pointer;outline:none}
-#threats .risk-mark:hover ellipse,#threats .risk-mark:focus-visible ellipse{fill-opacity:.28;stroke-width:2.5}
+
+
 #zones,#route,#player,#leaders,#symbols{pointer-events:none}
 #threatFocus{position:absolute;bottom:12px;left:12px;max-width:min(420px,calc(100% - 126px));padding:10px 12px;border:1px solid #af8672;background:#211e19f5;color:#ffdec9;border-radius:10px;box-shadow:0 5px 15px #0004;font-size:13px}
 #threatFocus>div:first-child{display:flex;justify-content:space-between;align-items:center;line-height:1.3}
@@ -64,7 +64,7 @@ body[data-pen=red] .legend i:first-child{background:#ad292c}body[data-pen=red] .
 #portals{max-width:176px;overflow:hidden;text-overflow:ellipsis}
 .legend{flex-wrap:wrap}
 @media(max-width:620px){
- #intel{padding:2px 5px;gap:3px}#intel:before{width:9px;height:9px}
+ #intel{padding:2px 5px;gap:3px}
  #threatFocus{bottom:6px;left:6px;max-width:calc(100% - 78px);padding:6px 8px}
  #threatFocus p,.regionTabs button{font-size:11px}.regionTabs button{padding:2px 6px}
  #threatFocus .regionTabs{gap:4px}.legend #mapName{display:none}#portals{max-width:118px}
@@ -171,3 +171,158 @@ body .paper:not(.schema){background:linear-gradient(130deg,#b4ac9f,#958e81 76%,#
 .scaleHeaders{color:#e8cc91}.scaleHeaders b{font-weight:500}
 #content button[data-stop-id]{font-size:13px;background:#57342740;border-radius:3px}
 @media(max-width:540px){#content .yard button,.scaleHeaders{padding:8px 4px;font-size:12px;gap:5px 8px}}
+
+
+#compare{font-size:inherit;padding:2px 7px;border:1px solid #629993;color:#a5e1d1;background:#1c3931}
+#compare:hover{background:#335449}
+.proof h3{font-size:18px;color:#aff5dd;margin:0 0 6px}
+.proof p{font-size:14px;line-height:1.75}
+.proof figure{overflow:hidden;margin:14px 0 8px;border-radius:9px;border:1px solid #a39980;background:#ded5bf}
+.proof svg{display:block;width:100%;background:radial-gradient(ellipse at center,#e9e2ce,#d1c5ac)}
+.proof figure{margin-bottom:9px}
+.proof figcaption{border-top:1px solid #968f78;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;background:#f3ead3;color:#363026;padding:9px 12px;font-size:13px;line-height:1.5}
+.proof figcaption b{display:inline-block;font:700 12px/19px Body,sans-serif;width:19px;text-align:center;background:#173d35;color:#f1f9df;border-radius:3px;margin-right:5px}
+.proof .inspectButtons{display:flex;align-items:center;gap:7px;margin:7px 0 12px;font-size:13px}
+.proof .inspectButtons span{color:#e8c6a3;margin-right:auto}
+.proof button{border:1px solid #5d7972}
+.proof button[aria-pressed=true]{background:#4a271e;border-color:#ffbea0;color:#ffe8d9}
+.proof .explain{border-left:3px solid #a3815d;padding:5px 0 5px 12px;color:#efd8bc}
+.proof .fine{margin-top:12px;color:#aec1b7;font-size:12px}
+@media(max-width:590px){
+ .proof figcaption{gap:6px 10px;padding:8px;font-size:12px}
+ .proof h3{font-size:16px}.proof p{font-size:13px}
+ .proof .inspectButtons{font-size:12px;gap:5px}.proof button{padding:7px}
+ .legend:has(#compare:not([hidden])) #portals{padding-inline:5px;max-width:91px}
+ #compare{padding:2px 5px}
+}
+
+
+/* The route and the independent full-map index share the same, passive icon layer. */
+#map #fieldPins,#map #fieldPins *,#map #threats,#map #threats *{pointer-events:none!important;user-select:none}
+#map .field-icon image{filter:drop-shadow(0 0 .7px #fffae8) drop-shadow(0 0 .65px #fff3d7)}
+#map #fieldPins .risk-mark image{filter:drop-shadow(0 0 .6px #fff3d7) drop-shadow(0 0 .65px #f9ebca)}
+#mapLayers{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid #729085;background:#163834;color:#c8f8db;order:-1}
+#mapLayers::before{content:'';background:linear-gradient(#b4dece,#b4dece) 0 0/15px 2px,linear-gradient(#b4dece,#b4dece) 3px 5px/9px 2px,linear-gradient(#b4dece,#b4dece) 6px 10px/3px 2px;background-repeat:no-repeat;width:15px;height:12px}
+#intel:before{content:"";width:11px;height:17px;background:#e3d6ba url('assets/field/lying.svg') center/auto 15px no-repeat;border-radius:2px;border:0}
+#filterJump{display:none}
+.atlasView main{grid-template-columns:minmax(0,1fr) clamp(273px,20vw,372px);gap:14px}
+.atlasView .paper{margin:5px;border-radius:10px}
+.atlasView .title{padding:10px 15px}
+#pinBoard,.pinFilter{color-scheme:light;color:#19221e;background:#f4f1e9}
+#pinBoard{border:1px solid #d3ccbb;isolation:isolate}
+.pinHead{padding:16px 18px 12px;border-bottom:1px solid #c9c5b7;background:#eae6d9}
+.pinHead>div,.battle,.mapFoot,.pinOption,.pinPresets{display:flex;align-items:center}
+.pinHead>div,.battle{justify-content:space-between;margin-bottom:8px;gap:9px}
+.pinHead b{font-size:20px;font-weight:800;letter-spacing:.08em}
+.pinHead small{font:600 13px ui-monospace,monospace;color:#655d50}
+.pinHead select,.pinFilter select{color:inherit;background:#fffdf6;border:1px solid #aca798;font-size:14px;height:auto;padding:6px 9px}
+.pinHead select{width:100%;font-size:14px}
+.pinFilter{font-size:14px;padding:13px 15px 17px}
+#pinList{min-height:0;flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#9e9a87 transparent}
+#quickFilter{border-radius:10px;padding:14px 18px}
+.pinFilter button,.mapFoot button{color:#24322e;text-align:left}
+.pinFilter button:hover:not(:disabled),.mapFoot button:hover:not(:disabled){color:#143c32;background:#d9e1d2}
+.pinFilter button:focus-visible,.mapFoot button:focus-visible,.pinHead select:focus-visible,.pinFilter select:focus-visible{outline:2px solid #1e6a5a}
+.battle{font-weight:bold;font-size:14px}
+.battle select{font-size:13px;min-width:85px}
+.pinPresets{gap:4px;flex-wrap:wrap;margin-bottom:13px}
+.pinPresets button,.uncertain button{border:1px solid #bbb6a5;border-radius:4px;padding:4px 7px;font-size:12px;background:#f7f5ef}
+.pinFilter .filterBlock{margin:13px 0 4px;break-inside:avoid}
+.pinFilter .filterBlock h3{font-size:17px;color:#131b17;margin:0 3px 6px;letter-spacing:.08em;border-bottom:1px solid #cfcabd;line-height:1.85;font-weight:bold}
+.pinFilter .pinOption{width:100%;border:1px solid transparent;border-radius:5px;padding:3px 6px 3px 0;gap:5px;line-height:1.5;text-align:left;font-size:15px;margin:1px 0}
+.pinFilter .pinOption[aria-pressed=true]{color:#16241e;background:transparent}
+.pinOption[aria-pressed=false]{opacity:.45}
+.pinOption[aria-pressed=false]>span:nth-child(2){text-decoration:line-through}
+.pinOption small{font:500 13px ui-monospace,monospace;color:#615e53;margin-left:auto}
+.pinOption .iconHolder{display:grid;place-items:center;width:32px;height:28px}
+.pinOption:after{content:'';width:14px;height:14px;margin-left:7px;background:linear-gradient(45deg,transparent 0 34%,#315848 35% 55%,transparent 56%) 0 7px/6px 6px,linear-gradient(-45deg,transparent 0 42%,#315848 43% 58%,transparent 59%) 5px 2px/9px 11px;background-repeat:no-repeat}
+.pinOption[aria-pressed=false]:after{background:none;border:1px solid #655e4a;border-radius:2px}
+.pinNote,.uncertain{color:#575448;font-size:12.5px;line-height:1.7;padding-top:12px}
+.uncertain{padding:10px;margin-top:10px;background:#ede3cc;border-left:3px solid #9f6232}
+.uncertain>p b{color:#976323}
+.stockInfo{margin:6px 0}
+.mapFoot{padding:10px 13px;border-top:1px solid #c9c5b7;justify-content:space-between}
+.mapFoot button{font-size:13px;border-color:#aaa692}
+.mapFoot #prevMap,.mapFoot #nextMap{font-size:22px;line-height:1}
+#quickFilter .pinColumns{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;align-items:start}
+#quickFilter .filterBlock{margin:3px 0}
+#quickFilter .pinNote{margin-top:10px;border-top:1px solid #d2cdbd}
+#mapLayers:hover{color:#fff;background:#205149}
+@media(max-width:1170px){nav button{padding-inline:8px;font-size:13px}.legend #mapName{display:none}#difficulty{font-size:11px}}
+@media(max-width:880px){
+ .atlasView main{display:flex;flex-direction:column;gap:9px}
+ .atlasView .paper{min-height:max(54dvh,360px)}
+ #pinBoard{height:auto;display:flex;min-height:0}.pinHead{padding:9px 13px}.pinHead b{font-size:16px}
+ #filterJump{display:inline-block}
+ #pinList{overflow:visible}.pinColumns{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+ header nav button{font-size:13px;padding-inline:3px;height:46px}
+ .pinPresets button{font-size:12px}
+}
+@media(max-width:590px){
+ header nav button{font-size:12px;min-width:0;flex:1 1 auto}header nav button em{display:none}
+ .pinFilter .pinOption{font-size:13px;padding-right:2px;gap:3px}.pinOption small{font-size:11px}
+ .pinOption:after{width:14px;margin-left:2px}
+ .pinOption .iconHolder{width:26px}
+ #quickFilter{padding:9px 10px}#quickFilter .pinColumns{gap:3px 7px}
+ .pinColumns,.pinFilter .filterBlock{min-width:0}
+ .pinFilter .filterBlock h3{font-size:15px}
+ #mapLayers{order:0;padding:2px 6px;gap:3px}#mapLayers::before{display:none}
+ #pinList{padding:10px}
+ .atlasView .title{padding:8px 6px}.atlasView .title #title{font-size:13px}
+}
+@media(max-width:390px){.pinOption:after{display:none}.pinOption .iconHolder{width:24px}#content:has(#quickFilter){padding:7px}.pinFilter .pinOption{font-size:12px}}
+
+#mapHint{pointer-events:none;user-select:none;position:absolute;z-index:8;max-width:min(275px,90%);padding:9px 12px;border-radius:8px;border:1px solid #b7d6c5;background:rgba(14,34,30,.97);box-shadow:0 3px 12px #16171042;color:#fcf5e8;line-height:1.5}
+#mapHint:not([hidden]){display:flex;align-items:center;gap:11px}
+#mapHint img{width:34px;height:38px;object-fit:contain;padding:4px;background:#eae2ce;border-radius:4px}
+#mapHint b{display:block;font-size:14px}#mapHint span{display:block;font-size:12px;color:#bdd0c6}
+#mapHint *{pointer-events:none}
+
+
+/* Keep single routes as they are. The vertical rule joins only stages within one route. */
+.entry.sectionFirst{margin-top:5px}
+.entry.sectionPart{position:relative;border-left:none;margin-left:17px;width:calc(100% - 17px);padding:9px 8px 9px 13px;gap:6px;color:#dde6dc}
+.entry.sectionPart:before{content:"";position:absolute;top:-4px;bottom:-3px;left:5px;border-left:1px solid #70988a66}
+.entry.sectionPart.sectionLast:before{bottom:50%}
+.entry.sectionPart i{min-width:18px;font-size:13px}
+.entry.sectionPart.active{background:#28433b;box-shadow:inset 3px 0 #99edcc}
+.entry.sectionPart.active:before{display:none}
+.entry.sectionPart b{line-height:1.5;font-size:13px}
+.entry.sectionLast{margin-bottom:5px}
+.phaseNo{display:inline-block;min-width:38px;font:11px/1.45 ui-monospace,monospace;font-variant-numeric:tabular-nums;text-align:center;border-radius:4px;border:1px solid #6c998877;margin-right:7px;color:#bbd6c8}
+.entry.active .phaseNo{color:#142c23;background:#a2e7cc;border-color:#a2e7cc}
+.hasKeys{font-size:11px;color:#f2d39c}
+.entry small{font-variant-numeric:tabular-nums}
+
+/* Independent item groups occupy compact rows instead of matched column heights. */
+#quickFilter .pinColumns,#pinList .pinColumns{display:block}
+.pinFilter .scopeRow,.pinFilter .enemyScope,.pinFilter h3,.allOf{display:flex;align-items:center;gap:7px}
+.pinFilter .scopeRow{justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.pinFilter .scopeRow .battle{margin:0}
+#pinList .battle{width:100%}
+.pinFilter .enemyScope span{font-weight:bold}
+.enemyScope button{padding:6px 12px;color:#31493f;border:1px solid #aba594;border-radius:5px;font-size:13px}
+.enemyScope button[aria-pressed=true]{background:#204f44;color:#fffdf6;border-color:#204f44}
+.pinFilter .filterBlock h3{display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.72;font-size:15px;letter-spacing:.05em;margin:3px 0 4px;padding:1px 3px}
+.pinFilter .filterBlock h3 small{font-size:11px;font-weight:normal;color:#675f50}
+.pinFilter .allOf,.pinFilter .allOf input{cursor:pointer}
+.pinFilter .allOf input{width:16px;height:16px;margin:0 2px 0 0;accent-color:#245347}
+.pinFilter .pinPresets{margin:3px 0 7px}
+.pinRows{display:grid;grid-template-columns:1fr;align-items:center}
+#quickFilter .pinRows{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:1px 10px}
+#quickFilter .filterBlock{margin:6px 0 0}
+.pinRows .emptyGroup{grid-column:1/-1;font-size:13px;color:#665f53;padding:5px 4px}
+.pinFilter .pinOption{font-size:14px;gap:4px;padding:2px 5px 2px 0;min-height:34px;white-space:nowrap}
+.pinFilter .pinOption:after{margin-left:4px}
+.pinFilter .pinOption small{font-size:12px}
+.pinFilter .pinOption .iconHolder{height:26px;width:29px}
+.pinFilter .pinNote{line-height:1.6;font-size:12px}
+#quickFilter .pinNote{padding-top:7px;margin:7px 0 0}
+.pinFilter .filterBlock{margin-top:8px}
+@media(max-width:880px){#pinList .pinRows{grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:3px 12px}.pinFilter .pinOption{min-height:39px}}
+@media(max-width:500px){.pinFilter .enemyScope{justify-content:space-between}.pinFilter .scopeRow .battle{justify-content:space-between;width:100%}.pinFilter .enemyScope button{font-size:12px;padding:5px 8px}#quickFilter .pinRows,#pinList .pinRows{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 5px}.pinFilter .pinOption{font-size:12px;gap:2px;padding:2px 2px}.pinFilter .pinOption small{font-size:11px}.pinFilter .pinOption .iconHolder{width:23px}.pinFilter .iconHolder img{max-width:23px;object-fit:contain}.pinFilter .pinOption:after{margin-left:1px}}
+@media(max-width:365px){#quickFilter .pinRows{grid-template-columns:1fr}}
+
+.pinActions{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;justify-content:space-between}
+.goalToggle{font-size:13px;cursor:pointer;margin:4px 1px 8px;line-height:1.6}
+.pinActions .pinPresets{margin-bottom:4px}
