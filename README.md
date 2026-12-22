@@ -30,6 +30,8 @@
 
 ### 南谷室内图与局部图
 
+**[搜索房间、道具或收藏](https://xuanranran.github.io/silent-hill-2-route-atlas/rooms.html?v=50)**　可以输入「9 室」「2 号按钮」或「旧日回响」，再按地区筛选。
+
 点主地图标题旁的「室内图」，在顶部选择地点和楼层。按左右箭头跟随步骤，或点物品列表定位。按右上角的「×」回到刚才的分图。打开备忘录、照片、旧日回响或物资分类，再点「室内图」可直达对应房间。路边、车旁和门外的目标用「局部图」标出。
 
 **索尔街公寓**　[一楼办公室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=50#room-saul-1) → [二楼 7 室字条](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=50#room-saul-2-step-3) → [5 室和两道墙缝](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=50#room-saul-2-step-4) → [三楼 9 室单向窗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=50#room-saul-3-step-2) → [浴室取「2」号按钮](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=50#room-saul-3-step-4) → [后院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=50#room-saul-4)。
