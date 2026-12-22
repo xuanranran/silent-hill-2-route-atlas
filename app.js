@@ -190,7 +190,7 @@ function draw(){
  if(!updateCamera())return;
  paintedView=extent;
  const [w,h]=dims();
- $('zones').replaceChildren();$('storyPlan').replaceChildren();
+ $('zones').replaceChildren();$('storyPlan').replaceChildren();$('roomPlate').replaceChildren();
  for(const k of ['threats','route','fieldPins','symbols','leaders','pins','player']){
   $(k).replaceChildren();$(k).setAttribute('transform','translate('+extent[0]+' '+extent[1]+') scale('+scale+')')
  }
@@ -202,7 +202,7 @@ function draw(){
   return
  }
  const bounds=$('paper').getBoundingClientRect();
- obstacles=[...document.querySelectorAll('#print text,#ink text,#ink [data-roadblock]')].map(t=>{const b=t.getBoundingClientRect();return[b.x-bounds.x,b.y-bounds.y,b.width,b.height]}).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
+ obstacles=RoomGuide.miniPlan()?[]:[...document.querySelectorAll('#print text,#ink text,#ink [data-roadblock]')].map(t=>{const b=t.getBoundingClientRect();return[b.x-bounds.x,b.y-bounds.y,b.width,b.height]}).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
  labels=[];points=[];guideLines=[];
  if(isRoute())routeMap();else if(MapIcons.full())MapIcons.drawMain();else placeMap()
 }
@@ -359,7 +359,7 @@ function paintTrack(group,track,small){
  return {track,arrows,total,pitch,small,cursor:[-100,-100]}
 }
 const actions={'门':'开门','钻':'低身钻过','翻':'翻越','缝':'侧身穿缝','破':'砸墙',口:'穿过开口',女像:'装戒指',手铐:'开手铐',梯:'梯子'};
-function plotGates(){
+function plotGates(indoor){
  const button=$('portals'),gates=sheet().gates||[];
  button.hidden=!gates.length||original;
  if(button.hidden)return;
@@ -381,7 +381,7 @@ function plotGates(){
    if(cost<score){target=run;score=cost}
   }
   const pose=RouteFlow.pose(segments,target),[x,y]=pose.point;
-  if(plotted.every(p=>dist(p,xy)>16)){
+  if((!indoor||progress>=arc[indoor.from]-.001&&progress<=arc[indoor.to]+.001)&&plotted.every(p=>dist(p,xy)>16)){
    plotted.push(xy);
    const yOff=pose.edge.pair?9:5;
    const g=el('g',{transform:'translate('+xy.join(' ')+') rotate('+pose.angle+')','data-crossing':gate.kind},$('symbols'));
@@ -425,13 +425,13 @@ $('portals').onclick=()=>{
 // A step is a portion of the fixed route, never a new starting point.
 let leg=null;
 function syncLink(){
- if(!isRoute()||!plates[state.i])return;
+ if(RoomGuide.opened()||!isRoute()||!plates[state.i])return;
  const desired='#route-'+(state.i+1)+(state.part?'-'+state.part:'')+(leg===null?'':'-step-'+(leg+1));
  // replaceState keeps Back usable even when auto-play traverses many floors.
  if(location.hash!==desired)try{history.replaceState(history.state,'',desired)}catch{}
 }
 function resetLeg(){
- if(leg!==null){leg=null;syncLink()}
+ if(leg!==null){leg=null;syncLink();RoomGuide.sync()}
  $('legFocus').hidden=true
 }
 function zoomLeg(j){
@@ -443,13 +443,16 @@ function zoomLeg(j){
  const [w,h]=dims(),mx=2048,my=mi?.height||1520;
  const start=b.scene&&w<620?Math.max(a.i,b.i-1):(b.focusFrom??a.i);
  const part=s.path.slice(start,(leg===0||b.scene?next:b).i+1);
- const xs=part.map(q=>q[0]*units),ys=part.map(q=>q[1]*units);
+ const local=RoomGuide.miniPlan();
+ const outline=local?[local.f.paper,local.toNative([local.f.w,local.f.h])]:null;
+ const xs=outline?outline.map(q=>q[0]):part.map(q=>q[0]*units),ys=outline?outline.map(q=>q[1]):part.map(q=>q[1]*units);
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),d=Math.max(...ys);
- const want=Math.max((r-l)/(.62*w),(d-t)/(.53*h),(mi?.id?.startsWith('City')?96:154)/Math.min(w,h));
+ const want=local?Math.max((r-l)/(.78*w),(d-t)/(.69*h)):Math.max((r-l)/(.62*w),(d-t)/(.53*h),(mi?.id?.startsWith('City')?96:154)/Math.min(w,h));
  const base=Math.max(mx/w,my/h);
  zoom=Math.min(18,Math.max(1,base/want));center=[(l+r)/2,(t+d)/2+18*(base/zoom)];
  $('legFocus').hidden=false;$('legPrev').disabled=leg===0;$('legNext').disabled=leg===n-1;
  $('legTitle').textContent=pad(leg+1)+' / '+n+'　'+b.label;
+ RoomGuide.sync();
  syncLink();
  setBase();draw();
  const end=segments.at(-1);
@@ -472,10 +475,13 @@ $('legList').onclick=listLegs;
 $('legPrev').onclick=()=>zoomLeg(leg-1);
 $('legNext').onclick=()=>zoomLeg(leg+1);
 $('legBack').onclick=()=>{resetLeg();fit()};
-function drawStops(s,nodes,small){
+function drawStops(s,nodes,small,indoor){
  const [w,h]=dims(),shown=s.tags.map((t,j)=>({at:nodes[t.i],label:t.label,back:s.path[t.i][2]==='^',i:j+1}));
  const inside=shown.filter(({at:[x,y]})=>x>=0&&x<=w&&y>=0&&y<=h);
- const visible=inside.filter(p=>leg===null||p.i===leg||p.i===leg+1||(leg===0||s.tags[leg]?.scene)&&p.i===leg+2);
+ const visible=inside.filter(p=>{
+  if(indoor){const i=s.tags[p.i-1].i;return indoor.from<=i&&i<=indoor.to&&Math.abs(p.i-leg-1)<=1}
+  return leg===null||p.i===leg||p.i===leg+1||(leg===0||s.tags[leg]?.scene)&&p.i===leg+2
+ });
  const capacity=leg!==null?3:small?Math.min(9,Math.max(s.scenePlan&&w>=316&&h>=303?7:6,Math.floor(w*h/17000))):Math.min(16,Math.max(8,Math.floor(w*h/34600)));
  const fitAll=visible.length<=capacity;
  const picked=[];
@@ -508,7 +514,7 @@ function drawStops(s,nodes,small){
   if(!fitAll&&!picked.includes(v))continue;
   const prior=labels.length;
   const tag=s.tags[v.i-1];
-  callout(v.at,v.label,v.i,tag.scene?'scene':RouteStops.tone(tag)||(v.back?'back':''),()=>zoomLeg(v.i-1));
+  callout(v.at,v.label,v.i,tag.scene||tag.kind==='单向'?'scene':RouteStops.tone(tag)||(v.back?'back':''),()=>zoomLeg(v.i-1));
   if(labels.length===prior)continue;
  }
  $('legList').textContent='分步 '+s.tags.length;
@@ -553,19 +559,23 @@ function sceneDetail(s,project){
 function routeMap(){
  const s=sheet(),project=([x,y])=>screen([x*units,y*units]),nodes=s.path.map(project);
  const small=dims()[0]<540;
- const {route,active}=RouteFlow.track(itinerary,itinerary.indexOf(s),project,small?7.3:8.6,mi?.marks);
- segments=active;conveyor=paintTrack($('route'),route,small);sceneDetail(s,project);plotGates();RouteStops.layout(s,project);
+ const fullPath=RouteFlow.track(itinerary,itinerary.indexOf(s),project,small?7.3:8.6,mi?.marks);
+ const indoor=RoomGuide.miniPlan();
+ const route=indoor?RoomGuide.inset(indoor,project,small):fullPath.route;
+ segments=fullPath.active;conveyor=paintTrack($('route'),route,small);
+ conveyor.indoor=indoor;
+ sceneDetail(s,project);plotGates(indoor);RouteStops.layout(s,project);
  // Keep callouts off the entire envelope including the other lane.
  for(const {a,b,len}of route){
   const count=Math.ceil(len/8);
   for(let k=0;k<count;k++)points.push([a[0]+(b[0]-a[0])*k/count,a[1]+(b[1]-a[1])*k/count])
  }
  if(!EncounterLayer.focused()){
-  MapIcons.drawMain();
-  drawStops(s,nodes,small);RouteStops.tags(s);
+  MapIcons.drawMain(indoor);
+  drawStops(s,nodes,small,indoor);RouteStops.tags(s);
   for(const tip of $('leaders').querySelectorAll('[data-step-tip]'))$('leaders').appendChild(tip)
  }
- EncounterLayer.route();
+ if(!indoor)EncounterLayer.route();
  const size=small?19:22;
  walker=el('g',{'aria-hidden':true},$('player'));
  el('image',{href:D.markers.player,x:-size/2,y:-size/2,width:size,height:size,style:'filter:drop-shadow(0 1px 1px #071f1f) drop-shadow(0 0 1px #000)'},walker);
@@ -574,12 +584,16 @@ function routeMap(){
 function position(){
  if(!walker||!segments.length)return;
  const end=segments.at(-1),pose=RouteFlow.pose(segments,(end.start+end.len)*fraction);
+ if(conveyor.indoor){
+  const j=sheet().tags[leg].i;
+  const node=sheet().path[j];pose.point=screen(node.slice(0,2).map(v=>v*units))
+ }
  conveyor.cursor=pose.point;gateNotice();
  const heading=$('subtitle');
  const next=sheet().tags.findIndex(t=>t.i>=pose.edge.source);
  const j=leg??(next<0?sheet().tags.length-1:next);
  const progress=leg!==null||fraction>0&&fraction<1;
- const display=RouteStops.caption()||(progress?pad(j+1)+' / '+sheet().tags.length+'　'+sheet().tags[j].label+(sheet().tags[j].kind?' · '+sheet().tags[j].kind:''):heading.dataset.mapTitle);
+ const display=RouteStops.caption()||(progress?(conveyor.indoor?conveyor.indoor.f.name+' · ':'')+pad(j+1)+' / '+sheet().tags.length+'　'+sheet().tags[j].label+(sheet().tags[j].kind?' · '+sheet().tags[j].kind:''):heading.dataset.mapTitle);
  if(display&&heading.textContent!==display)heading.textContent=display;
  heading.classList.toggle('turn',progress||!!RouteStops.caption());
  walker.setAttribute('transform','translate('+pose.point.join(' ')+') rotate('+(pose.angle+90)+')');
@@ -741,6 +755,7 @@ function showCubeHint(){
 }
 function renderUI(){
  const main=isRoute(),s=sheet(),ch=chapters[s.ch];
+ RoomGuide.sync();
  document.body.dataset.pen=state.color;
  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===state.mode));
  $('extra').classList.toggle('active',state.mode==='supply');$('control').hidden=!main;$('legend').hidden=!main;$('searchBox').hidden=main;
@@ -841,12 +856,14 @@ const resetGesture=MapGestures.attach(map,
  gestureView,settleCamera
 );
 map.addEventListener('wheel',e=>{e.preventDefault();const r=map.getBoundingClientRect();zoomTo(e.deltaY>0?.87:1.15,e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)},{passive:false});
-window.onkeydown=e=>{if($('dialog').open)return;if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
+window.onkeydown=e=>{if($('dialog').open||RoomGuide.opened())return;if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
 if(!state.edition&&state.i>=38)state.i++;
-state.edition='4.9.1';
+state.edition='5.0';
 function openSheetLink(){
+ if(RoomGuide.opened())RoomGuide.leave(false);
+ if(RoomGuide.follow(location.hash))return true;
  const locationMap=/^#atlas-([A-Za-z_0-9-]+)$/.exec(location.hash);
  if(locationMap&&MapIcons.hasMap(locationMap[1])){MapIcons.setMap(locationMap[1]);return true}
  const proof=location.hash.endsWith('-proof');
@@ -862,7 +879,7 @@ function openSheetLink(){
  return true
 }
 window.addEventListener('hashchange',openSheetLink);
-MapIcons.bind();EncounterLayer.bind();RouteStops.bind();Evidence.bind();
+RoomGuide.bind();MapIcons.bind();EncounterLayer.bind();RouteStops.bind();Evidence.bind();
 if(!openSheetLink())mode(state.mode);
 new ResizeObserver(()=>{
  resetGesture();

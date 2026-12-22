@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111a19"><title>寂静岭 2 · 南谷行路图册</title>
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=491">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="inside.css?v=50">
 </head>
 <body>
 <header>
@@ -13,11 +14,11 @@
 </header>
 <main>
 <section class="atlas">
- <div class="title"><strong id="number"></strong><div><div id="subtitle"></div><h2 id="title"></h2></div><button id="mapReturn" hidden>回走线</button><button id="filterJump" hidden>筛选</button><button id="locate">定位</button><button id="fit">全图</button><button id="expand" title="展开地图" aria-label="展开地图">⛶</button></div>
+ <div class="title"><strong id="number"></strong><div><div id="subtitle"></div><h2 id="title"></h2></div><button id="insideOpen" aria-haspopup="dialog" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2H2v16h16V2h-6M9 18v-6m0-4V2M9 9h5m2 0h2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>室内图</button><button id="mapReturn" hidden>回走线</button><button id="filterJump" hidden>筛选</button><button id="locate">定位</button><button id="fit">全图</button><button id="expand" title="展开地图" aria-label="展开地图">⛶</button></div>
  <div class="paper" id="paper">
   <svg id="map" role="img" aria-label="简体中文游戏地图，单指拖动，双指捏合或张开缩放" xmlns="http://www.w3.org/2000/svg">
    <defs><clipPath id="crop"><rect id="clip" width="2048" height="1520"/></clipPath></defs>
-   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="survey"></g><g id="storyPlan" pointer-events="none"></g><g id="print"></g><g id="ink"></g><g id="zones"></g></g><g id="threats"></g>
+   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="survey"></g><g id="storyPlan" pointer-events="none"></g><g id="print"></g><g id="ink"></g><g id="zones"></g><g id="roomPlate" pointer-events="none"></g></g><g id="threats"></g>
    <g id="route"></g><g id="fieldPins" pointer-events="none" aria-hidden="true"></g><g id="symbols"></g><g id="leaders"></g><g id="pins"></g><g id="player"></g>
   </svg>
   <div id="mapHint" role="tooltip" hidden></div>
@@ -54,5 +55,38 @@
 </aside>
 </main>
 <dialog id="dialog"><div class="head"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="content"></div></dialog>
-<script src="data.js?v=491"></script><script src="routes.js?v=491"></script><script src="flow.js?v=491"></script><script src="threats.js?v=491"></script><script src="stops.js?v=491"></script><script src="checks.js?v=491"></script><script src="field.js?v=491"></script><script src="map-icons.js?v=491"></script><script src="gestures.js?v=491"></script><script src="app.js?v=491"></script>
+<dialog id="inside" aria-labelledby="insideTitle">
+ <div class="rmTop">
+  <div class="rmName"><small id="insideDistrict"></small><h2 id="insideTitle"></h2></div>
+  <select aria-label="切换室内地点" id="roomSite"></select>
+  <button id="insideClose" title="返回原来的地图" aria-label="关闭室内图">×</button>
+ </div>
+ <div class="rmLayout">
+  <div class="rmMain">
+   <div class="rmTools"><div id="roomTabs" role="group" aria-label="选择楼层"></div><button id="roomTrail" aria-pressed="true">路线</button><button id="roomLoot" aria-pressed="true">物资</button><button id="roomCollect" aria-pressed="true">收藏</button><button id="roomQuest" aria-pressed="false">任务</button></div>
+   <div id="roomPage">
+    <svg id="roomSheet" role="group" aria-label="房间俯视图，支持拖动和双指缩放" xmlns="http://www.w3.org/2000/svg">
+     <defs>
+      <pattern id="rmHatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M-1 1 1-1 M0 8 8 0M7 9 9 7" stroke="#614a33" stroke-opacity=".19" stroke-width="1.1"/></pattern>
+      <pattern id="rmGrid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M0 34V0H34" stroke="#725f45" stroke-opacity=".105" fill="none"/></pattern>
+      <pattern id="rmGrain" width="73" height="57" patternUnits="userSpaceOnUse"><path d="m8 38 1-1M30 34h.5M60 6l2-.5m-13 45 1 .5M17 10l1-.3" stroke="#65593b" stroke-opacity=".15" stroke-linecap="round" stroke-width="1.25"/></pattern>
+     </defs>
+     <rect width="100%" height="100%" fill="url(#rmGrid)"/>
+     <g id="rmGround"></g><rect width="100%" height="100%" fill="url(#rmGrain)" pointer-events="none"/>
+     <g id="rmNotes" pointer-events="none"></g><g id="rmTrack" pointer-events="none"></g>
+     <g id="rmIcons" pointer-events="none"></g><g id="rmPins"></g>
+    </svg>
+    <div id="rmNorth" aria-hidden="true">北<svg width="20" height="24" viewBox="0 0 20 24"><path d="M10 1 18 22 10 17 2 22Z" fill="#f8edcf" stroke="currentColor" stroke-width="1.6"/><path d="M10 1 10 17 2 22Z" fill="currentColor"/></svg></div>
+    <div id="roomBtns"><button id="roomIn" aria-label="放大室内图">＋</button><button id="roomOut" aria-label="缩小室内图">−</button><button id="roomFit">全层</button></div>
+    <div id="rmScale" aria-hidden="true"></div><div id="rmHover" role="tooltip" hidden></div>
+   </div>
+   <div id="roomRead"><button id="roomPrev" aria-label="上一步">‹</button><div aria-live="polite" aria-atomic="true"><b id="roomNow"></b><span id="roomDetail"></span></div><button id="roomNext" aria-label="下一步">›</button></div>
+  </div>
+  <section id="roomPanel" aria-label="楼层路线和物品">
+   <div id="roomOverview"></div><div id="roomStops"></div><div id="roomItems"></div>
+   <p class="rmEvidence">按游戏关卡构件复原。点步骤或物品可定位，地图支持拖动和双指缩放。</p>
+  </section>
+ </div>
+</dialog>
+<script src="data.js?v=50"></script><script src="routes.js?v=50"></script><script src="flow.js?v=50"></script><script src="threats.js?v=50"></script><script src="stops.js?v=50"></script><script src="checks.js?v=50"></script><script src="field.js?v=50"></script><script src="map-icons.js?v=50"></script><script src="gestures.js?v=50"></script><script src="rooms.js?v=50"></script><script src="inside.js?v=50"></script><script src="app.js?v=50"></script>
 </body></html>

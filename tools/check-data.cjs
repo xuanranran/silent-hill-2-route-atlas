@@ -209,7 +209,7 @@ assert(pages.some(s=>s.mid==='Toluca_Prison_OW_2F'&&s.gates.some(g=>g.key==='小
 assert(pages.some(s=>s.mid==='Labyrinth_FearPathUp'&&s.gates.some(g=>g.kind==='缝')&&s.gates.some(g=>g.kind==='梯')));
 // Protect the approach on BOTH sides of a threshold. Merely intersecting a
 // room's label (or a still locked door) is insufficient to pass this check.
-assert.equal(D.meta.version,'4.9.1');
+assert.equal(D.meta.version,'5.0');
 for(const key of 'BCA')asset('assets/markers/DecalLabPathsSigns_01_'+key+'_TBA.webp');
 totals.guardedPoints=0;
 function stage(id){
@@ -299,7 +299,10 @@ interact(68,'门',312,472,'北门');interact(68,'门',364,499,'接待');interact
 gateSequence(69,'门破门翻门门门');
 trace(69,[[309,380],[309,403],[360,403],[386,403],[386,394],[404,394],[427,408],[428,422],[421,458],[421,481],[457,500],[488,509],[516,481],[602,481],[602,537],[629,537]]);
 avoid(69,[[391,400,391,412],[476,468,476,490]]);
-interact(70,'翻',350,352.7344,'右窗');
+// Use the actual east window of the laundry and the north restaurant
+// window. Both differ from the old sketch on the street map.
+interact(70,'翻',351.22795,350.87419,'右窗');
+interact(70,'翻',312.17579,454.0068,'北窗');
 trace(90,[[415.5,224.6],[397,388],[364,440],[367.5,460],[383,503],[398,503],[448,496]]);
 trace(91,[[402,496],[402,469],[427,460],[435,440],[547,418],[547,425.5],[580,425.5],[580,447],[580,425.5],[616,425.5],[616,388],[577.7,367],[577.7,306],[628.5,306],[628.5,343.8],[668.5,343.8],[668.5,306],[697,307],[732,307],[732,335],[706.5,335],[732,335],[734,290],[716,245],[704,274],[687,256]]);
 avoid(91,[[406,479,433,479],[703,323,726,323],[640,295,640,335],[660,295,660,335],[642,334,659,334]]);

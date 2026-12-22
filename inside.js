@@ -1,0 +1,498 @@
+'use strict';
+// Interior views have their own camera. Returning restores the same route,
+// selected collectible, visit, playback position and street map scale.
+const RoomGuide=(()=>{
+ const rooms=window.ROOMS;
+ const byId=new Map(rooms.map(b=>[b.id,b]));
+ const roomsByPoint=new Map();
+ for(const b of rooms)for(const [i,f]of b.floors.entries())for(const id of Object.keys(f.items))if(!roomsByPoint.has(id))roomsByPoint.set(id,{b,i});
+ const cityPoints=new Map(window.BOOK.points.map(p=>[p.id,p]));
+ const names={CityEast:'南谷东部 · 表世界',CityWest:'南谷西部 · 表世界',CityEastOW:'南谷东部 · 里世界',CityWestOW:'南谷西部 · 里世界'};
+ const startAt={5:'flower',6:'martin',7:'bar',8:'music',9:'saul',10:'saul',11:'bar',34:'park',35:'motel',36:'heaven',37:'theater',69:'saveOW',70:'burgOW',71:'laundry',72:'parkNight'};
+ const groups={loot:['drink','syringe','handgun','shotgun','rifle'],collect:['memo','photo','glimpse'],quest:['quest']};
+ const colors={quest:'#20512a',save:'#8e1218',glimpse:'#60358a',memo:'#805013',photo:'#ac148e'};
+ const flags={trail:true,loot:true,collect:true,quest:false};
+ const explain=s=>String(s||'').replace(/\{(\w+)\}/g,(_,id)=>answer(id));
+ const activeGroup=k=>Object.keys(groups).find(g=>groups[g].includes(k))||'fixed';
+ const opened=()=>!!$('inside').open;
+ let base='',b=null,fi=0,item=null,step=-1,catalog=[],hit=[],roomPool=[],initial='',activeVisit=null;
+ let W=1,H=1,z=1,center=[0,0],initialScale=1,scale=1,release,frame=0;
+ const floor=()=>b.floors[fi];
+ const point=([x,y])=>[W/2+(x-center[0])/scale,H/2+(y-center[1])/scale];
+ const stage=()=>state.i+1;
+ function eligible(s){
+  if(!s)return false;
+  if(activeVisit)return s.stages.includes(72);
+  return !s.visitOnly
+ }
+ function here(){
+  const p=roomsByPoint.get(selected?.id);
+  if(!isRoute()&&!MapIcons.full())return p?.b.mid===mi?.id?{...p,point:selected.id}:null;
+  const matches=rooms.filter(q=>q.mid===mi?.id&&eligible(q));
+  if(!matches.length)return null;
+  if(isRoute()){
+   const n=stage(),j=leg??(fraction>.00005&&segments.length?sheet().tags.findIndex(t=>t.i>=RouteFlow.pose(segments,(segments.at(-1).start+segments.at(-1).len)*fraction).edge.source):0);
+   const det=sheet().tags[j]?.room;
+   if(leg===null&&fraction<=.00005){
+    const main=matches.find(q=>q.id===startAt[n]);
+    if(main)return {b:main,i:n===11?1:0}
+   }
+   if(det&&matches.includes(byId.get(det[0])))return {b:byId.get(det[0]),i:det[1],j:det[2]};
+   for(const q of matches){
+    const a=q.links.find(([no,lo,hi])=>n===no&&j>=lo&&j<=hi);
+    if(a)return {b:q,i:a[3]}
+   }
+   const near=matches.find(q=>q.stages.includes(n)&&q.links.length)||matches.find(q=>q.stages.includes(n));
+   if(near)return {b:near,i:near.links.find(k=>k[0]===n)?.[3]||0}
+  }
+  return {b:matches[0],i:0}
+ }
+ function sync(){
+  activeVisit=MapIcons.visit(mi);
+  const v=here(),btn=$('insideOpen');
+  btn.hidden=!v;
+  if(v){
+   const title=v.b.local?'局部图':'室内图';
+   btn.lastChild.textContent=title;
+   btn.title='查看'+title+' · '+v.b.name;btn.setAttribute('aria-label',btn.title)
+  }
+ }
+ function hash(){
+  if(!b||!opened())return;
+  const h='#room-'+b.id+(activeVisit?'~night':'')+'-'+(fi+1)+(step>=0?'-step-'+(step+1):item&&item.id?'-pin-'+encodeURIComponent(item.id):'');
+  if(h!==location.hash)try{history.replaceState(history.state,'',h)}catch{}
+ }
+ function leave(restore=true){
+  if(!opened())return;
+  release();cancelAnimationFrame(frame);frame=0;
+  $('inside').close();$('rmHover').hidden=true;
+  if(restore)try{history.replaceState(history.state,'',base||location.pathname+location.search)}catch{}
+  b=null;item=null;hit=[]
+ }
+ function follow(h){
+  const a=/^#room-([a-zA-Z0-9]+)(?:~night)?-(\d+)(?:-(step|pin)-(.+))?$/.exec(h);
+  if(!a||!byId.has(a[1]))return false;
+  const q=byId.get(a[1]),index=+a[2]-1;
+  if(!Number.isInteger(index)||!q.floors[index])return false;
+  let pin='';
+  if(a[3]==='pin')try{pin=decodeURIComponent(a[4])}catch{}
+  const stageNo=q.stages.includes(72)&&(h.includes('~night-')||q.visitOnly)?72:q.links.find(v=>v[3]===index)?.[0]||q.stages[0];
+  stop();go(stageNo-1);
+  show({b:q,i:index,point:pin,j:a[3]==='step'?Number(a[4])-1:null});
+  return true
+ }
+ function show(v){
+  if(!v)return;
+  resetGesture();stop();
+  if($('dialog').open)$('dialog').close();
+  base=location.hash;
+  activeVisit=MapIcons.visit(mi);
+  if(!eligible(v.b)&&v.b.stages.includes(72)){activeVisit=plates[71].visit}
+  initial=v.point||'';
+  const opt=q=>'<option value="'+esc(q.id)+'">'+(q.local?'· ':'')+esc(q.name)+'</option>';
+  roomPool=rooms.filter(eligible);
+  const districts=[v.b.mid,...Object.keys(names).filter(k=>k!==v.b.mid)];
+  $('roomSite').innerHTML=districts.map(k=>{
+   const sites=roomPool.filter(q=>q.mid===k).sort((a,b)=>Number(b.stages.includes(stage()))-Number(a.stages.includes(stage())));
+   return sites.length?'<optgroup label="'+esc(activeVisit?activeVisit.title:names[k])+'">'+sites.map(opt).join('')+'</optgroup>':''
+  }).join('');
+  flags.trail=true;flags.collect=true;flags.loot=true;flags.quest=!!initial&&cityPoints.get(initial)?.category==='quest';
+  if(!opened())$('inside').showModal();
+  selectSite(v.b,v.i,v.j)
+ }
+ function selectSite(site,index=0,j=null){
+  b=site;fi=index;
+  $('roomSite').value=b.id;
+  $('insideTitle').textContent=b.name;
+  $('insideDistrict').textContent=(activeVisit?activeVisit.title:names[b.mid])+'　/　'+(b.local?'局部图':'室内图');
+  $('roomTabs').innerHTML=b.floors.map((q,k)=>'<button data-floor="'+k+'">'+esc(q.name)+'</button>').join('');
+  gotoFloor(index,j,initial);initial=''
+ }
+ function entriesFor(f){
+  const pinned=MapIcons.selectedTasks()&&isRoute()&&!state.hiddenIcons.includes('quest');
+  const picked=pinned?sheet().questIDs||[]:[];
+  const output=[];
+  for(const [id,a]of Object.entries(f.items)){
+   const p=cityPoints.get(id);
+   if(!allowed(p)||MapIcons.onlyZero(p)&&!state.allCandidates)continue;
+   if(activeVisit&&!activeVisit.points.includes(id))continue;
+   if(!activeVisit&&p.category==='save'&&plates[71].visit.points.includes(id))continue;
+   const k=p.symbol||p.category;
+   const focus=id===initial||id===item?.id;
+   if(output.some(v=>v.name===p.name&&v.k===k&&dist(a.xy,v.xy)<4))continue;
+   const g=activeGroup(k);
+   output.push({id,xy:a.xy,name:p.name,note:a.note,k,num:p.number,ng:p.ngplus,g,focus,
+     locked:!flags.quest&&g==='quest'&&!picked.includes(id),
+     disabled:g!=='quest'&&state.hiddenIcons.includes(k)&&!focus})
+  }
+  for(const [j,v] of f.extra.entries()){
+   if(v.kind==='ng'&&!state.ng||activeVisit&&v.kind!=='night')continue;
+   const k=v.kind==='save'?'save':v.kind==='read'?'memo':'quest';
+   output.push({...v,id:'local'+j,k,g:activeGroup(k),ng:v.kind==='ng',locked:k==='quest'&&!flags.quest&&!(pinned&&b.stages.includes(stage()))})
+  }
+  return output
+ }
+ function gotoFloor(i,j=null,id=''){
+  fi=Math.min(b.floors.length-1,Math.max(0,i));const f=floor();
+  for(const [k,t]of [...$('roomTabs').children].entries())t.setAttribute('aria-pressed',String(fi===k));
+  $('roomOverview').innerHTML=(f.alert?'<div class="rmWarn">'+esc(f.alert)+'</div>':'')+
+   '<div>'+esc(explain(f.note))+'</div><div class="rmLegend">'+(f.lines.length?'<span><i></i>去程</span><span><i class="wayBack"></i>折返</span>':'')+
+   (f.lines.some(q=>q[0])?'<span><i class="detour"></i>支路</span>':'')+(f.ports.length?'<span><i class="opening"></i>通行口</span>':'')+'</div>';
+  step=-1;item=null;catalog=entriesFor(f);
+  item=id?catalog.find(p=>p.id===id)||null:null;
+  if(item){item.disabled=false;item.locked=false;flags[item.g]=true}
+  if(!item&&f.steps.length)step=Number.isInteger(j)&&j>=0&&j<f.steps.length?j:0;
+  $('roomPanel').scrollTop=0;
+  $('inside').querySelector('.rmLayout').scrollTop=0;
+  paintGround();listing();fitRoom();announce();
+  if(item)locate(item.xy,1.82);
+  if(Number.isInteger(j)||item)expose()
+ }
+ function enabled(p){
+  if(p.g==='quest')return flags.quest||!p.locked;
+  return p.g==='fixed'||flags[p.g]&&!p.disabled
+ }
+ function toggle(g){
+  const arr=catalog.filter(t=>t.g===g);
+  if(g==='trail')flags.trail=!flags.trail;
+  else{
+   const active=arr.some(enabled);flags[g]=!active;
+   for(const v of arr){v.disabled=active;v.locked=active}
+   if(item&&!enabled(item))item=null
+  }
+  // If every newly requested marker lies outside a manual zoom, show the
+  // full floor. Otherwise preserve the reader's current close-up.
+  const added=arr.filter(enabled);
+  const within=p=>{const [x,y]=point(p.xy);return x>=10&&x<=W-10&&y>=10&&y<=H-10};
+  listing();
+  if(g!=='trail'&&added.length&&!added.some(within))fitRoom();else paint();
+  announce()
+ }
+ function listing(){
+  const f=floor();
+  for(const k of ['trail','loot','collect','quest']){
+   const btn=$('room'+k[0].toUpperCase()+k.slice(1)),rows=catalog.filter(v=>v.g===k);
+   btn.hidden=k==='trail'?!f.steps.length:!rows.length;
+   btn.setAttribute('aria-pressed',String(k==='trail'?flags.trail:rows.some(enabled)))
+  }
+  $('roomStops').innerHTML=(f.steps.length?'<h3 class="rmLabel">楼层路线</h3>':'')+f.steps.map((s,j)=>
+   '<button class="rmStop'+(s.kind==='one'?' risk':'')+'" data-rstep="'+j+'"><b>'+pad(j+1)+'</b><span>'+esc(s.name)+'</span>'+(s.kind==='one'?'<small>单向</small>':s.side?'<small>支路</small>':'')+'</button>').join('');
+  const shown=catalog.filter(enabled);
+  const items=shown.map(p=>{
+   const icon=p.k==='save'?D.markers.save:D.field.icons[p.k]?.src;
+   const label=p.k==='save'?'存档点':p.kind==='read'?'可读物':D.field.icons[p.k].title;
+   return '<button class="rmItem" data-rpin="'+catalog.indexOf(p)+'"><i><img src="'+esc(icon)+'" alt=""></i><span>'+esc(p.name)+'</span><small>'+esc(p.ng?'新游戏＋':label+(p.num?' '+pad(p.num):''))+'</small></button>'
+  }).join('');
+  const hidden=catalog.some(p=>p.g==='quest'&&!enabled(p));
+  $('roomItems').innerHTML=(shown.length||hidden?'<h3 class="rmLabel">本层物品</h3>':'')+items+(hidden?'<p>点「任务」查看本层任务道具。</p>':'')
+ }
+ function announce(){
+  const f=floor(),s=f.steps[step],q=item||s;
+  $('roomNow').textContent=item?item.name+(item.num?'　'+pad(item.num):''):s?pad(step+1)+' / '+pad(f.steps.length)+'　'+s.name:f.name;
+  $('roomDetail').textContent=explain(q?.note||f.note);
+  $('roomRead').classList.toggle('warn',s?.kind==='one'&&!item);
+  $('roomPrev').disabled=fi===0&&step<=0&&!item;
+  $('roomNext').disabled=fi===b.floors.length-1&&step>=f.steps.length-1&&!item;
+  for(const v of $('roomPanel').querySelectorAll('button')){
+   const current=item?+v.dataset.rpin===catalog.indexOf(item):+v.dataset.rstep===step;
+   v.classList.toggle('selected',current);
+   if(current)v.setAttribute('aria-current','step');else v.removeAttribute('aria-current')
+  }
+  hash()
+ }
+ function expose(){
+  const panel=$('roomPanel'),sel=panel.querySelector('button.selected');
+  const layout=$('inside').querySelector('.rmLayout');
+  if(layout.scrollHeight>layout.clientHeight+2)layout.scrollTop=0;
+  else if(sel){
+   const rect=sel.getBoundingClientRect(),b=panel.getBoundingClientRect();
+   if(rect.top<b.top||rect.bottom>b.bottom)panel.scrollTop+=rect.top-b.top-44
+  }
+ }
+ function choose(j){
+  const f=floor();
+  if(j<0){if(fi>0)gotoFloor(fi-1,b.floors[fi-1].steps.length-1);return}
+  if(j>=f.steps.length){if(fi<b.floors.length-1)gotoFloor(fi+1);return}
+  step=j;item=null;if(!flags.trail){flags.trail=true;listing()}
+  locate(f.steps[j].xy,1.52);announce();expose()
+ }
+ function pick(p){
+  item=p;
+  locate(p.xy,2.05);announce();expose()
+ }
+ function advance(by){
+  if(item){
+   const s=floor().steps;
+   const j=s.reduce((best,t,k)=>dist(t.xy,item.xy)<dist(s[best].xy,item.xy)?k:best,0);
+   item=null;choose(j);return
+  }
+  choose(step+by)
+ }
+
+
+ function paintGround(f=floor(),g=$('rmGround'),mini=false){
+  g.replaceChildren();
+  const path=(d,attrs={})=>el('path',{d,'stroke-linejoin':'round','fill-rule':'evenodd',...attrs},g);
+  path(f.foot,{fill:'#f6f0da',stroke:'#897c60','stroke-width':5});
+  path(f.furniture,{fill:'#cebc99',stroke:'#89775c','stroke-width':2.5});
+  if(!mini)path(f.furniture,{fill:'url(#rmHatch)'});
+  for(const [x,y,r,t,axis]of f.stair){
+   el('rect',{x,y,width:r-x,height:t-y,fill:'#d6caa9',stroke:'#79684f','stroke-width':3},g);
+   for(let i=1;i<12;i++){
+    const x1=x+(r-x)*i/12,y1=y+(t-y)*i/12;
+    path(axis==='x'?'M'+x1+' '+y+'V'+t:'M'+x+' '+y1+'H'+r,{stroke:'#887964','stroke-width':3.2})
+   }
+  }
+  path(f.walls,{'data-walls':'',fill:'#4f4639',stroke:'#3e372b','stroke-width':3});
+  for(const [x,y,a,title,d]of f.ports){
+   const portal=el('g',{transform:'translate('+x+' '+y+') rotate('+a+')'},g);
+   el('title',{},portal).textContent=title;
+   el('rect',{x:-d/2,y:-9,width:d,height:18,rx:4,fill:title==='单向窗'?'#e78747':'#f3bf61',stroke:'#76522c','stroke-width':4},portal);
+   if(/窗|洞|缝/.test(title))el('path',{d:'M'+(-d/2)+' -19h'+d+'M'+(-d/2)+' 19h'+d,stroke:'#7d592f','stroke-width':4},portal)
+  }
+ }
+ function fitRoom(){
+  if(!b)return;
+  const f=floor();release();z=1;center=[f.w/2,f.h/2];paint()
+ }
+ function move(z1,cp){
+  if(!opened()||!b)return;
+  const f=floor();z=Math.min(18,Math.max(1,z1));scale=initialScale/z;
+  center=cp.map((n,k)=>{
+   const v=k===0?f.w:f.h,view=(k===0?W:H)*scale;
+   const edge=Math.min(v/2,.31*view);
+   return z===1?v/2:Math.min(v-edge,Math.max(edge,n))
+  });paint()
+ }
+ function locate(xy,desired){move(Math.min(5,Math.max(z,desired)),xy)}
+ function drawTrack(track,side){
+  const g=$('rmTrack'),pts=track.map(point),size=W<520?4.6:5.9;
+  // Split coincident portions so the trip out of a room has its own arrows.
+  const legs=RouteFlow.layout(pts,pts.map(()=>'-'),Math.min(size+1,45/scale),[]);
+  const runs=[];
+  for(const e of legs){
+   const back=e.mode==='^',paired=e.pair&&e.gap>size*.75;
+   let last=runs.at(-1);
+   if(!last||last.back!==back||last.paired!==paired){
+    last={back,paired,edges:[],d:'M'+e.a.join(' ')};runs.push(last)
+   }
+   last.d+='L'+e.b.join(' ');last.edges.push(e)
+  }
+  for(const edge of [true,false])for(const r of runs){
+   const red=state.color==='red'&&!side&&!r.back,blue=side||r.back;
+   const color=edge?(red?'#f5eedb':blue?'#153950':'#123f37'):(red?'#99201b':blue?'#9acfff':'#79f2d2');
+   const width=(r.paired?size*.8:size)+(edge?1.3:-1.6);
+   el('path',{d:r.d,stroke:color,'stroke-width':width,'stroke-dasharray':side?'8 6':'none',fill:'none','stroke-linejoin':'round','stroke-linecap':'round'},g);
+  }
+  if(side)return;
+  const gap=W<550?37:49;
+  let next=gap*.62;
+  for(const e of legs){
+   for(;next<e.len;next+=gap){
+    const x=e.a[0]+(e.b[0]-e.a[0])*next/e.len,y=e.a[1]+(e.b[1]-e.a[1])*next/e.len;
+    if(x<0||y<0||x>W||y>H)continue;
+    el('path',{d:'M-3.5 -3.7 2 0-3.5 3.7h3L5 0 -0.5 -3.7Z',transform:'translate('+x+' '+y+') rotate('+e.angle+') scale('+(e.pair?.73:.89)+')',fill:e.mode==='^'?'#123451':state.color==='red'?'#fff3da':'#123d33'},g)
+   }
+   next-=e.len
+  }
+ }
+ function paint(){
+  if(!b||!opened())return;
+  const surface=$('roomSheet'),f=floor();
+  W=surface.clientWidth;H=surface.clientHeight;
+  if(!W||!H)return;
+  initialScale=Math.max(f.w/(W-21),f.h/(H-22));scale=initialScale/z;
+  $('rmGround').setAttribute('transform','translate('+point([0,0]).join(' ')+') scale('+(1/scale)+')');
+  for(const k of ['rmNotes','rmTrack','rmIcons','rmPins'])$(k).replaceChildren();
+  $('rmHover').hidden=true;hit=[];
+  const unit=[20,50,100,200,300,500,1000,2000].filter(k=>k/scale<Math.min(92,W*.19)).at(-1)||20;
+  $('rmScale').textContent=unit<100?unit+' cm':unit/100+' m';$('rmScale').style.width=unit/scale+'px';
+  $('roomOut').disabled=z<=1;$('roomIn').disabled=z>=18;
+  const small=W<520,rad=small?10:12,outdoors=!!b.local;
+  const busy=[[0,0,46,57],[W-51,0,51,126],[0,H-31,118,31]];
+  const visible=(x,y,p=0)=>x>=-p&&x<=W+p&&y>=-p&&y<=H+p;
+  const clashes=(rect,gap=3)=>busy.some(q=>overlap(q,rect,gap)>0);
+  const box=(x,y,r)=>[x-r,y-r,r*2,r*2];
+  // Keep the actual ground point fixed even when marks share a desk.
+  function arrange(x,y,r,offset=false,indoorItem=false){
+   if(!offset&&!clashes(box(x,y,r)))return [x,y];
+   for(let k=1;k<=7;k++)for(let j=0;j<12;j++){
+    const angle=j*Math.PI/6,t=(r+5)*(1+k*.78),a=x+t*Math.cos(angle),b=y+t*Math.sin(angle);
+    if(!visible(a,b,-r-4)||clashes(box(a,b,r)))continue;
+    if(indoorItem&&!outdoors&&k<4){
+     const building=$('rmGround').firstChild;
+     const local=(x1,y1)=>new DOMPoint(center[0]+(x1-W/2)*scale,center[1]+(y1-H/2)*scale);
+     if(building?.isPointInFill&&building.isPointInFill(local(x,y))&&!building.isPointInFill(local(a,b)))continue;
+     const walls=$('rmGround').querySelector('[data-walls]');
+     if(walls?.isPointInFill){
+      const length=Math.hypot(a-x,b-y),n=Math.max(2,Math.ceil(length/1.7));
+      let crossed=false;
+      for(let j=1;j<=n;j++)if(walls.isPointInFill(local(x+(a-x)*j/n,y+(b-y)*j/n))){crossed=true;break}
+      if(crossed)continue
+     }
+    }
+    return [a,b]
+   }
+   return [x,y]
+  }
+  function leader(x,y,a,b,color,g){
+   if(Math.hypot(x-a,y-b)<1.5)return;
+   for(const [stroke,width]of [['#fff9e5',3],[color,1.35]])el('line',{x1:x,y1:y,x2:a,y2:b,stroke,'stroke-width':width,'pointer-events':'none'},g);
+   el('circle',{cx:x,cy:y,r:3.3,fill:color,stroke:'#fdf5dc','stroke-width':1.2},g)
+  }
+  if(flags.trail)for(const [mode,route]of f.lines)drawTrack(route,mode);
+  const stepPoints=[];
+  if(flags.trail)for(const [j,t]of f.steps.entries()){
+   const [x,y]=point(t.xy);
+   if(!visible(x,y,1))continue;
+   const [a,b1]=arrange(x,y,rad);
+   busy.push(box(a,b1,rad));stepPoints.push({x,y,a,b:b1,t,j});
+  }
+  const marks=[];
+  for(const q of catalog.filter(enabled)){
+   const [x,y]=point(q.xy);if(!visible(x,y,1))continue;
+   const r=(q===item?15:small?10:12);
+   // Two stages can award different objects at the same machine. Share
+   // the symbol while keeping both entries independently selectable.
+   const colocated=marks.find(v=>v.q.k===q.k&&Math.hypot(v.x-x,v.y-y)<1.5);
+   if(colocated){
+    const other=colocated.q;
+    if(q===item)colocated.q=q;
+    colocated.also=q===item?other:q;
+    continue
+   }
+   const [a,b1]=arrange(x,y,r,false,true);
+   busy.push(box(a,b1,r));marks.push({x,y,a,b:b1,q,r})
+  }
+  const iconG=$('rmIcons'),pinG=$('rmPins');
+  for(const p of marks)leader(p.x,p.y,p.a,p.b,colors[p.q.k]||'#103c63',iconG);
+  for(const p of stepPoints)leader(p.x,p.y,p.a,p.b,p.t.kind==='one'?'#89450c':'#155647',iconG);
+  for(const {a,b:b1,q,r,x,y,also}of marks){
+   const href=q.k==='save'?D.markers.save:D.field.icons[q.k].src;
+   const g=el('g',{transform:'translate('+a+' '+b1+')','data-local-id':q.id},iconG);
+   if(item===q)el('circle',{r:r+4,fill:'#fff8d5',stroke:colors[q.k]||'#103c63','stroke-width':2},g);
+   el('image',{href,x:-r,y:-r,width:2*r,height:2*r,style:'filter:drop-shadow(0 0 1px #fffdf3) drop-shadow(0 0 1px #fffdf3)'},g);
+   hit.push({x:a,y:b1,r:r+3,q,also})
+  }
+  for(const {a,b:b1,t,j}of stepPoints){
+   const selected=j===step&&!item,c=t.kind==='one'?['#65310f','#ffdf93']:t.side?['#203f65','#c9e2ff']:['#0d4137','#a3f5dc'];
+   const g=el('g',{transform:'translate('+a+' '+b1+')',class:'click','data-local-step':j},pinG);
+   if(selected)el('circle',{r:rad+3.4,fill:c[0],stroke:'#fff8d7','stroke-width':2},g);
+   el('circle',{r:rad,fill:selected?c[1]:c[0],stroke:selected?c[0]:c[1],'stroke-width':1.7},g);
+   el('text',{'font-size':small?11:13,'font-weight':700,'text-anchor':'middle',y:.8,'dominant-baseline':'middle',fill:selected?c[0]:c[1]},g).textContent=j+1;
+   el('title',{},g).textContent=(j+1)+' '+t.name;
+   clickable(g,(j+1)+' '+t.name,()=>choose(j))
+  }
+  // Give room names and special doorway labels a small choice of positions.
+  const cost=([x,y,w,h])=>{let n=0;for(const [m,ps] of f.lines){
+   if(!flags.trail)break;
+   for(let i=1;i<ps.length;i++)if(crossesBox(point(ps[i-1]),point(ps[i]),[x,y,w,h]))n++
+  }return n};
+  function label(x,y,title,portal=false){
+   const size=portal?(small?10:11):(small?12:Math.min(21,Math.round(15+2*Math.log2(z))));
+   const width=title.length*size+6,height=size+6;
+   const tries=portal?[[0,-19],[0,20],[width/2+12,0],[-width/2-12,0]]:[[0,0],[0,-height*.8],[0,height*.8],[width*.38,0],[-width*.38,0],[0,-height*1.4],[0,height*1.4]];
+   let chosen,score=Infinity;
+   for(const [dx,dy]of tries){
+    const r=[x+dx-width/2,y+dy-height/2,width,height];
+    if(r[0]<2||r[1]<2||r[0]+width>W-2||r[1]+height>H-2||clashes(r,1))continue;
+    const n=cost(r)*110+Math.hypot(dx,dy);
+    if(n<score){chosen=r;score=n}
+   }
+   if(!chosen||score>105)return;
+   busy.push(chosen);
+   const [x1,y1]=chosen;
+   el('text',{x:x1+width/2,y:y1+height/2+1,'font-size':size,'font-weight':portal?700:600,'text-anchor':'middle','dominant-baseline':'middle','paint-order':'stroke',stroke:'#f7efd9','stroke-linejoin':'round','stroke-width':portal?3:4,fill:portal?'#81410b':'#493d2f'},$('rmNotes')).textContent=title
+  }
+  for(const v of f.labels){const [x,y]=point(v);if(visible(x,y))label(x,y,v[2])}
+  for(const v of f.ports){
+   const [x,y]=point(v);
+   if(visible(x,y)&&((v[3]!=='门'&&z>=1.2)||!flags.trail&&v[3]!=='门'||v[3]==='单向窗'))label(x,y,v[3],true)
+  }
+ }
+
+
+ // Use the floor associated with this step, even when several floors have
+ // the same XY position. The full plotted arc still controls play and seek.
+ function miniPlan(){
+  const t=isRoute()&&!original&&leg!==null&&sheet().tags[leg];
+  if(!t?.room)return null;
+  const [k,i]=t.room,site=byId.get(k),f=site.floors[i];
+  const range=sheet().interiors?.find(([id,floor,a,e])=>id===k&&floor===i&&a<=t.i&&e>=t.i);
+  if(!range||site.local||!f.paper)return null;
+  const toNative=q=>q.slice(0,2).map((v,k)=>f.paper[k]+v*mi.scale[k]);
+  return {from:range[2],to:range[3],site,f,toNative}
+ }
+ function inset(view,project,small){
+  const {f,site,from,to,toNative}=view;
+  const g=$('roomPlate'),w=mi.scale[0],h=mi.scale[1];
+  const [x,y]=f.paper;
+  const outer=el('g',{transform:'translate('+x+' '+y+') scale('+w+' '+h+')','data-plan':site.id,'data-floor':f.name},g);
+  const label=site.name+'　·　'+f.name,sz=small?11:14;
+  measure.font='600 '+sz+'px Body,sans-serif';
+  const wid=measure.measureText(label).width+24;
+  const chip=el('g',{'pointer-events':'none',transform:'translate('+(small?8:16)+' '+(small?8:16)+')','data-inset-label':''},$('symbols'));
+  el('rect',{width:wid,height:sz+16,rx:5,fill:'#1d3833'},chip);
+  el('text',{x:wid/2,y:sz/2+8,'font-size':sz,'font-weight':600,'text-anchor':'middle','dominant-baseline':'central',fill:'#edebd8'},chip).textContent=label;
+  obstacles.push([4,4,wid+20,sz+27,11]);
+
+  paintGround(f,el('g',{},outer),true);
+  const path=sheet().path.slice(from,to+1);
+  // Project one native centimetre with the street camera. The dialog
+  // keeps an independent pinch scale and may have been closed at any zoom.
+  const pxPerUnit=dist(project([1,0]),project([0,0]))/units;
+  const nodes=path.map(project),ptSize=Math.min(6.4,43*w*pxPerUnit);
+  const track=RouteFlow.layout(nodes,nodes.map(()=>'-'),Math.max(.6,ptSize),[]);
+  const areaLabels=[[0,0,wid+24,sz+29]];
+  for(const v of f.labels){
+   const [cx,cy]=screen(toNative(v));
+   const size=small?10:13,wt=size*v[2].length+5;
+   if(cx<wt/2||cx>dims()[0]-wt/2||cy<12||cy>dims()[1]-12)continue;
+   const r=[cx-wt/2,cy-size/2-2,wt,size+4];
+   if(areaLabels.some(q=>overlap(q,r,2))||track.some(e=>crossesBox(e.a,e.b,r)))continue;
+   areaLabels.push(r);obstacles.push(r);
+   el('text',{x:cx,y:cy,'font-size':size,fill:'#4e3e2a',stroke:'#f7eed9','stroke-width':3,'paint-order':'stroke','font-weight':600,'dominant-baseline':'middle','text-anchor':'middle'},$('symbols')).textContent=v[2]
+  }
+  return track
+ }
+ function bind(){
+  const surface=$('roomSheet');
+  release=MapGestures.attach(surface,()=>({center:opened()?center:null,zoom:z,scale}),move,()=>{});
+  surface.addEventListener('wheel',e=>{
+   e.preventDefault();const r=surface.getBoundingClientRect();
+   const amt=Math.max(1,Math.min(18,z*Math.exp(-Math.sign(e.deltaY)*.22)));
+   move(amt,[center[0]+(e.clientX-r.x-r.width/2)*scale*(1-z/amt),center[1]+(e.clientY-r.y-r.height/2)*scale*(1-z/amt)])
+  },{passive:false});
+  const hover=$('rmHover');
+  surface.addEventListener('pointermove',e=>{
+   if(e.buttons||e.pointerType==='touch'){hover.hidden=true;return}
+   const r=surface.getBoundingClientRect(),x=e.clientX-r.x,y=e.clientY-r.y;
+   const h=hit.find(t=>Math.hypot(x-t.x,y-t.y)<=t.r);
+   hover.hidden=!h;
+   if(h){
+    hover.textContent=h.q.name+(h.also?' / '+h.also.name:'')+'　'+explain(h.q.note);
+    hover.style.left=Math.max(5,Math.min(x+16,W-hover.offsetWidth-6))+'px';
+    hover.style.top=Math.max(5,Math.min(y+14,H-hover.offsetHeight-6))+'px'
+   }
+  });
+  surface.onpointerleave=()=>hover.hidden=true;
+  $('insideOpen').onclick=()=>show(here());
+  $('insideClose').onclick=()=>leave();
+  $('inside').oncancel=e=>{e.preventDefault();leave()};
+  $('inside').onclick=e=>{if(e.target===$('inside'))leave()};
+  $('roomSite').onchange=e=>{flags.quest=false;selectSite(byId.get(e.target.value))};
+  $('roomTabs').onclick=e=>{const t=e.target.closest('button');if(t)gotoFloor(Number(t.dataset.floor))};
+  $('roomPrev').onclick=()=>advance(-1);$('roomNext').onclick=()=>advance(1);
+  $('roomIn').onclick=()=>move(z*1.4,center);$('roomOut').onclick=()=>move(z/1.4,center);
+  $('roomFit').onclick=fitRoom;
+  $('roomStops').onclick=e=>{const t=e.target.closest('button');if(t)choose(+t.dataset.rstep)};
+  $('roomItems').onclick=e=>{const t=e.target.closest('button');if(t)pick(catalog[+t.dataset.rpin])};
+  for(const g of ['trail','loot','collect','quest'])$('room'+g[0].toUpperCase()+g.slice(1)).onclick=()=>toggle(g);
+  $('inside').onkeydown=e=>{
+   if(!opened()||e.target.closest('select')||e.altKey||e.ctrlKey||e.metaKey)return;
+   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();advance(e.key==='ArrowLeft'?-1:1)}
+  };
+  new ResizeObserver(()=>{if(!b||!opened())return;release();cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}).observe(surface)
+ }
+ return {sync,show,bind,opened,leave,follow,here,miniPlan,inset}
+})();

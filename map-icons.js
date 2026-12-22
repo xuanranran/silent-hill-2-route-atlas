@@ -129,11 +129,11 @@ const MapIcons=(()=>{
   }
   return a
  }
- function drawMain(){
+ function drawMain(indoor){
   const g=$('fieldPins');
   if(!mi||original||(!full()&&!isRoute())||EncounterLayer.focused())return;
   const [w,h]=dims(),slots=[],small=w<530;
-  const candidates=visible(mi).map(p=>({p,pt:screen(p.xy)})).filter(({pt:[x,y]})=>x>=0&&x<=w&&y>=0&&y<=h);
+  const candidates=visible(mi).filter(p=>!indoor||indoor.f.items[p.id]).map(p=>({p,pt:screen(indoor?indoor.toNative(indoor.f.items[p.id].xy):p.xy)})).filter(({pt:[x,y]})=>x>=0&&x<=w&&y>=0&&y<=h);
   // Nearby markers keep their world origin. Only the printed glyph moves,
   // with a fine leader when a second symbol occupies the same screen pixels.
   const priority={chainsaw:9,quest:6,photo:5,glimpse:5,memo:4};
@@ -252,7 +252,7 @@ const MapIcons=(()=>{
   hitList.length=0;leave();
   const b=$('mapLayers');b.hidden=!isRoute()||!mi||original;
   if(!b.hidden){
-   const count=visible(mi).length;
+   const count=RoomGuide.miniPlan()?0:visible(mi).length;
    b.textContent=count?'地图筛选 '+count:'地图筛选';b.title=visit(mi)?'夜间重访，仅筛选本段资源':'筛选本层的收藏品、物资和敌人，切换周目'
   }
  }

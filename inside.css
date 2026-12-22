@@ -1,0 +1,86 @@
+/* South Vale interior viewer */
+.title #insideOpen{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#a8f5da;border-color:#6cac96;background:#173c32;font-weight:bold}
+.title #insideOpen:hover{background:#285144}.title #insideOpen svg{width:16px;height:16px}
+#inside{max-width:none;max-height:none;width:min(96vw,1650px);height:min(94dvh,1120px);padding:0;overflow:hidden;box-shadow:0 22px 65px #020a09aa;background:#15231f}
+#inside[open]{display:flex;flex-direction:column}
+#inside .rmTop,#inside .rmTools,#roomTabs,#roomRead,.rmItem,.rmStop,.rmLabel{display:flex;align-items:center}
+#inside .rmTop{flex:none;gap:15px;padding:13px 19px 13px 22px;background:#253f38;border-bottom:1px solid #4b665c}
+.rmName{flex:1;min-width:0}.rmName small{display:block;font-size:12px;letter-spacing:.08em;color:#abd4c6}.rmName h2{font-size:clamp(19px,1.5vw,25px);line-height:1.35;letter-spacing:.04em}
+#roomSite{width:clamp(175px,24%,305px);min-width:0;max-width:44%;font-weight:550;color:#f1f2e3;font-size:14px;padding:9px}
+#insideClose{font-size:25px;padding:2px 9px;line-height:1.3;color:#d4e9dd}
+.rmLayout{display:grid;flex:1;min-height:0;grid-template-columns:minmax(0,1fr) clamp(286px,26%,387px)}
+.rmMain{display:flex;min-width:0;min-height:0;flex-direction:column}
+.rmTools{padding:10px 14px;gap:6px;flex-wrap:wrap}
+#roomTabs{gap:5px;margin-right:auto;flex-wrap:wrap}
+.rmTools button,#roomRead button,#roomBtns button{font-size:13px;padding:4px 11px;border-radius:6px;border:1px solid #526b62;white-space:nowrap;line-height:1.55;min-height:33px}
+.rmTools>button{color:#a3b4ac}.rmTools>button[aria-pressed=true]{border-color:#579782;color:#a3f3d6;background:#1d3d34}
+#roomTabs button{font-weight:bold;min-width:47px}#roomTabs button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:#11342c}
+#roomPage{position:relative;isolation:isolate;flex:1;min-height:0;overflow:hidden;border-radius:10px;margin:0 13px;box-shadow:inset 0 1px 8px #39221a33;background:radial-gradient(ellipse at 48% 48%,#e5ddc7 0,#d7ceb6 58%,#b8ae98 100%)}
+#roomSheet{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#roomSheet:active{cursor:grabbing}
+#rmPins .click{cursor:pointer;outline:none}#rmPins .click:focus-visible circle,#rmPins .click:hover circle{stroke:#fffcef;stroke-width:3}#rmGround{pointer-events:none}
+#rmNorth,#rmScale{position:absolute;display:grid;justify-items:center;pointer-events:none;color:#362a20;text-shadow:0 0 3px #f2e9d3;line-height:1.6}
+#rmNorth{left:14px;top:10px;font-family:Song,serif;font-size:13px;font-weight:bold}
+#rmScale{bottom:14px;left:14px;font-size:11px;font-weight:bold;border:solid currentColor;border-width:0 1.5px 2px;line-height:.62;white-space:nowrap}
+#roomBtns{display:flex;flex-direction:column;position:absolute;top:10px;right:10px;border-radius:8px;background:#172b26f5;box-shadow:0 1px 6px #15150f35}
+#roomBtns button{font-size:18px;min-width:36px;min-height:36px;padding:2px;border:0}
+#roomBtns #roomFit{font-size:12px;border-top:1px solid #5b7368}
+#rmHover{position:absolute;z-index:2;padding:6px 10px;background:#0c201fee;border:1px solid #8fc5b2;color:#f4f5ed;border-radius:6px;font-size:13px;pointer-events:none;max-width:min(315px,85%);line-height:1.55}
+#roomRead{flex:none;gap:12px;padding:12px 14px;min-height:74px;background:#15231f}#roomRead>div{flex:1;line-height:1.53;font-size:14px;min-width:0}
+#roomRead b{color:var(--mint);font-size:15px;display:block}#roomRead.warn b{color:#ffcd80}#roomRead span{color:#d2dcd5}#roomRead button{font-size:23px;padding:0 12px;min-width:39px}
+#roomPanel{min-width:0;overflow:auto;overscroll-behavior:contain;background:#1b2d28;border-left:1px solid #384f46;padding:17px 13px;scrollbar-width:thin;scrollbar-color:#4f6b61 transparent}
+#roomOverview{padding:0 5px;color:#cad9d1;font-size:13px;line-height:1.7}
+.rmWarn{color:#ffda9d;background:#453421;border-left:3px solid #e5ac60;border-radius:3px 7px 7px 3px;padding:9px 11px;margin:0 0 9px}
+.rmLabel{margin:16px 6px 6px;color:#a3c6b8;font-size:12px;letter-spacing:.1em;font-weight:bold;gap:9px}
+.rmLabel:after{content:"";height:1px;background:#394e45;flex:1}
+#roomPanel button{width:100%;text-align:left;border-color:transparent;font-size:14px;gap:10px;line-height:1.5;border-radius:7px;min-height:44px;padding:8px 9px}
+#roomPanel .selected,#roomPanel .selected:hover{background:#294b41;color:#acf8de;box-shadow:inset 3px 0 var(--mint)}
+.rmStop b,.rmItem i{flex:none;display:grid;place-items:center;width:25px;height:25px;border-radius:6px;color:#abe5ce;background:#284c42;font-size:12px;font-style:normal;font-weight:700}
+.rmStop[aria-current] b{background:var(--mint);color:#103b2f}
+.rmStop.risk b{background:#6a4420;color:#ffdf90}
+.rmItem i{background:#f2eada;padding:2px}.rmItem img{display:block;max-width:100%;max-height:21px}
+#roomPanel button small{margin-left:auto;white-space:nowrap;color:#abbbaf;font-size:11px}
+#roomPanel .rmEvidence,#roomItems p{color:#aeccc0;line-height:1.65;font-size:12px;margin:13px 6px 2px}
+#roomPanel .rmEvidence{padding-top:10px;border-top:1px solid #354a43;color:#97b2a7}
+#roomPanel button:hover{background:#264039}
+.rmLegend{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:12px;color:#bfd4c9;margin-top:10px}
+.rmLegend span{display:inline-flex;align-items:center;gap:5px}.rmLegend i{display:inline-block;width:17px;height:4px;background:#7cebc9}.rmLegend .detour{background:repeating-linear-gradient(90deg,#91bcff 0 5px,transparent 5px 8px)}.rmLegend .opening{background:#f8ca74;border:1px solid #513b22;height:6px}
+body:has(#inside[open]){overflow:hidden}
+@media(max-width:1000px){.title #insideOpen svg{display:none}#inside .rmTop{padding:11px 14px}.rmTools{padding:8px 10px}.rmTools button{font-size:12px;padding:3px 8px}#roomTabs button{min-width:36px}#roomPage{margin:0 8px}#roomRead{gap:9px;padding:10px}#roomPanel{padding:13px 10px}}
+@media(max-width:850px) and (orientation:portrait),(max-width:625px){
+ #inside{width:100%;height:100dvh;max-height:100dvh;border:none;border-radius:0}
+ #inside .rmTop{gap:7px;padding:calc(9px + env(safe-area-inset-top)) 9px 8px 12px}
+ .rmName small{font-size:10px}.rmName h2{font-size:17px;letter-spacing:0}
+ #roomSite{font-size:12px;padding:6px 3px;width:34%}
+ #insideClose{font-size:22px;padding:1px 5px;min-width:31px}
+ .rmLayout{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+ .rmMain{flex:none;min-height:auto}
+ #roomPage{flex:none;height:clamp(262px,46dvh,680px)}
+ .rmTools{gap:4px;padding:7px 8px}
+ .rmTools button,#roomTabs button{min-width:0;font-size:12px;min-height:31px;padding:3px 7px}
+ #roomTabs{gap:4px}
+ #roomRead{min-height:68px}#roomRead>div{font-size:12px}#roomRead b{font-size:13px}
+ #roomRead button{min-width:34px;padding:0 7px}
+ #roomPanel{overflow:visible;border-left:none;border-top:1px solid #3a554e;padding:13px 10px calc(15px + env(safe-area-inset-bottom))}
+ #rmNorth{left:9px;top:4px;font-size:11px}#rmNorth svg{width:15px;height:19px}
+ #roomBtns{top:6px;right:6px}#rmScale{bottom:12px;left:12px}
+}
+@media(max-width:570px){
+ .title:has(#insideOpen:not([hidden])) #number{display:none}
+ .title #insideOpen{padding:4px 6px;font-size:11px}
+ .title:has(#insideOpen:not([hidden])){gap:4px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #inside{width:100vw;height:100dvh;border-radius:0;max-height:100dvh}.rmLayout{display:grid;grid-template-columns:minmax(0,1fr) 240px;overflow:hidden}
+ #inside .rmTop{padding:4px 8px}.rmName small{display:none}.rmName h2{font-size:16px}
+ .rmTools{padding:4px 6px;gap:4px}.rmTools button,#roomTabs button{font-size:11px;min-height:26px;padding:2px 5px}
+ #roomPage{flex:1;height:auto}
+ #roomRead{padding:5px 8px;min-height:52px}#roomRead>div,#roomRead b{font-size:11px}
+ #roomPanel{overflow:auto}#roomPanel button{font-size:12px}
+}
+.rmLegend .wayBack{background:#96ceff}
+
+/* Isolate a step on its own floor. The street paper returns at “整段”. */
+#map:has(#roomPlate [data-plan]){background:radial-gradient(ellipse at 48% 42%,#e5ddc8,#d7cdb6 64%,#b6a991)}
+#native:has(#roomPlate [data-plan])>:not(#roomPlate){visibility:hidden}
+#paper:has(#roomPlate [data-plan])::after{content:"";position:absolute;inset:0;background:linear-gradient(#73573c13 1px,transparent 1px),linear-gradient(90deg,#73573c13 1px,transparent 1px);background-size:34px 34px;mix-blend-mode:multiply;pointer-events:none;z-index:0}
+#paper:has(#roomPlate [data-plan])>div,#paper:has(#roomPlate [data-plan])>button{z-index:2}
