@@ -1,36 +1,36 @@
-# 南谷行路图册 5.0.2 核对记录
+# 南谷行路图册 5.0.3 核对记录
 
-[打开图册](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502)　·　游戏构建 17080069　·　首轮与新游戏＋
+[打开图册](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503)　·　游戏构建 17080069　·　首轮与新游戏＋
 
 从 4.5 到 4.6 的基础路线校准中，共有 44 组分图调整了走线。保留原有 130 个图号，另有 49 张接续图，用原编号加后缀表示。共 179 段、1257 个分步提示和 734 次交互。图中的重复开门或回程会分别计数。
 
 | 章 | 原图号 | 含续图 | 场景复原段 | 通行提示 |
 | --- | --- | ---: | ---: | ---: |
-| 01 | [1–11](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-1) | 11 | 0 | 46 |
-| 02 | [12–24](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-12) | 13 | 0 | 53 |
-| 03 | [25–33](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-25) | 9 | 0 | 57 |
-| 04 | [34–37](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-34) | 4 | 0 | 28 |
-| 05 | [38–54](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-38) | 19 | 0 | 79 |
-| 06 | [55–68](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-55) | 18 | 4 | 64 |
-| 07 | [69–71](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-69) | 3 | 0 | 19 |
-| 08 | [72–73](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-72) | 5 | 4 | 25 |
-| 09 | [74–87](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-74) | 24 | 3 | 86 |
-| 10 | [88–103](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-88) | 27 | 11 | 110 |
-| 11 | [104–125](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-104) | 31 | 0 | 131 |
-| 12 | [126–130](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-126) | 15 | 11 | 36 |
+| 01 | [1–11](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-1) | 11 | 0 | 46 |
+| 02 | [12–24](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-12) | 13 | 0 | 53 |
+| 03 | [25–33](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-25) | 9 | 0 | 57 |
+| 04 | [34–37](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-34) | 4 | 0 | 28 |
+| 05 | [38–54](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-38) | 19 | 0 | 79 |
+| 06 | [55–68](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-55) | 18 | 4 | 64 |
+| 07 | [69–71](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-69) | 3 | 0 | 19 |
+| 08 | [72–73](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-72) | 5 | 4 | 25 |
+| 09 | [74–87](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-74) | 24 | 3 | 86 |
+| 10 | [88–103](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-88) | 27 | 11 | 110 |
+| 11 | [104–125](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-104) | 31 | 0 | 131 |
+| 12 | [126–130](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-126) | 15 | 11 | 36 |
 
-## 5.0.2 里世界南谷与室内敌情
+## 5.0.3 里世界南谷与室内敌情
 
-[第 7 章的三段主线](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-69)按玩家路线分为 26 个提示区。图标默认跟随进度切换。里世界南谷的选择单独保存，其他章节沿用原筛选。
+[第 7 章的三段主线](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-69)按玩家路线分为 26 个提示区。默认选中「整段沿线」。切换到「跟随进度」后，图标会随提示区切换。升级时，旧版自动保存的「跟随进度」和旧版手选的同一模式都会切到「整段沿线」。已选的「全图配置」会保留。之后会单独记住里世界南谷的选择，其他章节沿用原筛选。
 
 | 分图 | 原沿线记录 | 核对后的整段提示 | 默认同时标出的点 |
 | --- | ---: | ---: | ---: |
-| [69　医院后巷至隧道](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-69) | 42 | 21 | 0 至 4 |
-| [70　房车至电话亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-70) | 32 | 22 | 0 至 4 |
-| [71　卡茨街至北侧隧道](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-71) | 11 | 2 | 0 至 2 |
+| [69　医院后巷至隧道](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-69) | 42 | 21 | 0 至 4 |
+| [70　房车至电话亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-70) | 32 | 22 | 0 至 4 |
+| [71　卡茨街至北侧隧道](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-71) | 11 | 2 | 0 至 2 |
 
 - 西部全图保留 52 个配置点，东部全图保留 57 个。旧版会将附近刷新点、伏击候选位置和支路地点一起纳入整段。第 69 段移出 14 条未确认启用的关闭自动刷新记录和 7 条补给支路或外围记录。走到存档室南侧的清场触发区会停用前面的部分敌人。进入隧道时前一区域另有重置追击的指令。
-- [湖畔餐厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#room-lakeside-1)内有护士、人偶、卧躯、爬虫各一处。店外搜车、停车场油桶旁的伏击记录留在全图。餐厅内的卧躯可在剧情中起身。[车库](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#room-saveOW-1)和存档室分开提示。可对照 [Silent Hill Memories 的里世界南谷路线](https://www.silenthillmemories.net/sh2_remake/walkthrough_07_otherworld_south_vale_en.htm)。
+- [湖畔餐厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-lakeside-1)内有护士、人偶、卧躯、爬虫各一处。店外搜车、停车场油桶旁的伏击记录留在全图。餐厅内的卧躯可在剧情中起身。[车库](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saveOW-1)和存档室分开提示。可对照 [Silent Hill Memories 的里世界南谷路线](https://www.silenthillmemories.net/sh2_remake/walkthrough_07_otherworld_south_vale_en.htm)。
 - 东部按穿过欢乐汉堡店的路线筛查。洗衣店前室的玻璃柜事件可开启一名护士的自动刷新，保留条件说明。排除跨两段重复计入的人偶。第 71 段只留北侧隧道下方的两处曼达林记录，仍须注意绕路取补给时的额外触发。
 - 使用关卡触发器、刷怪对象的继承值与实例设置、事件脚本、沿线路径和楼层边界进行静态核对。没有按难度估算数量。筛选基于攻略中的位置和进度，无法读取当前游戏状态。未确认开启的配置或偏离路线的敌人也可能在特定条件下接近玩家。
 - 南谷 53 张室内及局部图中，17 张有可核对的位置，共标 38 处。用关卡中记录的刷新点、起身位置或指定的伏击和活动目标计算图标中心。图标固定在本层，不画引线，也不再同时标出同一只怪的其他活动位置。主线中的室内放大图同样按房间位置摆放。室内开关独立控制，初次打开时尊重地图的隐藏选择。
@@ -40,23 +40,23 @@
 南谷的 39 个地点共有 53 张楼层或局部图，含 193 个步骤。可进入的建筑、门廊及随剧情切换的室内视图共 24 个，其余是街边、庭院或公园的局部。地点按表世界、里世界和夜间重访分别绑定。
 
 - 依游戏关卡坐标、构件碰撞和楼层高度绘制。南谷地图下的任务道具、备忘录、照片、旧日回响、存档点均有对应视图。139 条关联还包含沿途补给、不同谜题难度和周目的变体。计数按当前条件去重。墙上物品或桌面物品的坐标和玩家站位分别保留。图标与步骤重叠时以引线末端的实心点为准。
-- [索尔街二楼](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#room-saul-2)的 7 室有独立低洞。第一道墙缝在 GC026 过场开始前暂时关闭，过场结束后重新启用。没有查到二楼这两处穿缝完成后永久禁用的关卡指令。原生角色碰撞、朝向和剧情条件仍可能影响反向操作。
-- [三楼 9 室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#room-saul-3-step-2)的翻窗事件会记录外梯坍塌，切换楼梯碰撞并停用该窗口。重新载入时按记录恢复。拿按钮的交互位于室内浴室墙上。公寓路线可对照 [Silent Hill Memories 东部流程](https://www.silenthillmemories.net/sh2_remake/walkthrough_01_eastern_south_vale_en.htm)。
-- [里世界酒吧](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#room-barOW-1)从西南斜角进店，经吧台侧门和后屋出去。[杰克旅馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#room-motel-2)区分 108 室进窗、破墙进 107 室和内开房门。[白日梦剧院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#room-theater-1)的高窗、移柜、两间影厅、放映层与大厅按顺序串联。可对照 [西部流程](https://www.silenthillmemories.net/sh2_remake/walkthrough_04_western_south_vale_en.htm)及 [里世界流程](https://www.gamepressure.com/silent-hill-2-remake/otherworld-south-vale/z311638)。
+- [索尔街二楼](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-2)的 7 室有独立低洞。第一道墙缝在 GC026 过场开始前暂时关闭，过场结束后重新启用。没有查到二楼这两处穿缝完成后永久禁用的关卡指令。原生角色碰撞、朝向和剧情条件仍可能影响反向操作。
+- [三楼 9 室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-3-step-2)的翻窗事件会记录外梯坍塌，切换楼梯碰撞并停用该窗口。重新载入时按记录恢复。拿按钮的交互位于室内浴室墙上。公寓路线可对照 [Silent Hill Memories 东部流程](https://www.silenthillmemories.net/sh2_remake/walkthrough_01_eastern_south_vale_en.htm)。
+- [里世界酒吧](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-barOW-1)从西南斜角进店，经吧台侧门和后屋出去。[杰克旅馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-motel-2)区分 108 室进窗、破墙进 107 室和内开房门。[白日梦剧院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-theater-1)的高窗、移柜、两间影厅、放映层与大厅按顺序串联。可对照 [西部流程](https://www.silenthillmemories.net/sh2_remake/walkthrough_04_western_south_vale_en.htm)及 [里世界流程](https://www.gamepressure.com/silent-hill-2-remake/otherworld-south-vale/z311638)。
 - 对 467 段建议连线按楼层检查，未发现与选入的静态墙体和家具轮廓相交。门扇、临时障碍、可移动物和破墙按对应步骤处理。楼梯只表示换层方向，街道纸图和室内构件的局部比例可能有差异。剧院大厅出口处的街区线按纸图封路笔迹避开，室内图按实际门位显示。
 - 通过浏览器检查楼层切换、图标、物品定位、触控与返回。未实机逐段复走，也没有从个人存档推断道具是否已拿。室内图用于指路，实际游戏内仍需完成开锁、破墙、拾取和存档。
 
 ## 4.9.1 瑰水公园的安吉拉剧情
 
-- [第 72 段第 3 步](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-72-step-3)的金色虚线框对应自动过场的触发范围。出隧道左转上台阶，穿过园内铁门，向西靠近雕像。也可以在[夜访图例](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#atlas-CityWest-72)点「定位安吉拉剧情」回到这一步。
-- [第 4 步](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-72-step-4)标出过场后的站位。面向雕像调查地面，挖出盒子，取历史资料馆钥匙。再从西侧台阶离开。点选当前路线可显示钥匙的实际位置。
+- [第 72 段第 3 步](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-72-step-3)的金色虚线框对应自动过场的触发范围。出隧道左转上台阶，穿过园内铁门，向西靠近雕像。也可以在[夜访图例](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#atlas-CityWest-72)点「定位安吉拉剧情」回到这一步。
+- [第 4 步](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-72-step-4)标出过场后的站位。面向雕像调查地面，挖出盒子，取历史资料馆钥匙。再从西侧台阶离开。点选当前路线可显示钥匙的实际位置。
 - 关卡记录把自动触发的安吉拉过场（C046）和主动调查地面找到盒子（GC015）分开处理。第 3、4 步放大时，按照关卡中的步道、长椅、围栏和雕像补画局部示意。两步间的线表示剧情衔接。出园后继续经过杰克旅馆和保龄球馆两处存档点。
 - 校对依据包括关卡触发区、过场结束位置、交互对象和导航数据。用浏览器模拟桌面、平板和手机尺寸，复查定位、分步切换、播放顺序和存档。游戏内的触发时机还取决于剧情进度，未逐步实机复走。可对照 [Silent Hill Memories 的公园流程](https://www.silenthillmemories.net/sh2_remake/walkthrough_08_western_south_vale_revisited_en.htm)。
 
 ## 4.9 夜间重访南谷西部
 
-- [瑰水公园到历史资料馆正门](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-72)不再显示遇敌提示。原来的 11 个标记中，加油站分区占 8 个，保龄球馆分区占 3 个。两个分区的夜间逻辑都会撤销这些敌人并禁用触发器。第 4 章的日间记录仍保留。进入公园前的隧道和下完资料馆长楼梯后的地下回廊分开处理。
-- [夜访图例](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#atlas-CityWest-72)只标注本段道路和存档支路，包含 6 处手枪弹药、3 处健康饮料和 3 处注射器。这些是固定路线选取的配置点，无法从网页判断玩家是否已经拾取。保龄球馆披萨回响和新游戏＋限定的保险箱信件按周目保留。资料馆钥匙沿用点选路线显示的规则。其他街区的资源仍可在独立分类或「全部时期」中查找。
+- [瑰水公园到历史资料馆正门](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-72)不再显示遇敌提示。原来的 11 个标记中，加油站分区占 8 个，保龄球馆分区占 3 个。两个分区的夜间逻辑都会撤销这些敌人并禁用触发器。第 4 章的日间记录仍保留。进入公园前的隧道和下完资料馆长楼梯后的地下回廊分开处理。
+- [夜访图例](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#atlas-CityWest-72)只标注本段道路和存档支路，包含 6 处手枪弹药、3 处健康饮料和 3 处注射器。这些是固定路线选取的配置点，无法从网页判断玩家是否已经拾取。保龄球馆披萨回响和新游戏＋限定的保险箱信件按周目保留。资料馆钥匙沿用点选路线显示的规则。其他街区的资源仍可在独立分类或「全部时期」中查找。
 - 杰克旅馆和保龄球馆各有日间、夜间两条存档记录。本段只保留对应夜间的两个存档地点。地名与封路符号照常显示。
 - 流程边界可对照 [Gamepressure 的公园与资料馆路线](https://www.gamepressure.com/silent-hill-2-remake/otherworld-south-vale/z311638)及 [Silent Hill Memories 的西部重访记录](https://www.silenthillmemories.net/sh2_remake/walkthrough_08_western_south_vale_revisited_en.htm)。
 
@@ -68,23 +68,23 @@
 
 ## 4.7 新游戏＋与地图收藏
 
-- [第 1 章第 2 段第 6 步](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502&ng=1#route-2-step-6)在牧场原木堆取电锯。物品挂在仅新游戏＋启用的控制器上，单独显示武器图标，无需先点选任务。路线从小路靠近木堆再折回，普通首轮保留原线。原木堆和电锯位置来自关卡坐标，取锯站位是按静态构件留出空间的建议位置。可对照[牧场物品说明](https://www.silenthillmemories.net/sh2_remake/walkthrough_01_eastern_south_vale_en.htm)。
+- [第 1 章第 2 段第 6 步](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503&ng=1#route-2-step-6)在牧场原木堆取电锯。物品挂在仅新游戏＋启用的控制器上，单独显示武器图标，无需先点选任务。路线从小路靠近木堆再折回，普通首轮保留原线。原木堆和电锯位置来自关卡坐标，取锯站位是按静态构件留出空间的建议位置。可对照[牧场物品说明](https://www.silenthillmemories.net/sh2_remake/walkthrough_01_eastern_south_vale_en.htm)。
 - 首轮共 1257 个分步，新游戏＋有 1258 个。新增路段单独进行 1,138 组缩放与线段衔接检查。原有章节和存档编号不变。
-- [地图筛选](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#atlas-CityEast)新增「只看收藏」。普通首轮、新游戏＋和三种谜题难度的六种组合均显示 68 份备忘录、26 张奇怪照片和 26 处旧日回响。第 59 份备忘录在首轮位于酒店，新游戏＋改为保龄球馆的信。详见[收藏流程资料](https://www.powerpyx.com/silent-hill-2-remake-collectible-guide-100-walkthrough/)。
+- [地图筛选](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#atlas-CityEast)新增「只看收藏」。普通首轮、新游戏＋和三种谜题难度的六种组合均显示 68 份备忘录、26 张奇怪照片和 26 处旧日回响。第 59 份备忘录在首轮位于酒店，新游戏＋改为保龄球馆的信。详见[收藏流程资料](https://www.powerpyx.com/silent-hill-2-remake-collectible-guide-100-walkthrough/)。
 - 蓝溪公寓的旧柜和楼梯间尸体按交互物的高度分别对应一楼和二楼。第 61 份备忘录由剧情交付，标在湖岸餐厅。图标错开时实心点指向实际标注位置。地图层保留点击穿透，悬停可查看名称和图册编号。
 
 ## 地图文字校对
 
-- [南谷东部](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#atlas-CityEast)的「绿蓝色车」和划线共用一组控件。游戏给划线的尺寸为 500 × 90.03，手写字锚点由整个控件计算，落在 2048 宽底图的横坐标 1422。图层默认不显示已完成的划线。
+- [南谷东部](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#atlas-CityEast)的「绿蓝色车」和划线共用一组控件。游戏给划线的尺寸为 500 × 90.03，手写字锚点由整个控件计算，落在 2048 宽底图的横坐标 1422。图层默认不显示已完成的划线。
 - 75 处自适应手写容器同时核对文字、同组图形和内边距。23 处还需要按对齐系数重新计算锚点。「公文包」和「梳妆镜」使用各自的控件位置。监狱二楼标题同样按居中锚点校正。
 - 字体按游戏的组合字体记录分配。手写中文保留原字库，数字、罗马字母和酒店 312 室的专用「正在等你…」字形使用对应字库。打开目标图层后，这笔斜写会穿过 312 的印刷房号。关闭即可只看房号。
 - 对原始目标图形中同一位置的叹号与问号，叠加视图只画其中一个，避免双重笔迹。选择「看原图」时保留原始槽位。是否完成和门锁状态以实际游戏为准。
 
 ## 解包能确认什么
 
-- [维修室与锅炉房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-120-2-proof)分别核对北墙缝、工作台、泵房金属格栅和红管。在 4.5 版触发偏差的是取钥匙折返段。45 个采样位置都能落到泵房底板。加入另外三个地下室静态分区后，发现旧线单程与锅炉突出部分相交 46 厘米。新版走线绕过突出部分，中心线到锅炉的最短距离约 72 厘米。玩家蓝图的默认胶囊半径为 40 厘米。挤缝等动作另有自己的通行逻辑。
+- [维修室与锅炉房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-120-2-proof)分别核对北墙缝、工作台、泵房金属格栅和红管。在 4.5 版触发偏差的是取钥匙折返段。45 个采样位置都能落到泵房底板。加入另外三个地下室静态分区后，发现旧线单程与锅炉突出部分相交 46 厘米。新版走线绕过突出部分，中心线到锅炉的最短距离约 72 厘米。玩家蓝图的默认胶囊半径为 40 厘米。挤缝等动作另有自己的通行逻辑。
 - 地下室管理器收到酒吧钥匙的拾取事件后，第一处阀门进入损坏状态，尚未拿取的第二只阀柄会启用。厨房需要这只阀柄。游戏里应在拿到钥匙后回到原阀位互动。
-- [庭院上层](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-104-proof)从中央台阶上去再找烂苹果。[217 室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-111-proof)从床北侧接东面阳台。[红门后](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-129-proof)补画纸图缺失的长廊轮廓，点「看原图」可隐藏。
+- [庭院上层](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-104-proof)从中央台阶上去再找烂苹果。[217 室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-111-proof)从床北侧接东面阳台。[红门后](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-129-proof)补画纸图缺失的长廊轮廓，点「看原图」可隐藏。
 - 对 4.5 版全部 163 个原筛查区间复查。共有 12,217 个采样位置。101 段全程能找到与估计层高相近的支撑面，14 段室外投影连续但坡面高度待核，48 段覆盖不完整。高度匹配容差约 42 厘米。支撑面可能同时位于障碍物下方，地面覆盖和能否穿行必须分别判断。
 - 局部对照图覆盖 20 个分图入口，包含返程共用的示意。动态门、已倒下的家具、敌人当前所在位置及角色动作结果仍由游戏运行状态决定。没有在游戏内逐段复跑。
 
@@ -92,28 +92,28 @@
 
 | 地点 | 操作与依据 |
 | --- | --- |
-| [尼利酒吧](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-10-step-5) | 表世界去程、出门、取完按钮回来和里世界回访都沿街角双门经过。拿钥匙后去后巷走吧台旁的内门。 |
-| [里医院三楼](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-62-step-5) | 核对 46 个电缆样条节点与 824 个场景碰撞轮廓。旧线横穿 I3 东墙处涉及 5 个轮廓，改为由左侧开口向北进入，再向西翻出 I1。穿缝、通电、钻低洞和从里面开门分别提示。 |
-| [监狱主楼](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-74) | 武器库两次进出走同一扇门。教堂走东侧台阶，A6 前转北过缺口。庭院回访五次，经过入口左侧的存档点。 |
-| [无头蛇](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-76) | 先过隔墙南端，再向东进警卫室，从里面拔栓后进 E 区。通电前过横闸，绕到岗亭南门，去证人室存档。过载后不要再穿横闸，绕过电椅从南门去 E1。 |
-| [无角牛](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-79) | 警卫室拿 D 区钥匙，从北门进 D 区。D5 拿小刀钥匙，拔栓从西侧回 C4。淋浴房取重砝码前后使用同一隔挡，出口的堆物由关卡事件切换。 |
-| [无眼野猪](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-82) | 第一处桌子后转西，过两道开口，翻最南隔间。绕开休息室和病床，拿上层钥匙。上楼到[二楼西侧](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-83-1)，换楼梯去典狱长办公室。[回程](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-84-1)拔栓进 C 区。 |
-| [无翼鸽](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-86) | 挤过变形栅栏，下一个低洞在北廊。先按 F6，再开控制室侧门，走圆柱西侧。取最轻砝码后等门再开，从 F9 破墙去 F10。 |
-| [西侧花园](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-113) | 剪开锁链，沿弯道向西再向南。对照 65 处静态轮廓，4.4 版曾擦过一根围栏立柱。新路线的场景中线、图上中线在这组轮廓上的交点均为零。4.6 版把停点从交互物原点退到铭牌西侧 90 厘米的角色站位。 |
-| [三色宝石](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-118) | 从东窗进休息室，西窗出去进食品室。拿绿宝石后从水槽北面穿缝，走[餐厅窗和冷藏室低洞](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-118-2)，经食品室返回西窗。厨房柜台后还有围墙。两只曼达林的活动点按两套触发配置合并，无法据此确定此刻的位置。 |
-| [维修室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-120) | 绕过中间隔墙南侧，挤过维修室北墙缝拿泵阀，等曼达林走开再原缝返回。沿东廊去贮酒间，过北墙缝，装泵阀。取酒吧钥匙后回到第一处阀位拾回阀柄，去[酒吧厨房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-120-2)再装。 |
-| [汽配店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-3) | 右窗、左门的插销和围栏分开定位，只翻一次窗。先拿钥匙，再从屋内拔栓，最后去开围栏。 |
-| [卡茨街](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-5) | 从林德赛街向北进后院，走木门、车库卷帘和墙缝。第 6 图打完后翻窗出去。 |
-| [滑道庭院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-15) | 主楼梯脚向南进大厅，绕到接待处东侧，向北开双门。推箱翻窗进 112，东廊侧门回庭院。 |
-| [蓝溪公寓](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-25) | 从 208 北门出，沿 207 北侧折廊绕到 206 破墙处。经 204 和南廊转入 212。三楼两次走同一段北侧折廊。 |
-| [表世界接待处](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-38) | 先向北绕柜台，再开西侧单门进办公室。回程走同一扇门。[检查室 5](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-46) 从西梯北面绕到西走廊。 |
-| [里世界医院出口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-68) | 东侧电梯出来，过东廊门到大厅。从办公室北门进去，取钥匙，开东侧单门，绕接待台北侧开内门和正门。 |
-| [医院后巷](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-69) | 用铁门、车库破墙、存档室、围栏、湖畔餐厅两扇门和隧道口校对夜间底图。从餐厅绕过路面塌陷。 |
-| [推车房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-91-step-8) | 斜纹隔墙下方有横向通路。去推车房先向南，绕墙脚向东，再转北。对照关卡原分支地面，修正后这段中心线和纸图投影都落在通路内。 |
-| [八角厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-98-step-7) | 以游戏图上双门、墙缝及Ⅴ梯中心校准穿越位置。[第 100 图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-100-step-2) 按相反顺序原路出房，再绕东半圈回铁丝网。 |
-| [三场战斗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-101) | 出房存档后走廊尽头右转，遇到三角头再转身穿过蠕动墙。[第 102 图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-102)走最北侧长廊到剧情门。离开房间后先到迷宫中心存档，再回去拿巨剑。 |
-| [湖景酒店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-107) | 阅读室四本书、书架暗门、205 梳妆镜和 202 钥匙分开标出。第二次回 205 仍走暗门。 |
-| [凉亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-115-step-4) | 从 107 向西，在露台西端穿开口，先右转绕西端，再经池塘北岸到东岸。由西北侧斜台阶进亭。比对花园相关围墙、立柱与亭体的 190 个静态碰撞框，原路线中线与 2 个相交，新线与 0 个相交。蓝线返回 107，接主梯北侧，向南上楼。 |
+| [尼利酒吧](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-10-step-5) | 表世界去程、出门、取完按钮回来和里世界回访都沿街角双门经过。拿钥匙后去后巷走吧台旁的内门。 |
+| [里医院三楼](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-62-step-5) | 核对 46 个电缆样条节点与 824 个场景碰撞轮廓。旧线横穿 I3 东墙处涉及 5 个轮廓，改为由左侧开口向北进入，再向西翻出 I1。穿缝、通电、钻低洞和从里面开门分别提示。 |
+| [监狱主楼](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-74) | 武器库两次进出走同一扇门。教堂走东侧台阶，A6 前转北过缺口。庭院回访五次，经过入口左侧的存档点。 |
+| [无头蛇](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-76) | 先过隔墙南端，再向东进警卫室，从里面拔栓后进 E 区。通电前过横闸，绕到岗亭南门，去证人室存档。过载后不要再穿横闸，绕过电椅从南门去 E1。 |
+| [无角牛](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-79) | 警卫室拿 D 区钥匙，从北门进 D 区。D5 拿小刀钥匙，拔栓从西侧回 C4。淋浴房取重砝码前后使用同一隔挡，出口的堆物由关卡事件切换。 |
+| [无眼野猪](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-82) | 第一处桌子后转西，过两道开口，翻最南隔间。绕开休息室和病床，拿上层钥匙。上楼到[二楼西侧](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-83-1)，换楼梯去典狱长办公室。[回程](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-84-1)拔栓进 C 区。 |
+| [无翼鸽](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-86) | 挤过变形栅栏，下一个低洞在北廊。先按 F6，再开控制室侧门，走圆柱西侧。取最轻砝码后等门再开，从 F9 破墙去 F10。 |
+| [西侧花园](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-113) | 剪开锁链，沿弯道向西再向南。对照 65 处静态轮廓，4.4 版曾擦过一根围栏立柱。新路线的场景中线、图上中线在这组轮廓上的交点均为零。4.6 版把停点从交互物原点退到铭牌西侧 90 厘米的角色站位。 |
+| [三色宝石](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-118) | 从东窗进休息室，西窗出去进食品室。拿绿宝石后从水槽北面穿缝，走[餐厅窗和冷藏室低洞](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-118-2)，经食品室返回西窗。厨房柜台后还有围墙。两只曼达林的活动点按两套触发配置合并，无法据此确定此刻的位置。 |
+| [维修室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-120) | 绕过中间隔墙南侧，挤过维修室北墙缝拿泵阀，等曼达林走开再原缝返回。沿东廊去贮酒间，过北墙缝，装泵阀。取酒吧钥匙后回到第一处阀位拾回阀柄，去[酒吧厨房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-120-2)再装。 |
+| [汽配店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-3) | 右窗、左门的插销和围栏分开定位，只翻一次窗。先拿钥匙，再从屋内拔栓，最后去开围栏。 |
+| [卡茨街](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-5) | 从林德赛街向北进后院，走木门、车库卷帘和墙缝。第 6 图打完后翻窗出去。 |
+| [滑道庭院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-15) | 主楼梯脚向南进大厅，绕到接待处东侧，向北开双门。推箱翻窗进 112，东廊侧门回庭院。 |
+| [蓝溪公寓](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-25) | 从 208 北门出，沿 207 北侧折廊绕到 206 破墙处。经 204 和南廊转入 212。三楼两次走同一段北侧折廊。 |
+| [表世界接待处](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-38) | 先向北绕柜台，再开西侧单门进办公室。回程走同一扇门。[检查室 5](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-46) 从西梯北面绕到西走廊。 |
+| [里世界医院出口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-68) | 东侧电梯出来，过东廊门到大厅。从办公室北门进去，取钥匙，开东侧单门，绕接待台北侧开内门和正门。 |
+| [医院后巷](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-69) | 用铁门、车库破墙、存档室、围栏、湖畔餐厅两扇门和隧道口校对夜间底图。从餐厅绕过路面塌陷。 |
+| [推车房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-91-step-8) | 斜纹隔墙下方有横向通路。去推车房先向南，绕墙脚向东，再转北。对照关卡原分支地面，修正后这段中心线和纸图投影都落在通路内。 |
+| [八角厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-98-step-7) | 以游戏图上双门、墙缝及Ⅴ梯中心校准穿越位置。[第 100 图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-100-step-2) 按相反顺序原路出房，再绕东半圈回铁丝网。 |
+| [三场战斗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-101) | 出房存档后走廊尽头右转，遇到三角头再转身穿过蠕动墙。[第 102 图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-102)走最北侧长廊到剧情门。离开房间后先到迷宫中心存档，再回去拿巨剑。 |
+| [湖景酒店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-107) | 阅读室四本书、书架暗门、205 梳妆镜和 202 钥匙分开标出。第二次回 205 仍走暗门。 |
+| [凉亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-115-step-4) | 从 107 向西，在露台西端穿开口，先右转绕西端，再经池塘北岸到东岸。由西北侧斜台阶进亭。比对花园相关围墙、立柱与亭体的 190 个静态碰撞框，原路线中线与 2 个相交，新线与 0 个相交。蓝线返回 107，接主梯北侧，向南上楼。 |
 
 ### 迷宫分支与梯子
 
@@ -121,11 +121,11 @@
 
 | 分支 | 图案 | 方块内 |
 | --- | --- | --- |
-| [腐烂](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-89) | 正三角，下方十字 | 上楼走左门 |
-| [荒芜](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-92-1) | 双横十字，底部双环 | 上楼走中门 |
-| [毁灭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-100-1) | 倒三角，下方十字 | 下楼走右门 |
+| [腐烂](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-89) | 正三角，下方十字 | 上楼走左门 |
+| [荒芜](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-92-1) | 双横十字，底部双环 | 上楼走中门 |
+| [毁灭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-100-1) | 倒三角，下方十字 | 下楼走右门 |
 
-[衣柜缝](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-93-step-5)后下Ⅱ梯，上Ⅰ梯，从南门绕西侧下Ⅲ梯。拿小钥匙开近路，再上Ⅰ梯。开手铐、转阀门，推车爬洞下Ⅳ梯。到八角厅从南门进入，上Ⅴ梯拿钢丝钳，再下Ⅴ梯。Ⅵ梯通往照片支路。剪开铁丝后下Ⅶ梯，跳洞回中心。编号按上下层交互端点配对，纸图落笔采用相应楼层的符号坐标。
+[衣柜缝](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-93-step-5)后下Ⅱ梯，上Ⅰ梯，从南门绕西侧下Ⅲ梯。拿小钥匙开近路，再上Ⅰ梯。开手铐、转阀门，推车爬洞下Ⅳ梯。到八角厅从南门进入，上Ⅴ梯拿钢丝钳，再下Ⅴ梯。Ⅵ梯通往照片支路。剪开铁丝后下Ⅶ梯，跳洞回中心。编号按上下层交互端点配对，纸图落笔采用相应楼层的符号坐标。
 
 ## 数据范围与限制
 
@@ -141,7 +141,7 @@
 
 ## 存档与观察
 
-游戏内有 46 条手动存档对象记录。合并两组重复位置后，路线安排在 44 个地点停留 76 次。楼层切换时同一次到达只提示一次，重访则再次提醒。方块画在墙上，指针停在可互动的一侧。缺少原始纸图的位置使用对应的场景复原图。图册不会连接游戏或改动存档。电梯出口的存档点也能在物资页查到，走线位置见[第 88 图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=502#route-88-stop-1)。
+游戏内有 46 条手动存档对象记录。合并两组重复位置后，路线安排在 44 个地点停留 76 次。楼层切换时同一次到达只提示一次，重访则再次提醒。方块画在墙上，指针停在可互动的一侧。缺少原始纸图的位置使用对应的场景复原图。图册不会连接游戏或改动存档。电梯出口的存档点也能在物资页查到，走线位置见[第 88 图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-88-stop-1)。
 
 酒店员工区和地下室共有 9 处观察提醒。默认短暂停留，建议跟玩时在设置中选择「停下等我继续」。敌人会移动，需在游戏里听脚步、看路口，自行把握时机。
 

@@ -14,9 +14,13 @@ const EncounterLayer=(()=>{
  const explanations=Object.assign({},...window.PLATES.map(p=>p.encounterNotes));
  const note=id=>explanations[id]||'';
  const parts=()=>isRoute()?sheet()?.foeSections:null;
- const scope=()=>!isRoute()?'floor':parts()?(state.valeEnemyScope||'zone'):state.enemyScope;
+ const defaultValeScope='route';
+ const scope=()=>!isRoute()?'floor':parts()?(state.valeEnemyScope||defaultValeScope):state.enemyScope;
  function setScope(key){
-  if(parts())state.valeEnemyScope=key;
+  if(parts()){
+   state.valeEnemyScope=key;
+   state.valeScopeChosen=true
+  }
   else state.enemyScope=key
  }
  function section(){
@@ -214,7 +218,9 @@ const EncounterLayer=(()=>{
  }
  function bind(){
   if(!['near','off','trip'].includes(state.riskLayer))state.riskLayer='near';
-  if(!['zone','route','floor'].includes(state.valeEnemyScope))state.valeEnemyScope='zone';
+  // 5.0.2 persisted 'zone' even when the user never touched the filter.
+  const oldDefault=state.valeEnemyScope==='zone'&&!state.valeScopeChosen;
+  if(oldDefault||!['zone','route','floor'].includes(state.valeEnemyScope))state.valeEnemyScope=defaultValeScope;
   $('intel').onclick=()=>listDialog();
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open&&focusId){reset();fit(!isRoute())}})
  }
