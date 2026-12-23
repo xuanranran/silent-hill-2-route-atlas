@@ -38,7 +38,7 @@ const EncounterLayer=(()=>{
    el('path',{d:ambush?'M0 -4.6 4.5 3.5H-4.5Z':'M0 -4 4 0 0 4 -4 0Z',fill:ambush?'#8f251d':'#ffeed0',stroke:ambush?'#ffeed0':'#6c2519','stroke-width':1.35},g);
    return g
   }
-  return MapIcons.mark($('threats'),p.symbol,x,y,scale*.44,p,{index})
+  return MapIcons.mark($('threats'),p.symbol,x,y,scale,p,{index})
  }
  function drawLinked(id){
   const enemy=data(id),menu=$('threatFocus');

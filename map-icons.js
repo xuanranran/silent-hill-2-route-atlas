@@ -4,6 +4,8 @@
 const MapIcons=(()=>{
  const rules=()=>D.field.difficulty,defs=()=>D.field.icons;
  const supply=['drink','syringe','handgun','shotgun','rifle'];
+ // Shared by map layout, pointer hit testing and individual encounter views.
+ const baseEnemyScale=.44,enemyZoom=1.30;
  const monsters=['lying','mannequin','spider','nurse','mandarin','creeper','pyramid','flesh','frame','eddie','mary'];
  const collectibles=['memo','photo','glimpse'];
  const codes=['quest','chainsaw',...collectibles,...supply,...monsters];
@@ -65,8 +67,9 @@ const MapIcons=(()=>{
   catalogId=cacheKey;
   return series
  }
- function iconSize(k,factor=1){
-  const def=defs()[k];return [(def.w*factor),(def.h*factor)]
+ function iconSize(k,factor=1,magnification=enemyZoom){
+  const def=defs()[k],size=section(k)==='enemy'?factor*baseEnemyScale*magnification:factor;
+  return [def.w*size,def.h*size]
  }
  function mark(g,k,x,y,f,p,opt={}){
   const [w,h]=iconSize(k,f);
@@ -86,12 +89,11 @@ const MapIcons=(()=>{
  function visible(m){
   return source(m).filter(p=>!hidden(p.symbol)&&(!p.enc||state.riskLayer!=='off'))
  }
- function factor(k,fullSheet=false){
+ function factor(fullSheet=false){
   const [w]=dims(),tiny=w<530;
   const native=units/scale/2.05;
   const nominal=Math.max(tiny?.47:.59,Math.min(1,native));
-  const normal=fullSheet?nominal:Math.min(tiny?.68:1,Math.max(tiny?.53:.67,nominal));
-  return normal*(section(k)==='enemy'?.44:1)
+  return fullSheet?nominal:Math.min(tiny?.68:1,Math.max(tiny?.53:.67,nominal))
  }
  // Cache glyph footprints once per base print. Project them through the same
  // camera on every zoom and pan, even when a room name has been rotated.
@@ -150,20 +152,20 @@ const MapIcons=(()=>{
    }
    return 0
   }
-  const drawings=[];
+  const sz=factor(full());
   const origins=candidates.map(({pt:[x,y]})=>[x-2.3,y-2.3,4.6,4.6]);
-  for(const {p,pt} of candidates){
-   const k=p.symbol,sz=factor(k,full());
+  function place({p,pt},fixedSize){
+   const k=p.symbol;
    let best,low=Infinity;
-   for(const f of [sz,sz*.82]){
-    const [dx,dy]=iconSize(k,f),distance=Math.min(25,Math.max(dx,dy)*.62+4);
-    for(const radius of [1,1.62,2.16]){
+   for(const f of fixedSize?[fixedSize]:[sz,sz*.82]){
+    const [dx,dy]=iconSize(k,f,fixedSize?enemyZoom:1),distance=Math.min(25,Math.max(dx,dy)*.62+4);
+    for(const radius of fixedSize?[1,1.62,2.16,2.86,3.6]:[1,1.62,2.16]){
      for(const [a,b]of steps){
       if(!a&&!b&&radius!==1)continue;
       const x=Math.min(w-dx/2-1,Math.max(dx/2+1,pt[0]+a*radius*distance));
       const y=Math.min(h-dy/2-1,Math.max(dy/2+1,pt[1]+b*radius*distance));
       const box=[x-dx/2,y-dy/2,dx,dy];
-      let cost=dist(pt,[x,y])+(f===sz?0:15);
+      let cost=dist(pt,[x,y])+(fixedSize||f===sz?0:15);
       if(k==='chainsaw'&&!full()&&y>pt[1]-dy*.65)cost+=30;
       if(cost>=low)continue;
       for(const other of slots)cost+=overlap(box,other,1.2)*8;
@@ -179,9 +181,18 @@ const MapIcons=(()=>{
     }
     if(low<distance*1.2)break
    }
-   if(!best)continue;
-   const {box,x,y,f}=best;slots.push(box);
-   obstacles.push([...box,12]);drawings.push({p,pt,x,y,f});
+   slots.push(best.box);
+   return {p,pt,...best}
+  }
+  // Choose compact sizes at the original scale. Enlarged enemies can then
+  // move to free space without shrinking themselves or displacing supplies.
+  const drawings=candidates.map(t=>place(t));
+  slots.length=0;
+  for(const t of drawings)if(section(t.p.symbol)!=='enemy')slots.push(t.box);
+  for(const t of drawings){
+   if(section(t.p.symbol)==='enemy')Object.assign(t,place(t,t.f));
+   const {p,pt,x,y,box}=t;
+   obstacles.push([...box,12]);
    if(dist(pt,[x,y])>4){
     const leader='M'+pt.join(' ')+' L'+x+' '+y;
     const ink=p.enc?'#7a1015':({photo:'#b100a7',quest:'#154d30',memo:'#76430e',glimpse:'#582573',chainsaw:'#a33909'})[p.symbol]||'#093c71';
