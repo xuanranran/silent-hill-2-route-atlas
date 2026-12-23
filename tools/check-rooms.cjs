@@ -10,8 +10,9 @@ const {BOOK,PLATES,ROOMS}=ctx.window;
 const lookup=new Map(BOOK.points.map(q=>[q.id,q])),room=new Map(ROOMS.map(r=>[r.id,r])),refs=new Set();
 const expected=new Set(['CityEast','CityEastOW','CityWest','CityWestOW']);
 assert.equal(room.size,ROOMS.length);
-assert(read('index.html').includes('inside.css?v=50')&&read('index.html').includes('rooms.js?v=50'));
-let floors=0,steps=0,lines=0,visits=0;
+assert(read('index.html').includes('inside.css?v=502')&&read('index.html').includes('rooms.js?v=502'));
+let floors=0,steps=0,lines=0,visits=0,enemyFloors=0;
+const survey=new Set();
 for(const b of ROOMS){
  assert(/^[A-Za-z0-9]+$/.test(b.id)&&expected.has(b.mid)&&b.floors.length>0);
  assert(b.stages.every(n=>PLATES[n-1].mid===b.mid),b.name);
@@ -24,6 +25,18 @@ for(const b of ROOMS){
   assert(f.foot&&f.name&&f.steps.length&&f.note&&f.w>0&&f.h>0,source);
   for(const d of [f.foot,f.walls,f.furniture])assert(!d||/^[MLZ \d-]+$/.test(d),source);
   const check=([x,y])=>assert(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=f.w&&y>=0&&y<=f.h,source+' '+[x,y]);
+  if(f.foes?.length){
+   assert(!b.visitOnly&&f.foeHint,source);
+   enemyFloors++;
+   const anchors=new Set();
+   for(const a of f.foes){
+    const e=BOOK.encounters[a.id],q=BOOK.points.find(p=>p.enc===a.id);
+    assert(e&&q&&e.map===b.mid&&q.map===b.mid&&q.category==='enemy'&&BOOK.field.icons[q.symbol],source);
+    assert(!survey.has(a.id)&&!anchors.has(a.xy.join())&&a.basis,source);
+    survey.add(a.id);anchors.add(a.xy.join());check(a.xy);
+    if(b.mid.endsWith('OW'))assert(PLATES.slice(68,71).some(page=>page.foes.some(v=>v[0]===a.id)),source);
+   }
+  }
   for(const q of f.labels)check(q);
   for(const p of f.ports)check(p);
   for(const [flag,line]of f.lines){
@@ -79,4 +92,17 @@ for(const [r,k] of [['burger','burgOW'],['bar','barOW']]){
  assert.notEqual(room.get(r).floors[0].walls,room.get(k).floors[0].walls)
 }
 assert(visits===3);
-console.log(JSON.stringify({buildings:ROOMS.filter(b=>!b.local).length,places:ROOMS.length,floors,steps,lines,linkedRecords:refs.size,visits}));
+assert.equal(enemyFloors,17);assert.equal(survey.size,38);
+const sorted=a=>Array.from(a).sort().join();
+for(const [key,idx,count]of [['lakeside',0,4],['saveOW',0,3],['saul',0,1],['saul',1,1],['saul',2,0],['bar',0,0],['barOW',0,0],['burgOW',0,5],['laundry',0,4],['motel',0,0],['motel',2,1],['motelNight',0,0]]){
+ const f=room.get(key).floors[idx];
+ assert.equal(f.foes?.length||0,count,key)
+}
+for(const p of PLATES.filter(p=>p.foeSections)){
+ for(const group of p.foeSections)assert.equal(room.get(group.room).mid,p.mid)
+}
+for(const [place,k]of [['湖畔餐厅','lakeside'],['东侧车库','saveOW']]){
+ const section=PLATES[68].foeSections.find(v=>v.title===place);
+ assert.equal(sorted(section.ids),sorted(room.get(k).floors[0].foes.map(v=>v.id)),k)
+}
+console.log(JSON.stringify({buildings:ROOMS.filter(b=>!b.local).length,places:ROOMS.length,floors,steps,lines,linkedRecords:refs.size,enemyFloors,roomEnemies:survey.size,visits}));

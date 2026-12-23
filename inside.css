@@ -84,3 +84,16 @@ body:has(#inside[open]){overflow:hidden}
 #native:has(#roomPlate [data-plan])>:not(#roomPlate){visibility:hidden}
 #paper:has(#roomPlate [data-plan])::after{content:"";position:absolute;inset:0;background:linear-gradient(#73573c13 1px,transparent 1px),linear-gradient(90deg,#73573c13 1px,transparent 1px);background-size:34px 34px;mix-blend-mode:multiply;pointer-events:none;z-index:0}
 #paper:has(#roomPlate [data-plan])>div,#paper:has(#roomPlate [data-plan])>button{z-index:2}
+
+/* Enemy symbols stay at their surveyed point, even when the map is dragged. */
+#rmEnemies,#rmEnemies image{pointer-events:none;user-select:none}
+#rmEnemies image{filter:drop-shadow(0 0 .65px #fff8de) drop-shadow(0 0 1px #fff9ee)}
+#roomEnemies[aria-pressed=true]{color:#ffd2ba;background:#482d23;border-color:#ae6c51}
+#roomThreatNote{margin:10px 6px 2px;padding-top:9px;border-top:1px solid #384f45;font-size:12px;line-height:1.6;color:#ffc7ac}
+#roomThreatNote div{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:5px}
+#roomThreatNote span{display:inline-flex;align-items:center;gap:4px;color:#e9ddd0}
+#roomThreatNote img{width:17px;height:21px;object-fit:contain;background:#e7dcc6;border-radius:4px;padding:2px}
+@media(max-width:500px){
+ .rmTools:has(#roomEnemies:not([hidden])) button{padding-inline:5px}
+ .rmTools:has(#roomEnemies:not([hidden])) #roomTabs button{padding-inline:6px}
+}

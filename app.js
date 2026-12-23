@@ -444,6 +444,15 @@ function zoomLeg(j){
  const start=b.scene&&w<620?Math.max(a.i,b.i-1):(b.focusFrom??a.i);
  const part=s.path.slice(start,(leg===0||b.scene?next:b).i+1);
  const local=RoomGuide.miniPlan();
+ // Include the upcoming encounter positions, even just beyond a doorway.
+ // Room views already frame a surveyed floor.
+ if(!local&&s.foeSections&&EncounterLayer.scope()==='zone'&&state.riskLayer!=='off'){
+  for(const [id,index]of EncounterLayer.near()){
+   if(state.hiddenIcons.includes(MapIcons.enc(id)?.symbol))continue;
+   const e=D.encounters[id];
+   part.push(index?e.pts[index-1]:e.at)
+  }
+ }
  const outline=local?[local.f.paper,local.toNative([local.f.w,local.f.h])]:null;
  const xs=outline?outline.map(q=>q[0]):part.map(q=>q[0]*units),ys=outline?outline.map(q=>q[1]):part.map(q=>q[1]*units);
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),d=Math.max(...ys);
@@ -564,6 +573,7 @@ function routeMap(){
  const route=indoor?RoomGuide.inset(indoor,project,small):fullPath.route;
  segments=fullPath.active;conveyor=paintTrack($('route'),route,small);
  conveyor.indoor=indoor;
+ conveyor.section=EncounterLayer.section();
  sceneDetail(s,project);plotGates(indoor);RouteStops.layout(s,project);
  // Keep callouts off the entire envelope including the other lane.
  for(const {a,b,len}of route){
@@ -583,6 +593,8 @@ function routeMap(){
 }
 function position(){
  if(!walker||!segments.length)return;
+ // Change the visible encounter set only at a section boundary.
+ if(conveyor.section!==EncounterLayer.section()){RoomGuide.sync();draw();return}
  const end=segments.at(-1),pose=RouteFlow.pose(segments,(end.start+end.len)*fraction);
  if(conveyor.indoor){
   const j=sheet().tags[leg].i;
@@ -685,7 +697,12 @@ function tick(time){
  if(!running)return;
  const dt=previous===null?0:Math.max(0,Math.min(100,time-previous)),ms=dt*state.speed;previous=time;
  const duration=Math.min(35000,Math.max(6700,sheet().path.slice(1).reduce((sum,q,i)=>sum+dist(q,sheet().path[i]),0)*25));
- const target=Math.min(1,fraction+ms/duration);
+ // With high speed or a slow frame, don't jump over a short encounter.
+ let target=Math.min(1,fraction+ms/duration);
+ if(sheet().foeSections&&EncounterLayer.scope()==='zone'){
+  const incoming=sheet().foeSections.filter(s=>s.at>fraction+.000001&&s.at<=target+.000001);
+  if(incoming.length>1)target=incoming[0].at
+ }
  if(RouteStops.tick(dt,target)){if(running)raf=requestAnimationFrame(tick);return}
  if(fraction<1){fraction=target;position()}
  else if(!state.auto||sheet()===itinerary.at(-1)){stop();return}
@@ -788,6 +805,7 @@ function renderUI(){
   $('mapName').textContent=mi?(mi.reconstruction?(s.sceneKind==='行走'?'场景复原':s.sceneKind)+' · ':'分图 ')+pad(state.i+1)+' / '+plates.length:'流程示意 · 非比例图';
   $('prev').disabled=s===itinerary[0];$('next').disabled=s===itinerary.at(-1);
   brief.innerHTML='<div class="blurb"><b>走法</b><span>'+esc(s.tip).replace(/\{(\w+)\}/g,(_,k)=>'<mark>'+esc(answer(k))+'</mark>')+'</span></div><div class="blurb risk"><b>沿途</b><span>'+esc(s.risk)+'</span></div>';
+  if(s.foeSections)EncounterLayer.sectionControl();
   if(s.sceneBreak){const info=$('brief').querySelector('.blurb span');info.textContent=s.sceneBreak+info.textContent}
   setPlay()
  }else{

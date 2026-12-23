@@ -40,7 +40,8 @@ const MapIcons=(()=>{
   const a=(byMap.get(s.mid)||[]).filter(p=>p.category==='quest'&&allowed(p)&&belongs(p,s)&&onSheet(p,s));
   return a.filter((p,i)=>a.findIndex(q=>p.name===q.name&&dist(p.xy,q.xy)<1.4)===i)
  }
- const along=()=>isRoute()&&state.enemyScope!=='floor';
+ const along=()=>isRoute()&&EncounterLayer.scope()!=='floor';
+ const floorFoes=mid=>(byMap.get(mid)||[]).filter(p=>p.enc&&available(p)).map(p=>[p.enc,0,null,[]]);
  function batch(m){
   // A story step binds to a specific spawn or activity point. Do not draw both
   // positions or carry an earlier chapter's spawn pool into a later visit.
@@ -49,7 +50,7 @@ const MapIcons=(()=>{
   const limited=along();
   const list=map.filter(p=>p.category!=='quest'&&(!limited||!p.enc));
   if(limited&&!scope?.quiet&&m.id===sheet().mid){
-   for(const [id,k] of sheet().foes||[]){
+   for(const [id,k] of EncounterLayer.near()){
     const p=byEncounter.get(id),at=k?D.encounters[id].pts[k-1]:null;
     if(!p||p.map!==m.id||!onSheet(p))continue;
     list.push(at?{...p,place:k,xy:at.slice(0,2).map(n=>n*units),note:at[2]?'沿途埋伏位置':'沿途活动位置'}:p)
@@ -60,7 +61,7 @@ const MapIcons=(()=>{
  let series=[],catalogId='',active='';const atlasUrl=()=>location.protocol==='file:'?'#atlas-':'#atlas-';
  function source(m,force=false){
   if(!m)return [];
-  const cacheKey=[m.id,full()?state.mapVisit:'route',selectedTasks(),along(),state.combat,state.difficulty,state.ng,state.allCandidates,state.i,state.part].join('|');
+  const cacheKey=[m.id,full()?state.mapVisit:'route',selectedTasks(),EncounterLayer.scope(),EncounterLayer.section()?.start,state.combat,state.difficulty,state.ng,state.allCandidates,state.i,state.part].join('|');
   if(!force&&cacheKey===catalogId)return series;
   const all=batch(m);
   series=all.filter(available);
@@ -135,6 +136,13 @@ const MapIcons=(()=>{
   const g=$('fieldPins');
   if(!mi||original||(!full()&&!isRoute())||EncounterLayer.focused())return;
   const [w,h]=dims(),slots=[],small=w<530;
+  // Room symbols keep their exact local centre. Reserve them first and
+  // route movable supplies around them as usual.
+  for(const {p,t,x,y,w:dx,h:dy}of indoor?.enemies||[]){
+   if(x<0||x>w||y<0||y>h)continue;
+   slots.push([x-dx/2,y-dy/2,dx,dy]);obstacles.push([x-dx/2,y-dy/2,dx,dy,12])
+  }
+  const reservedEnemies=slots.length;
   const candidates=visible(mi).filter(p=>!indoor||indoor.f.items[p.id]).map(p=>({p,pt:screen(indoor?indoor.toNative(indoor.f.items[p.id].xy):p.xy)})).filter(({pt:[x,y]})=>x>=0&&x<=w&&y>=0&&y<=h);
   // Nearby markers keep their world origin. Only the printed glyph moves,
   // with a fine leader when a second symbol occupies the same screen pixels.
@@ -187,7 +195,7 @@ const MapIcons=(()=>{
   // Choose compact sizes at the original scale. Enlarged enemies can then
   // move to free space without shrinking themselves or displacing supplies.
   const drawings=candidates.map(t=>place(t));
-  slots.length=0;
+  slots.length=reservedEnemies;
   for(const t of drawings)if(section(t.p.symbol)!=='enemy')slots.push(t.box);
   for(const t of drawings){
    if(section(t.p.symbol)==='enemy')Object.assign(t,place(t,t.f));
@@ -201,7 +209,12 @@ const MapIcons=(()=>{
    }
   }
   for(const t of g.querySelectorAll('[data-tip]'))g.appendChild(t);
-  for(const {p,pt,x,y,f}of drawings)mark(g,p.symbol,x,y,f,p,{anchor:pt})
+  for(const {p,pt,x,y,f}of drawings)mark(g,p.symbol,x,y,f,p,{anchor:pt});
+  for(const {p,t,x,y,factor}of indoor?.enemies||[]){
+   if(x<0||x>w||y<0||y>h)continue;
+   const actor=mark(g,p.symbol,x,y,factor,{...p,note:t.basis,local:true});
+   actor.dataset.roomFoe=t.id
+  }
  }
  // The glyphs never receive pointer events. The map observes cursor coordinates
  // against the displayed ink (including any offset), without changing its target.
@@ -216,7 +229,8 @@ const MapIcons=(()=>{
   if(p.enc){
    const actor=D.encounters[p.enc];
    const traps=actor.pts.filter(pt=>pt[2]).length,walks=actor.pts.length-traps;
-   sub.push(p.place?p.note:actor.manual?'条件触发位置':'关卡配置位置');
+   sub.push(p.place||p.local?p.note:actor.manual?'条件触发位置':'关卡配置位置');
+   const context=EncounterLayer.note(p.enc);if(context)sub.push(context);
    if(actor.pts.length)sub.push([walks&&('活动点 '+walks),traps&&('埋伏点 '+traps)].filter(Boolean).join(' · '));
    if(!['frame','mary','pyramid','flesh','eddie'].includes(p.symbol))sub.push('实际位置随战况变化')
   }else if(collectibles.includes(p.symbol)){
@@ -297,7 +311,10 @@ const MapIcons=(()=>{
   const mobs=monsters.filter(k=>counts[k]);
   const nt=(m.labels||[]).filter(t=>t.hand).length+(m.marks||[]).filter(t=>t.objective).length;
   const goals=nt?'<label class="goalToggle allOf"><input type="checkbox" data-goals '+(state.goals?'checked':'')+'>显示全部目标文字与指示</label>':'';
-  const scope=inAtlas||v?.quiet?'':'<div class="enemyScope" role="group" aria-label="遇敌范围"><span>敌人</span><button data-enemies="route" aria-pressed="'+along()+'">仅沿线</button><button data-enemies="floor" aria-pressed="'+!along()+'">全图显示</button></div>';
+  const current=EncounterLayer.section(),choice=EncounterLayer.scope();
+  const options=current?[['zone','跟随进度'],['route','整段沿线'],['floor','全图配置']]:[['route','仅沿线'],['floor','全图显示']];
+  const scope=inAtlas||v?.quiet?'':'<div class="enemyScope" role="group" aria-label="遇敌范围"><span>敌人</span>'+
+   options.map(([k,title])=>'<button data-enemies="'+k+'" aria-pressed="'+(choice===k)+'">'+title+'</button>').join('')+'</div>';
   const controls='<label class="battle">战斗难度<select data-combat aria-label="战斗难度">'+Object.keys(diffs).map(k=>'<option value="'+k+'" '+(k===state.combat?'selected':'')+'>'+diffs[k]+'</option>').join('')+'</select></label>';
   const run='<label class="battle runChoice">周目<select data-campaign aria-label="切换周目"><option value="first"'+(!state.ng?' selected':'')+'>普通首轮</option><option value="plus"'+(state.ng?' selected':'')+'>新游戏＋</option></select></label>';
   const localGear=['chainsaw','quest'].filter(k=>counts[k]);
@@ -306,9 +323,10 @@ const MapIcons=(()=>{
   const scene=v&&sheet().tags.find(t=>t.scene);
   const jump=scene?'<button data-find-scene>定位'+esc(scene.label)+' ›</button>':'';
   const notice=v?'<div class="ranchNote"><strong>'+esc(v.label)+' · 夜间无敌人</strong>'+jump+'<span>只显示沿路和两处存档支路。白天已拿的补给可能不在。</span></div>':'';
+  const context=current?'<div class="ranchNote routeContext">'+(choice==='zone'?'<strong>'+esc(current.title)+' · '+current.ids.length+' 处</strong><span>敌人随进度切换。可用地图下方的「沿途」选择路段。</span>':choice==='route'?'<span>显示整段路线的可能遭遇点，按地点累计。</span>':'<span>包括支路和未确认启用的配置点，不代表本局实际数量。</span>')+'</div>':'';
   const explain=v?'其他街区的记录保留在图例地图的「全部时期」。':(along()?'沿线按当前分段的刷出、埋伏和活动位置筛选。':'全图包含本层不同阶段的配置点。')+'实际出没随剧情和巡逻变化。';
   return '<div class="scopeRow">'+run+controls+scope+'</div><div class="pinActions">'+switches+goals+'</div>'+
-    opening+notice+'<div class="pinColumns">'+gear+group('收藏品',collectibles,'objects')+group('物资',supply,'supplies')+(v?.quiet?'':group('敌人',mobs,'monsters'))+'</div>'+
+    opening+notice+context+'<div class="pinColumns">'+gear+group('收藏品',collectibles,'objects')+group('物资',supply,'supplies')+(v?.quiet?'':group('敌人',mobs,'monsters'))+'</div>'+
     (conditional.length?'<div class="uncertain"><p><b>◆</b> 受首领战配置影响。目标值不等于地面的实际数量。'+(zero?('当前'+(state.allCandidates?'显示':'隐藏')+' '+zero+' 处直接绑定且目标为零的点。'):'')+'</p>'+special+
     '<button data-policy aria-pressed="'+(!!state.allCandidates)+'">'+(state.allCandidates?'按难度筛选':'查看全部配置点')+'</button></div>':'')+
     '<p class="pinNote">'+(matchMedia('(any-pointer: coarse)').matches?'单指拖动地图，双指张开放大、捏合缩小。':'悬停图标查看详情，可直接拖动地图。')+explain+'</p>'
@@ -333,7 +351,7 @@ const MapIcons=(()=>{
    }
   });
   host.querySelectorAll('[data-enemies]').forEach(b=>b.onclick=()=>{
-   state.enemyScope=b.dataset.enemies;
+   EncounterLayer.setScope(b.dataset.enemies);
    if(state.riskLayer==='off'||monsters.every(hidden)){
     state.riskLayer='near';state.hiddenIcons=state.hiddenIcons.filter(k=>!monsters.includes(k))
    }
@@ -441,5 +459,5 @@ const MapIcons=(()=>{
   $('prevMap').onclick=()=>turn(-1);$('nextMap').onclick=()=>turn(1);
   $('filterJump').onclick=()=>$('pinBoard').scrollIntoView({block:'start'});
  }
- return {bind,mark,along,tasks,showInk,visit,openAtlas,hasMap:id=>!!M[id]||visits.has(id),selectedTasks,chooseRoute,resetPrint,turn,setMap,link,renderPanel,record,full,synchronize,drawMain,source,visible,onlyZero,enc:id=>byEncounter.get(id)}
+ return {bind,mark,iconSize,along,tasks,floorFoes,showInk,visit,openAtlas,hasMap:id=>!!M[id]||visits.has(id),selectedTasks,chooseRoute,resetPrint,turn,setMap,link,renderPanel,record,full,synchronize,drawMain,source,visible,onlyZero,enc:id=>byEncounter.get(id)}
 })();

@@ -9,14 +9,65 @@ const EncounterLayer=(()=>{
  const location=(enemy,pos)=>pos?enemy.pts[pos-1]:enemy.at;
  const toScreen=pt=>screen([pt[0]*units,pt[1]*units]);
  const desc=(e,n)=>n?(e.pts[n-1][2]?'伏击位':'活动点'):'刷出点';
- const near=()=>sheet().foes||[];
+ // The three Otherworld street visits have distinct sets of encounters.
+ // On other maps the existing route/full-map preference stays independent.
+ const explanations=Object.assign({},...window.PLATES.map(p=>p.encounterNotes));
+ const note=id=>explanations[id]||'';
+ const parts=()=>isRoute()?sheet()?.foeSections:null;
+ const scope=()=>!isRoute()?'floor':parts()?(state.valeEnemyScope||'zone'):state.enemyScope;
+ function setScope(key){
+  if(parts())state.valeEnemyScope=key;
+  else state.enemyScope=key
+ }
+ function section(){
+  const all=parts();
+  if(!all)return null;
+  const index=leg===null?null:sheet().tags[leg]?.i;
+  for(let j=all.length-1;j>0;j--){
+   if(index==null?fraction+.000001>=all[j].at:index>=all[j].start)return all[j]
+  }
+  return all[0]
+ }
+ function near(){
+  const page=sheet(),s=section();
+  if(!s)return page.foes||[];
+  if(scope()==='floor')return MapIcons.floorFoes(page.mid);
+  if(scope()==='route')return page.foes;
+  return page.foes.filter(t=>s.ids.includes(t[0]))
+ }
+ function sectionControl(){
+  const zones=parts();if(!zones)return;
+  const row=$('brief').querySelector('.blurb.risk');
+  row.classList.add('foeBrief');
+  row.innerHTML='<b>沿途</b><select id="foeSection" aria-label="选择敌情路段">'+zones.map((t,j)=>
+   '<option value="'+j+'">'+pad(j+1)+'　'+esc(t.title)+'</option>').join('')+'</select><span id="foeHint"></span>';
+  $('foeSection').onchange=e=>jumpSection(+e.target.value)
+ }
+ function jumpSection(j){
+  const zone=parts()?.[j];if(!zone)return;
+  stop();resetLeg();reset();RouteStops.release();
+  if(original){original=false;setBase()}
+  fraction=zone.at;waiting=0;RouteStops.seek();syncLink();fit();setPlay();
+  RoomGuide.sync()
+ }
+ function updateHint(){
+  const list=$('foeSection'),z=section();
+  if(!list||!z)return;
+  list.value=String(parts().indexOf(z));
+  $('foeHint').textContent=z.hint;
+  list.title='跳到 '+z.title+' · '+z.ids.length+' 处沿线提示'
+ }
  const recordAt=location;
  function reset(){focusId='';detail='activity';$('threatFocus').hidden=true;delete $('threatFocus').dataset.key}
  function controls(){
-  const b=$('intel');b.hidden=original||!isRoute()||(!near().length&&!sheet().storyFoes);
+  const b=$('intel'),z=section();
+  updateHint();
+  b.hidden=original||!isRoute()||(!z&&!near().length&&!sheet().storyFoes);
   if(original||!focusId)$('threatFocus').hidden=true;
   if(!b.hidden){
-   const caption=state.riskLayer==='off'?'敌情已隐藏':near().length?'敌情 '+near().length:'剧情遭遇';
+   const count=z?near().filter(([id])=>!state.hiddenIcons.includes(MapIcons.enc(id)?.symbol)).length:near().length;
+   const label=scope()==='floor'?'全图配置':scope()==='route'?'沿线敌情':'本区敌情';
+   const caption=state.riskLayer==='off'?'敌情已隐藏':z?label+' '+count:count?'敌情 '+count:'剧情遭遇';
    if(b.textContent!==caption)b.textContent=caption;
    b.setAttribute('aria-label','查看本段敌情与范围');
   }
@@ -62,7 +113,7 @@ const EncounterLayer=(()=>{
    menu.innerHTML='<div><b>'+esc(enemy.name)+'</b><button id="leaveThreat" aria-label="关闭敌情定位">×</button></div>'+
     '<div class="regionTabs">'+Object.keys(names).filter(t=>t==='activity'||enemy.areas[t]?.length).map(t=>
      '<button data-zone="'+t+'" aria-pressed="'+(detail===t)+'">'+names[t]+'</button>').join('')+'</div>'+
-    '<p>'+esc(caption)+'</p>';
+    '<p>'+esc(note(id)?note(id)+' '+caption:caption)+'</p>';
    $('leaveThreat').onclick=()=>{reset();fit(!isRoute())};
    menu.querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>focus(id,b.dataset.zone))
   }
@@ -88,6 +139,7 @@ const EncounterLayer=(()=>{
  }
  function listDialog(rows=near(),limited=false){
   const author=sheet(),story=author.storyFoes||[];
+  const z=section(),whole=!!z&&scope()==='floor',byArea=!!z&&scope()==='zone';
   const arc=[0];
   for(let k=1;k<author.path.length;k++)arc.push(arc.at(-1)+dist(author.path[k-1],author.path[k]));
   const triggers=rows.some(row=>data(row[0]).areas.trip?.length);
@@ -99,13 +151,21 @@ const EncounterLayer=(()=>{
     return Math.abs(f0-f)<best.diff?{label:t.label,diff:Math.abs(f0-f)}:best
    },{label:'',diff:Infinity});
    const extra=e.rising?'可能起身':e.under?'铁网下方':e.crawl?'匍匐出没':e.manual?'条件触发':'场景记录';
-   return '<button class="trackEntry" data-target="'+id+'" data-species="'+esc(e.name)+'"><i>'+pad(j+1)+'</i><div><b>'+esc(e.name)+'</b><small>'+location+' · '+extra+'</small><small class="atStop">'+(isRoute()&&Number.isFinite(f)?'约 '+Math.round(f*100)+'% · '+esc(tag.label):'')+'</small></div><em>'+Object.keys(names).filter(k=>e.areas[k]).map(k=>names[k]).join(' · ')+'</em><strong>›</strong></button>'
+   const where=parts()?.find(a=>a.ids.includes(id));
+   const detail=note(id);
+   const descr=z?(where?where.title:'全图记录')+(detail?' · '+detail:''):(isRoute()&&Number.isFinite(f)?'约 '+Math.round(f*100)+'% · '+tag.label:'');
+   return '<button class="trackEntry" data-target="'+id+'" data-species="'+esc(e.name)+'"><i>'+pad(j+1)+'</i><div><b>'+esc(e.name)+'</b><small>'+location+' · '+extra+'</small><small class="atStop">'+esc(descr)+'</small></div><em>'+Object.keys(names).filter(k=>e.areas[k]).map(k=>names[k]).join(' · ')+'</em><strong>›</strong></button>'
   }).join('');
   const kinds=[...new Set(rows.map(r=>data(r[0]).name))];
   const storyHtml=story.map(([a,b])=>'<p class="beat"><b>'+esc(a)+'</b>　'+esc(b)+' · 剧情提示</p>').join('');
-  openDialog(limited?'此处的敌情':'沿线敌情', '<div class="riskPanel">'+
-    (limited?'':'<div class="regionTabs"><button data-layer="near">仅沿线</button><button data-layer="floor">全图显示</button>'+(triggers?'<button data-layer="trip">触发区</button>':'')+'<button data-layer="off">隐藏敌人</button></div>')+
-    '<p class="note">下方按路线顺序列出可能的遭遇。选择单条查看其活动点和触发范围。多个配置点可能对应同一位首领。</p>'+
+  const head=byArea?z.title+' · 敌情':whole?'全图配置':'沿线敌情';
+  const help=z?(whole?'列出本张图的全部配置，包括支路、条件事件及未开启自动刷新的记录。':byArea?
+    z.hint+' 播放、拖动进度条或选择路段时自动切换。':'各区沿线提示按顺序汇总，实际遭遇随触发条件和走法变化。'):
+    '下方按路线顺序列出可能的遭遇。选择单条查看其活动点和触发范围。多个配置点可能对应同一位首领。';
+  openDialog(limited?'此处的敌情':head, '<div class="riskPanel">'+
+    (limited?'':'<div class="regionTabs">'+(z?'<button data-layer="zone">跟随进度</button><button data-layer="near">整段沿线</button><button data-layer="floor">全图配置</button>':'<button data-layer="near">仅沿线</button><button data-layer="floor">全图显示</button>')+(triggers?'<button data-layer="trip">触发区</button>':'')+'<button data-layer="off">隐藏敌人</button></div>')+
+    '<p class="note">'+esc(help)+'</p>'+
+    (z&&!rows.length?'<p class="emptyRisk">本区暂无确认的主路遭遇点。绕路、引怪或触发事件仍可能遇敌。</p>':'')+
     (storyHtml&&!limited?storyHtml:'')+
     (kinds.length>1?'<div class="species"><button data-filter="all">全部</button>'+kinds.map(s=>'<button data-filter="'+esc(s)+'">'+esc(s)+'</button>').join('')+'</div>':'')+
     '<div class="riskRows">'+list+'</div></div>');
@@ -118,8 +178,14 @@ const EncounterLayer=(()=>{
   box.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>filter(b.dataset.filter));
   box.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>focus(b.dataset.target));
   box.querySelectorAll('[data-layer]').forEach(b=>{
-    b.setAttribute('aria-pressed',String((state.riskLayer==='off'?'off':state.riskLayer==='trip'&&triggers?'trip':state.enemyScope)===(b.dataset.layer==='near'?'route':b.dataset.layer)));
-    b.onclick=()=>{state.enemyScope=b.dataset.layer==='floor'?'floor':'route';state.riskLayer=b.dataset.layer==='floor'?'near':b.dataset.layer;if(state.riskLayer!=='off')state.hiddenIcons=state.hiddenIcons.filter(k=>!Object.values(D.field.enemyTypes).includes(k));resetLeg();reset();$('dialog').close();persist();fit()}
+    b.setAttribute('aria-pressed',String((state.riskLayer==='off'?'off':state.riskLayer==='trip'&&triggers?'trip':scope())===(b.dataset.layer==='near'?'route':b.dataset.layer)));
+    b.onclick=()=>{const layer=b.dataset.layer;
+     setScope(layer==='floor'?'floor':layer==='zone'?'zone':'route');
+     state.riskLayer=['off','trip'].includes(layer)?layer:'near';
+     if(state.riskLayer!=='off')state.hiddenIcons=state.hiddenIcons.filter(k=>!Object.values(D.field.enemyTypes).includes(k));
+     reset();$('dialog').close();persist();
+     if(z)draw();else{resetLeg();fit()}
+    }
   })
  }
 
@@ -148,8 +214,9 @@ const EncounterLayer=(()=>{
  }
  function bind(){
   if(!['near','off','trip'].includes(state.riskLayer))state.riskLayer='near';
+  if(!['zone','route','floor'].includes(state.valeEnemyScope))state.valeEnemyScope='zone';
   $('intel').onclick=()=>listDialog();
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open&&focusId){reset();fit(!isRoute())}})
  }
- return {reset,controls,bind,route:()=>render(false),floor:()=>render(true),focus,focused:()=>!!focusId,reframe}
+ return {reset,controls,bind,section,sectionControl,scope,setScope,near,note,route:()=>render(false),floor:()=>render(true),focus,focused:()=>!!focusId,reframe}
 })();

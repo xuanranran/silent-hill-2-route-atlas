@@ -349,3 +349,22 @@ body .paper:not(.schema){background:linear-gradient(130deg,#b4ac9f,#958e81 76%,#
 @media(min-width:881px) and (max-width:1120px){#pinList .pinPresets button{font-size:11px;padding-inline:2px}}
 @media(max-width:500px){#pinList .pinPresets button{min-height:36px;font-size:11px;padding-inline:2px}.pinFilter .ranchNote{padding:5px 6px}}
 #pinList .pinPresets.quiet{grid-template-columns:auto 1fr 1fr auto}
+/* South Vale, Otherworld: the encounter selector follows the current path. */
+#brief .foeBrief{align-items:center;gap:10px;min-height:32px}
+#brief .foeBrief b{margin-right:6px}
+#foeSection{appearance:auto;min-width:0;max-width:12em;padding:3px 7px;border:1px solid #876055;border-radius:6px;background:#39241f;color:#ffd0b8;font:inherit;font-weight:600;font-size:13px;line-height:1.5}
+#foeHint{line-height:1.55}
+.emptyRisk{color:#e8cdae;margin-top:12px;padding:10px;background:#412e24;border-radius:7px}
+#quickFilter .routeContext{justify-content:flex-start;column-gap:12px}
+@media(max-width:940px){
+ #brief .foeBrief{align-items:baseline;gap:6px}
+ #brief .foeBrief b{margin-right:1px}
+ #foeSection{font-size:12px;padding:4px;min-height:29px}
+}
+@media(max-width:640px){
+ #brief .foeBrief{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 9px}
+ #foeSection{max-width:100%;width:max-content;min-width:118px}
+ #foeHint{grid-column:2;min-height:3.1em}
+ .pinFilter .enemyScope:has([data-enemies="zone"]){flex-wrap:wrap;gap:4px}
+ .pinFilter .enemyScope:has([data-enemies="zone"]) button{padding:5px 7px;font-size:12px}
+}

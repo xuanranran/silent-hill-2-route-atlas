@@ -561,6 +561,42 @@ for(const gap of [7.3,8.6])for(let pct=32;pct<=600;pct++){
 totals.newGamePlusSteps=totals.steps+1;totals.chainsawVariants=1138;
 // Western South Vale is one sheet with two visits. The return after the
 // hospital must not inherit any daytime or fog-storm encounters.
+// Only the Otherworld revisit between the hospital and the park uses
+// phase-specific placement. Raw placement records remain searchable.
+const valePages=pages.slice(68,71),sectorIDs=new Set();
+assert.equal(pages.filter(t=>t.foeSections).length,3);
+assert.equal(valePages.map(t=>t.foes.length).join(),'21,22,2');
+assert.equal(valePages.map(t=>t.foeSections.length).join(),'10,12,4');
+for(const [n,s]of valePages.entries()){
+ assert.equal(s.ch,'07');
+ assert.equal(s.mid,n?'CityEastOW':'CityWestOW');
+ assert.equal(s.foeSections[0].at,0);
+ assert.deepEqual(Array.from(s.foeSections.flatMap(v=>v.ids)),Array.from(s.foes,k=>k[0]));
+ let prev=-1;
+ const arc=s.path.reduce((a,q,j)=>[...a,j?a[j-1]+Math.hypot(q[0]-s.path[j-1][0],q[1]-s.path[j-1][1]):0],[]);
+ for(const [i,z]of s.foeSections.entries()){
+  assert(z.title&&z.hint&&z.start>prev&&z.start<s.path.length);
+  assert(Math.abs(arc[z.start]/arc.at(-1)-z.at)<1e-6);
+  prev=z.start;
+  for(const id of z.ids){
+   const record=s.foes.find(v=>v[0]===id);
+   assert(!sectorIDs.has(id)&&D.encounters[id].map===s.mid);
+   sectorIDs.add(id);
+   assert(record[2]>=z.at-.00001&&record[2]<=(s.foeSections[i+1]?.at??1)+.00001)
+  }
+ }
+}
+assert.equal(sectorIDs.size,45);
+const sectionNames=(n,title)=>Array.from(pages[n-1].foeSections.find(z=>z.title===title).ids,u=>D.encounters[u].name).sort().join();
+assert.equal(sectionNames(69,'湖畔餐厅'),['爬虫','人偶','卧躯','护士'].sort().join());
+assert.equal(sectionNames(69,'存档室'),'');
+assert.equal(sectionNames(69,'隧道外街道'),'');
+assert.equal(sectionNames(69,'铁网隧道'),'曼达林');
+assert.equal(sectionNames(70,'尼利酒吧'),'');
+assert.equal(sectionNames(70,'洗衣店前室'),'护士');
+assert.equal(sectionNames(71,'北侧隧道'),'曼达林,曼达林');
+assert(!Array.from(sectorIDs).some(u=>u.startsWith('0c843')||u.startsWith('cbbe0')));
+for(const [map,k]of [['CityEastOW',57],['CityWestOW',52]])assert.equal(foes.filter(t=>t.map===map).length,k);
 const revisit=pages[71],section=revisit.visit;
 assert.equal(revisit.ch,'08');
 // The second visit starts with an automatic Angela scene. Only afterwards

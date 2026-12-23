@@ -12,6 +12,7 @@ const RoomGuide=(()=>{
  const groups={loot:['drink','syringe','handgun','shotgun','rifle'],collect:['memo','photo','glimpse'],quest:['quest']};
  const colors={quest:'#20512a',save:'#8e1218',glimpse:'#60358a',memo:'#805013',photo:'#ac148e'};
  const flags={trail:true,loot:true,collect:true,quest:false};
+ let enemyOverride=null;
  const explain=s=>String(s||'').replace(/\{(\w+)\}/g,(_,id)=>answer(id));
  const activeGroup=k=>Object.keys(groups).find(g=>groups[g].includes(k))||'fixed';
  const opened=()=>!!$('inside').open;
@@ -33,6 +34,11 @@ const RoomGuide=(()=>{
   if(isRoute()){
    const n=stage(),j=leg??(fraction>.00005&&segments.length?sheet().tags.findIndex(t=>t.i>=RouteFlow.pose(segments,(segments.at(-1).start+segments.at(-1).len)*fraction).edge.source):0);
    const det=sheet().tags[j]?.room;
+   const current=EncounterLayer.section();
+   if(leg===null&&current?.room){
+    const target=byId.get(current.room);
+    if(matches.includes(target))return {b:target,i:0}
+   }
    if(leg===null&&fraction<=.00005){
     const main=matches.find(q=>q.id===startAt[n]);
     if(main)return {b:main,i:n===11?1:0}
@@ -96,7 +102,7 @@ const RoomGuide=(()=>{
    const sites=roomPool.filter(q=>q.mid===k).sort((a,b)=>Number(b.stages.includes(stage()))-Number(a.stages.includes(stage())));
    return sites.length?'<optgroup label="'+esc(activeVisit?activeVisit.title:names[k])+'">'+sites.map(opt).join('')+'</optgroup>':''
   }).join('');
-  flags.trail=true;flags.collect=true;flags.loot=true;flags.quest=!!initial&&cityPoints.get(initial)?.category==='quest';
+  enemyOverride=null;flags.trail=true;flags.collect=true;flags.loot=true;flags.quest=!!initial&&cityPoints.get(initial)?.category==='quest';
   if(!opened())$('inside').showModal();
   selectSite(v.b,v.i,v.j)
  }
@@ -168,8 +174,57 @@ const RoomGuide=(()=>{
   if(g!=='trail'&&added.length&&!added.some(within))fitRoom();else paint();
   announce()
  }
+ // A room belongs to one visit and floor. Neither street label offsets nor
+ // the elevation of a neighbouring floor are used for an enemy here.
+ function roomEnemies(f){
+  if(activeVisit||enemyOverride===false)return [];
+  return (f.foes||[]).filter(q=>{
+   const p=MapIcons.enc(q.id);
+   return p&&allowed(p)&&(enemyOverride===true||state.riskLayer!=='off'&&!state.hiddenIcons.includes(p.symbol))
+  })
+ }
+ function enemyListing(f){
+  const btn=$('roomEnemies'),note=$('roomThreatNote'),shown=roomEnemies(f);
+  btn.hidden=!!activeVisit||!f.foes?.length;
+  btn.setAttribute('aria-pressed',String(!!shown.length));
+  btn.textContent='敌人'+(shown.length?' '+shown.length:'');
+  const groups=new Map();
+  for(const t of shown){
+   const k=MapIcons.enc(t.id).symbol;
+   groups.set(k,(groups.get(k)||0)+1)
+  }
+  note.hidden=!shown.length;
+  note.innerHTML=shown.length?'<div>'+[...groups].map(([k,n])=>'<span><img src="'+esc(D.field.icons[k].src)+'" alt="">'+esc(D.field.icons[k].title)+(n>1?' × '+n:'')+'</span>').join('')+'</div><p>'+esc(f.foeHint)+'</p>':''
+ }
+ function enemyPositions(entries,project,factor){
+  const marks=entries.map(t=>{
+   const p=MapIcons.enc(t.id),[x,y]=project(t.xy),[w,h]=MapIcons.iconSize(p.symbol,factor);
+   return {t,p,x,y,w,h,factor}
+  });
+  // Close pairs shrink in place. Zooming in separates them without ever
+  // relocating the centre or adding leader lines.
+  return marks.map((v,i)=>{
+   let ratio=1;
+   for(const [j,q]of marks.entries()){
+    if(j===i)continue;
+    const fit=Math.max(2*Math.abs(v.x-q.x)/(v.w+q.w+1),2*Math.abs(v.y-q.y)/(v.h+q.h+1));
+    ratio=Math.min(ratio,Math.max(.42,fit))
+   }
+   return {...v,w:v.w*ratio,h:v.h*ratio,factor:v.factor*ratio}
+  })
+ }
+ function paintEnemies(f,small,busy,visible){
+  const factor=Math.min(1.4,(small?.85:1.05)*Math.sqrt(z));
+  for(const {p,t,x,y,w,h} of enemyPositions(roomEnemies(f),point,factor)){
+   if(!visible(x,y))continue;
+   busy.push([x-w/2,y-h/2,w,h]);
+   el('image',{x:x-w/2,y:y-h/2,width:w,height:h,href:D.field.icons[p.symbol].src,
+    'data-room-foe':t.id,'data-basis':t.basis,'pointer-events':'none'},$('rmEnemies'));
+   hit.push({x,y,r:Math.max(w,h)/2+2,q:{name:p.name,note:t.basis+' · '+(EncounterLayer.note(t.id)||f.foeHint)}})
+  }
+ }
  function listing(){
-  const f=floor();
+  const f=floor();enemyListing(f);
   for(const k of ['trail','loot','collect','quest']){
    const btn=$('room'+k[0].toUpperCase()+k.slice(1)),rows=catalog.filter(v=>v.g===k);
    btn.hidden=k==='trail'?!f.steps.length:!rows.length;
@@ -303,7 +358,7 @@ const RoomGuide=(()=>{
   if(!W||!H)return;
   initialScale=Math.max(f.w/(W-21),f.h/(H-22));scale=initialScale/z;
   $('rmGround').setAttribute('transform','translate('+point([0,0]).join(' ')+') scale('+(1/scale)+')');
-  for(const k of ['rmNotes','rmTrack','rmIcons','rmPins'])$(k).replaceChildren();
+  for(const k of ['rmNotes','rmTrack','rmIcons','rmEnemies','rmPins'])$(k).replaceChildren();
   $('rmHover').hidden=true;hit=[];
   const unit=[20,50,100,200,300,500,1000,2000].filter(k=>k/scale<Math.min(92,W*.19)).at(-1)||20;
   $('rmScale').textContent=unit<100?unit+' cm':unit/100+' m';$('rmScale').style.width=unit/scale+'px';
@@ -341,6 +396,7 @@ const RoomGuide=(()=>{
    el('circle',{cx:x,cy:y,r:3.3,fill:color,stroke:'#fdf5dc','stroke-width':1.2},g)
   }
   if(flags.trail)for(const [mode,route]of f.lines)drawTrack(route,mode);
+  paintEnemies(f,small,busy,visible);
   const stepPoints=[];
   if(flags.trail)for(const [j,t]of f.steps.entries()){
    const [x,y]=point(t.xy);
@@ -420,6 +476,10 @@ const RoomGuide=(()=>{
   const [k,i]=t.room,site=byId.get(k),f=site.floors[i];
   const range=sheet().interiors?.find(([id,floor,a,e])=>id===k&&floor===i&&a<=t.i&&e>=t.i);
   if(!range||site.local||!f.paper)return null;
+  // A threshold can lead straight to the next outdoor event. Keep the
+  // street approach visible until the selected group is inside this plan.
+  const zone=EncounterLayer.section();
+  if(zone?.ids.length&&!f.foes?.some(a=>zone.ids.includes(a.id)))return null;
   const toNative=q=>q.slice(0,2).map((v,k)=>f.paper[k]+v*mi.scale[k]);
   return {from:range[2],to:range[3],site,f,toNative}
  }
@@ -444,6 +504,9 @@ const RoomGuide=(()=>{
   const nodes=path.map(project),ptSize=Math.min(6.4,43*w*pxPerUnit);
   const track=RouteFlow.layout(nodes,nodes.map(()=>'-'),Math.max(.6,ptSize),[]);
   const areaLabels=[[0,0,wid+24,sz+29]];
+  const visible=new Set(MapIcons.visible(mi).filter(p=>p.enc).map(p=>p.enc));
+  view.enemies=enemyPositions((f.foes||[]).filter(t=>visible.has(t.id)),q=>screen(toNative(q)),small?.85:1);
+  for(const {x,y,w,h}of view.enemies)areaLabels.push([x-w/2,y-h/2,w,h]);
   for(const v of f.labels){
    const [cx,cy]=screen(toNative(v));
    const size=small?10:13,wt=size*v[2].length+5;
@@ -485,6 +548,9 @@ const RoomGuide=(()=>{
   $('roomPrev').onclick=()=>advance(-1);$('roomNext').onclick=()=>advance(1);
   $('roomIn').onclick=()=>move(z*1.4,center);$('roomOut').onclick=()=>move(z/1.4,center);
   $('roomFit').onclick=fitRoom;
+  $('roomEnemies').onclick=()=>{
+   const f=floor();enemyOverride=!roomEnemies(f).length;enemyListing(f);paint()
+  };
   $('roomStops').onclick=e=>{const t=e.target.closest('button');if(t)choose(+t.dataset.rstep)};
   $('roomItems').onclick=e=>{const t=e.target.closest('button');if(t)pick(catalog[+t.dataset.rpin])};
   for(const g of ['trail','loot','collect','quest'])$('room'+g[0].toUpperCase()+g.slice(1)).onclick=()=>toggle(g);
