@@ -261,7 +261,7 @@ const MapIcons=(()=>{
   return '<img src="'+esc(icon)+'" alt=""><div><b>'+esc(name)+'</b>'+sub.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>'
  }
  function watch(e){
-  if(e.pointerType==='touch'||e.buttons||e.target.closest('.click')||!hitList.length)return leave();
+  if(e.pointerType==='touch'||e.buttons||e.target.closest('.click:not(.roomHot)')||!hitList.length)return leave();
   const map=$('map'),bounds=map.getBoundingClientRect(),x=e.clientX-bounds.left,y=e.clientY-bounds.top;
   let pick=null,score=Infinity;
   for(const t of hitList){

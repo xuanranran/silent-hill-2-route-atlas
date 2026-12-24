@@ -10,7 +10,7 @@ const {BOOK,PLATES,ROOMS}=ctx.window;
 const lookup=new Map(BOOK.points.map(q=>[q.id,q])),room=new Map(ROOMS.map(r=>[r.id,r])),refs=new Set();
 const expected=new Set(['CityEast','CityEastOW','CityWest','CityWestOW']);
 assert.equal(room.size,ROOMS.length);
-assert(read('index.html').includes('inside.css?v=510')&&read('index.html').includes('rooms.js?v=502'));
+assert(read('index.html').includes('inside.css?v=520')&&read('index.html').includes('rooms.js?v=502'));
 let floors=0,steps=0,lines=0,visits=0,enemyFloors=0;
 const survey=new Set();
 for(const b of ROOMS){
@@ -105,4 +105,65 @@ for(const [place,k]of [['湖畔餐厅','lakeside'],['东侧车库','saveOW']]){
  const section=PLATES[68].foeSections.find(v=>v.title===place);
  assert.equal(sorted(section.ids),sorted(room.get(k).floors[0].foes.map(v=>v.id)),k)
 }
-console.log(JSON.stringify({buildings:ROOMS.filter(b=>!b.local).length,places:ROOMS.length,floors,steps,lines,linkedRecords:refs.size,enemyFloors,roomEnemies:survey.size,visits}));
+// Room shortcuts must follow this visit, including the indoor portion of a return trip.
+assert(read('index.html').includes('room-nav.js?v=520'));
+ctx.dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ctx.isRoute=()=>true;ctx.state={i:0,part:0};ctx.sheet=()=>PLATES[ctx.state.i];
+const deck=vm.runInContext(read('room-nav.js')+'\nRoomNav',ctx);
+let routeVisits=0,linkedSteps=0,handOffs=0;
+const indexSites=new Set();
+for(const m of [...expected,'night']){
+ const seenOnMap=new Set();
+ for(const q of deck.entries(m)){
+  const b=q.b;
+  assert(m==='night'?b.stages.includes(72):b.mid===m&&!b.visitOnly,b.name);
+  const k=deck.key(q);assert(!seenOnMap.has(k));seenOnMap.add(k);indexSites.add(b.id);
+  assert(b.floors[q.i].paper?.length===2)
+ }
+}
+assert.equal(indexSites.size,ROOMS.length);
+for(const [i,route]of PLATES.entries()){
+ ctx.state.i=i;
+ const chain=deck.route();
+ if(!chain.length){assert(!expected.has(route.mid));continue}
+ assert(chain.length>=2&&chain[0].start===0);
+ for(const [j,v] of chain.entries()){
+  routeVisits++;
+  assert(v.b.mid===route.mid&&v.b.stages.includes(i+1),v.b.id);
+  assert(!j||chain[j-1].start<v.start);
+  const f=v.b.floors[v.i];assert(f);
+  const plan=deck.plan(v,i+1);
+  assert.equal(plan.steps.length,v.sequence.length);
+  for(const [l,k]of v.sequence.entries()){
+   assert(f.steps[k]&&plan.steps[l].xy===f.steps[k].xy);
+   assert(plan.steps[l].name&&plan.steps[l].note)
+  }
+  for(const [k,t]of v.anchors.entries()){
+   assert(route.path[t[0]]&&v.sequence.includes(t[1]),[i+1,v.label,t].join());
+   assert(t[0]>=v.start&&t[0]<(chain[j+1]?.start??Infinity));
+   if(k)assert(t[0]>v.anchors[k-1][0]);
+  }
+  for(const [,line]of plan.lines){
+   assert(line.length>=2);
+   for(const [x,y]of line)assert(Number.isFinite(x)&&Number.isFinite(y))
+  }
+ }
+ if(deck.adjoining(1))handOffs++;
+ for(const [j,t]of route.tags.entries()){
+  const q=deck.link(j);
+  if(!q){assert(!t.room);continue}
+  const v=chain.find(x=>deck.key(x)===deck.key(q));
+  assert(v&&v.sequence.includes(q.j),[i+1,t.label]);
+  if(t.room)assert.deepEqual([q.b.id,q.i,q.j],Array.from(t.room));
+  linkedSteps++
+ }
+}
+const orderAt=i=>deck.visitsFor(i).map(q=>deck.key(q)).join();
+assert.equal(orderAt(10),'saul/0,saul/1,saul/2,saul/3,bar/0');
+assert.equal(orderAt(35),'motel/0,motel/1,motel/2');
+assert.equal(orderAt(37),'heaven/1,moon/0,theater/0,theater/1,theater/2');
+assert.equal(orderAt(70),'rvOW/0,burgOW/0,barOW/0,laundry/0');
+assert.equal(orderAt(72),'parkNight/0,motelNight/0,bowl/0');
+assert.equal(deck.visitsFor(9)[0].sequence.join(),'3,2,0');
+assert.equal(deck.visitsFor(11)[1].i,1);
+console.log(JSON.stringify({buildings:ROOMS.filter(b=>!b.local).length,places:ROOMS.length,floors,steps,lines,linkedRecords:refs.size,enemyFloors,roomEnemies:survey.size,visits,routeVisits,linkedSteps,handOffs}));

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111a19"><title>寂静岭 2 · 南谷行路图册</title>
 <link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=510">
-<link rel="stylesheet" href="inside.css?v=510">
+<link rel="stylesheet" href="inside.css?v=520">
 </head>
 <body>
 <header>
@@ -16,9 +16,9 @@
 <section class="atlas">
  <div class="title"><strong id="number"></strong><div><div id="subtitle"></div><h2 id="title"></h2></div><button id="insideOpen" aria-haspopup="dialog" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2H2v16h16V2h-6M9 18v-6m0-4V2M9 9h5m2 0h2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>室内图</button><button id="mapReturn" hidden>回走线</button><button id="filterJump" hidden>筛选</button><button id="locate">定位</button><button id="fit">全图</button><button id="expand" title="展开地图" aria-label="展开地图">⛶</button></div>
  <div class="paper" id="paper">
-  <svg id="map" role="img" aria-label="简体中文游戏地图，单指拖动，双指捏合或张开缩放" xmlns="http://www.w3.org/2000/svg">
+  <svg id="map" role="group" aria-label="简体中文游戏地图。点地名或步骤右侧小门进室内图，单指拖动，双指缩放" xmlns="http://www.w3.org/2000/svg">
    <defs><clipPath id="crop"><rect id="clip" width="2048" height="1520"/></clipPath></defs>
-   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="survey"></g><g id="storyPlan" pointer-events="none"></g><g id="print"></g><g id="ink"></g><g id="zones"></g><g id="roomPlate" pointer-events="none"></g></g><g id="threats"></g>
+   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="survey"></g><g id="storyPlan" pointer-events="none"></g><g id="print"></g><g id="ink"></g><g id="zones"></g><g id="roomPlate" pointer-events="none"></g></g><g id="roomAreas"></g><g id="threats"></g>
    <g id="route"></g><g id="fieldPins" pointer-events="none" aria-hidden="true"></g><g id="symbols"></g><g id="leaders"></g><g id="pins"></g><g id="player"></g>
   </svg>
   <div id="mapHint" role="tooltip" hidden></div>
@@ -26,6 +26,11 @@
   <div id="threatFocus" hidden></div>
   <div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button></div>
   <button id="original" aria-pressed="false">看原图</button>
+ </div>
+ <div id="roomStrip" hidden>
+  <span id="stripTitle">沿途详图</span>
+  <div id="roomTrack" role="group"></div>
+  <button id="pickRooms" type="button" aria-pressed="false" title="在地图上查看所有可进入的地点"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18C7 15 4 11 4 7a6 6 0 1 1 12 0c0 4-3 8-6 11Z"/><circle cx="10" cy="7" r="2.1"/></svg><span>图上选点</span></button>
  </div>
  <div class="legend" id="legend"><div class="laneKey"><i></i>去程 <i></i>回程 <i></i>室内示意</div><button id="mapLayers" aria-haspopup="dialog" hidden>地图筛选</button><button id="legList" aria-haspopup="dialog" title="查看全部步骤，按路段放大">分步</button><button id="roads" hidden aria-haspopup="dialog" title="查看封路标记和可通行的例外"><img alt="" width="22" height="22" src="assets/markers/Map_Marker_Blocked_01_A_TB.webp">封路</button><button id="portals" hidden>通行点</button><button id="compare" aria-haspopup="dialog" title="按关卡构件对照路线" hidden>解包对照</button><button id="visits" aria-haspopup="dialog" title="查看本图停留和全程存档顺序" hidden></button><button id="intel" aria-haspopup="dialog" hidden>沿线敌情</button><button id="cubeHint" hidden aria-haspopup="dialog" title="查看三面魔方符号和入口"></button><span id="mapName"></span></div>
  <div class="routeMessages">
@@ -59,7 +64,13 @@
  <div class="rmTop">
   <div class="rmName"><small id="insideDistrict"></small><h2 id="insideTitle"></h2></div>
   <select aria-label="切换室内地点" id="roomSite"></select>
-  <button id="insideClose" title="返回原来的地图" aria-label="关闭室内图">×</button>
+  <button id="insideClose" title="返回原来的地图" aria-label="关闭室内图"><span>返回地图</span> ×</button>
+ </div>
+ <div id="roomJourney" hidden>
+  <button id="sitePrev" aria-label="上一处"><span aria-hidden="true">‹</span><b></b></button>
+  <span id="siteCount"></span>
+  <button id="siteNext" aria-label="下一处"><b></b><span aria-hidden="true">›</span></button>
+  <button id="siteMode" aria-pressed="false">整层步骤</button>
  </div>
  <div class="rmLayout">
   <div class="rmMain">
@@ -83,10 +94,11 @@
    <div id="roomRead"><button id="roomPrev" aria-label="上一步">‹</button><div aria-live="polite" aria-atomic="true"><b id="roomNow"></b><span id="roomDetail"></span></div><button id="roomNext" aria-label="下一步">›</button></div>
   </div>
   <section id="roomPanel" aria-label="楼层路线和物品">
+   <button id="roomToStep" hidden></button>
    <div id="roomOverview"></div><div id="roomThreatNote" hidden></div><div id="roomStops"></div><div id="roomItems"></div>
    <p class="rmEvidence">按游戏关卡构件复原。点步骤或物品可定位，地图支持拖动和双指缩放。</p>
   </section>
  </div>
 </dialog>
-<script src="data.js?v=510"></script><script src="routes.js?v=510"></script><script src="flow.js?v=50"></script><script src="threats.js?v=510"></script><script src="stops.js?v=50"></script><script src="checks.js?v=50"></script><script src="field.js?v=50"></script><script src="map-icons.js?v=510"></script><script src="gestures.js?v=50"></script><script src="rooms.js?v=502"></script><script src="inside.js?v=510"></script><script src="app.js?v=510"></script>
+<script src="data.js?v=510"></script><script src="routes.js?v=510"></script><script src="flow.js?v=50"></script><script src="threats.js?v=510"></script><script src="stops.js?v=50"></script><script src="checks.js?v=50"></script><script src="field.js?v=50"></script><script src="map-icons.js?v=520"></script><script src="gestures.js?v=50"></script><script src="rooms.js?v=502"></script><script src="room-nav.js?v=520"></script><script src="inside.js?v=520"></script><script src="app.js?v=520"></script>
 </body></html>

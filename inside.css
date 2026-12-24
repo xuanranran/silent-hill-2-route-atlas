@@ -106,3 +106,82 @@ body:has(#inside[open]){overflow:hidden}
  #inside.cubeRooms #roomTabs{gap:4px}
  #inside.cubeRooms #roomTabs button{font-size:12px;padding:4px 6px}
 }
+
+
+/* Ordered local plans live next to the paper and leave its zoom controls free. */
+#roomStrip{display:flex;align-items:center;flex:none;gap:12px;min-width:0;margin:0 9px;padding:7px 8px 6px;border-bottom:1px solid #3c514b99;font-size:13px}
+#stripTitle{color:#9cbab0;letter-spacing:.08em;font-size:12px;font-weight:bold;white-space:nowrap}
+#roomTrack{min-width:0;flex:1;display:flex;align-items:center;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#536c65 transparent}
+#roomTrack button,#pickRooms,.legRoom button[data-leg-room]{display:inline-flex;align-items:center;gap:6px;color:#d3e3dd;min-height:31px;padding:4px 11px;border-radius:6px;border:1px solid #455c54;font-size:13px;line-height:1.35;background:#16221f}
+#pickRooms{color:#aceedb;background:#223a33;border-color:#4a7667}
+#pickRooms svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8}
+#roomTrack button:hover,#pickRooms:hover,.legRoom button[data-leg-room]:hover{background:#28463e;color:#acffe0}
+#roomTrack [aria-current=step],#pickRooms[aria-pressed=true]{background:#9af0d0;color:#0a3328;border-color:#9af0d0;font-weight:700}
+#roomTrack button:focus-visible,#roomJourney button:focus-visible{outline-offset:-3px}
+.roomChevron{font-size:16px;color:#9bb6ac}
+#roomTrack button{flex-shrink:0}
+#map .roomDoor:hover rect,#map .roomDoor:focus-visible rect{fill:#f1fff936;stroke:#fff}
+#map .roomHot{cursor:pointer}
+#map .roomHot:hover{filter:none}
+#map .doorShape{fill:#62f4cf;fill-opacity:0;stroke:transparent;stroke-width:1.6}
+#map .venueLine{fill:none;stroke:#116954;stroke-dasharray:2 2;stroke-width:1.4;pointer-events:none}
+#map .roomHot:is(:hover,:focus-visible,.spotlight) .doorShape{fill-opacity:.25;stroke:#065844}
+#map .roomHot:is(:hover,:focus-visible,.spotlight) .venueLine{stroke-width:2;stroke-dasharray:none}
+#map .roomCard{filter:drop-shadow(0 1px 2px #0b241f35)}
+#map .roomCard:is(:hover,:focus-visible,.spotlight) rect{stroke:#008e69;stroke-width:2.8}
+body.pickingRooms #original,body.pickingRooms #legFocus,body.pickingRooms #threatFocus,body.pickingRooms #mapHint{display:none}
+body.pickingRooms .paper::after{display:none}
+body.pickingRooms #ink{opacity:.35}
+body.pickingRooms #print{opacity:.55}
+body.pickingRooms #roomStrip{background:#253e36}
+.legRoom{display:flex;align-items:center;gap:7px}
+.legRoom .crossing{flex:1;min-width:0}
+.legRoom button[data-leg-room]{min-height:34px;color:#a2efd4}
+#insideClose{display:flex;align-items:center;gap:8px}
+#insideClose span{font-size:13px;letter-spacing:.04em}
+#roomJourney{display:flex;flex:none;align-items:center;justify-content:center;gap:12px;background:#1c312b;padding:6px 16px;border-bottom:1px solid #354d44}
+#roomJourney button{display:flex;align-items:center;justify-content:center;min-width:0;gap:8px;padding:3px 12px;color:#9eebd0;border-color:#456257;min-height:32px;font-size:13px}
+#roomJourney button:hover{background:#29493e}
+#roomJourney span[aria-hidden]{font:20px/1 Georgia}
+#roomJourney button b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+#sitePrev,#siteNext{flex:0 1 205px}
+#siteCount{white-space:nowrap;font-size:13px;color:#e3ede6;font-variant-numeric:tabular-nums}
+#roomJourney #siteMode{font-size:12px;color:#f1deaf;background:#393425;border-color:#6a5e3d;flex:none}
+#roomPanel #roomToStep{min-height:34px;text-align:left;white-space:normal;display:block;padding:6px 10px;background:#254339;border:1px solid #507565;color:#acf5da;font-size:13px;margin-bottom:9px}
+#roomPanel #roomToStep:hover{background:#34594d}
+@media(max-width:850px){
+ #roomStrip{gap:6px;padding:6px 1px}
+ #roomTrack{gap:4px;scrollbar-width:none}
+ #roomTrack::-webkit-scrollbar{display:none}
+ #roomTrack button,#pickRooms{min-height:33px;font-size:12px;padding:4px 8px;gap:3px}
+ #roomJourney{gap:6px;padding:5px 8px}
+ #roomJourney button{font-size:12px;padding:4px 7px;gap:4px}
+ #roomJourney #siteMode,#siteCount{font-size:11px}
+ #insideClose span{display:none}
+}
+@media(max-width:620px){
+ #stripTitle{display:none}
+ #roomTrack button{font-size:12px}
+ #roomTrack{scroll-snap-type:x proximity}
+ #roomTrack button{scroll-snap-align:start}
+ #pickRooms svg{display:none}
+ .legRoom button[data-leg-room]{font-size:12px;padding:3px 6px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #roomJourney{padding-block:3px}
+ #roomJourney button{min-height:26px;padding-block:2px}
+}
+
+
+#roomTrack .shortVenue{display:none}
+@media(max-width:470px){
+ #roomTrack .longVenue{display:none}
+ #roomTrack .shortVenue{display:inline}
+}
+body.pickingRooms #legend{position:relative;min-height:35px}
+body.pickingRooms #legend>*{visibility:hidden}
+body.pickingRooms #legend::before{
+ content:'点地点名称打开详图。深绿色为本段地点，浅色为其他地点。';position:absolute;inset:4px 10px;
+ display:flex;align-items:center;color:#b4d4c9;font-size:13px;line-height:1.5
+}
+@media(max-width:630px){body.pickingRooms #legend::before{content:'点名称进入，深绿色是本段地点。';font-size:12px}}
