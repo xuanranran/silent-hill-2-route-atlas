@@ -2,12 +2,13 @@
 // Interior views have their own camera. Returning restores the same route,
 // selected collectible, visit, playback position and street map scale.
 const RoomGuide=(()=>{
- const rooms=window.ROOMS;
+ const cube=window.BOOK.cubeRooms;
+ const rooms=cube?[...window.ROOMS,cube]:window.ROOMS;
  const byId=new Map(rooms.map(b=>[b.id,b]));
  const roomsByPoint=new Map();
  for(const b of rooms)for(const [i,f]of b.floors.entries())for(const id of Object.keys(f.items))if(!roomsByPoint.has(id))roomsByPoint.set(id,{b,i});
  const cityPoints=new Map(window.BOOK.points.map(p=>[p.id,p]));
- const names={CityEast:'南谷东部 · 表世界',CityWest:'南谷西部 · 表世界',CityEastOW:'南谷东部 · 里世界',CityWestOW:'南谷西部 · 里世界'};
+ const names={Labyrinth_MainArea:'迷宫 · 旋转魔方',CityEast:'南谷东部 · 表世界',CityWest:'南谷西部 · 表世界',CityEastOW:'南谷东部 · 里世界',CityWestOW:'南谷西部 · 里世界'};
  const startAt={5:'flower',6:'martin',7:'bar',8:'music',9:'saul',10:'saul',11:'bar',34:'park',35:'motel',36:'heaven',37:'theater',69:'saveOW',70:'burgOW',71:'laundry',72:'parkNight'};
  const groups={loot:['drink','syringe','handgun','shotgun','rifle'],collect:['memo','photo','glimpse'],quest:['quest']};
  const colors={quest:'#20512a',save:'#8e1218',glimpse:'#60358a',memo:'#805013',photo:'#ac148e'};
@@ -31,6 +32,11 @@ const RoomGuide=(()=>{
   if(!isRoute()&&!MapIcons.full())return p?.b.mid===mi?.id?{...p,point:selected.id}:null;
   const matches=rooms.filter(q=>q.mid===mi?.id&&eligible(q));
   if(!matches.length)return null;
+  if(mi?.id===cube?.mid){
+   if(MapIcons.full())return {b:cube,i:0};
+   if(!isRoute()||!state.part||!cube.stages.includes(stage()))return null;
+   return {b:cube,i:stage()===92?0:1}
+  }
   if(isRoute()){
    const n=stage(),j=leg??(fraction>.00005&&segments.length?sheet().tags.findIndex(t=>t.i>=RouteFlow.pose(segments,(segments.at(-1).start+segments.at(-1).len)*fraction).edge.source):0);
    const det=sheet().tags[j]?.room;
@@ -58,14 +64,14 @@ const RoomGuide=(()=>{
   const v=here(),btn=$('insideOpen');
   btn.hidden=!v;
   if(v){
-   const title=v.b.local?'局部图':'室内图';
+   const title=v.b===cube?'补给房':v.b.local?'局部图':'室内图';
    btn.lastChild.textContent=title;
    btn.title='查看'+title+' · '+v.b.name;btn.setAttribute('aria-label',btn.title)
   }
  }
  function hash(){
   if(!b||!opened())return;
-  const h='#room-'+b.id+(activeVisit?'~night':'')+'-'+(fi+1)+(step>=0?'-step-'+(step+1):item&&item.id?'-pin-'+encodeURIComponent(item.id):'');
+  const h='#room-'+b.id+(activeVisit?'~night':'')+'-'+(fi+1)+(item?.id?'-pin-'+encodeURIComponent(item.id):step>=0?'-step-'+(step+1):'');
   if(h!==location.hash)try{history.replaceState(history.state,'',h)}catch{}
  }
  function leave(restore=true){
@@ -83,6 +89,11 @@ const RoomGuide=(()=>{
   let pin='';
   if(a[3]==='pin')try{pin=decodeURIComponent(a[4])}catch{}
   const stageNo=q.stages.includes(72)&&(h.includes('~night-')||q.visitOnly)?72:q.links.find(v=>v[3]===index)?.[0]||q.stages[0];
+  if(q===cube){
+   const n=index?100:92;
+   stop();go(n-1,1);
+   show({b:q,i:index,point:pin,j:a[3]==='step'?Number(a[4])-1:null});return true
+  }
   stop();go(stageNo-1);
   show({b:q,i:index,point:pin,j:a[3]==='step'?Number(a[4])-1:null});
   return true
@@ -96,7 +107,7 @@ const RoomGuide=(()=>{
   if(!eligible(v.b)&&v.b.stages.includes(72)){activeVisit=plates[71].visit}
   initial=v.point||'';
   const opt=q=>'<option value="'+esc(q.id)+'">'+(q.local?'· ':'')+esc(q.name)+'</option>';
-  roomPool=rooms.filter(eligible);
+  roomPool=v.b===cube?[cube]:rooms.filter(q=>q!==cube&&eligible(q));
   const districts=[v.b.mid,...Object.keys(names).filter(k=>k!==v.b.mid)];
   $('roomSite').innerHTML=districts.map(k=>{
    const sites=roomPool.filter(q=>q.mid===k).sort((a,b)=>Number(b.stages.includes(stage()))-Number(a.stages.includes(stage())));
@@ -110,6 +121,8 @@ const RoomGuide=(()=>{
   b=site;fi=index;
   $('roomSite').value=b.id;
   $('insideTitle').textContent=b.name;
+  $('inside').classList.toggle('cubeRooms',b===cube);
+  $('roomSite').hidden=b===cube;
   $('insideDistrict').textContent=(activeVisit?activeVisit.title:names[b.mid])+'　/　'+(b.local?'局部图':'室内图');
   $('roomTabs').innerHTML=b.floors.map((q,k)=>'<button data-floor="'+k+'">'+esc(q.name)+'</button>').join('');
   gotoFloor(index,j,initial);initial=''
@@ -141,7 +154,8 @@ const RoomGuide=(()=>{
  function gotoFloor(i,j=null,id=''){
   fi=Math.min(b.floors.length-1,Math.max(0,i));const f=floor();
   for(const [k,t]of [...$('roomTabs').children].entries())t.setAttribute('aria-pressed',String(fi===k));
-  $('roomOverview').innerHTML=(f.alert?'<div class="rmWarn">'+esc(f.alert)+'</div>':'')+
+  const elsewhere=b===cube&&isRoute()&&stage()!==(i===0?92:100);
+  $('roomOverview').innerHTML=(elsewhere?'<div class="rmWarn">预览 · '+(i===0?'这条支路仅在腐烂区后接通':'走完荒芜区后才开放')+'</div>':f.alert?'<div class="rmWarn">'+esc(f.alert)+'</div>':'')+
    '<div>'+esc(explain(f.note))+'</div><div class="rmLegend">'+(f.lines.length?'<span><i></i>去程</span><span><i class="wayBack"></i>折返</span>':'')+
    (f.lines.some(q=>q[0])?'<span><i class="detour"></i>支路</span>':'')+(f.ports.length?'<span><i class="opening"></i>通行口</span>':'')+'</div>';
   step=-1;item=null;catalog=entriesFor(f);

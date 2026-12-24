@@ -97,3 +97,12 @@ body:has(#inside[open]){overflow:hidden}
  .rmTools:has(#roomEnemies:not([hidden])) button{padding-inline:5px}
  .rmTools:has(#roomEnemies:not([hidden])) #roomTabs button{padding-inline:6px}
 }
+
+
+#inside.cubeRooms #roomSite{display:none}
+#inside.cubeRooms #roomTabs{flex-wrap:wrap}
+#inside.cubeRooms #roomTabs button{white-space:nowrap}
+@media(max-width:520px){
+ #inside.cubeRooms #roomTabs{gap:4px}
+ #inside.cubeRooms #roomTabs button{font-size:12px;padding:4px 6px}
+}

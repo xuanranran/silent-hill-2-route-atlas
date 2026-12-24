@@ -12,12 +12,27 @@ const EncounterLayer=(()=>{
  // The three Otherworld street visits have distinct sets of encounters.
  // On other maps the existing route/full-map preference stays independent.
  const explanations=Object.assign({},...window.PLATES.map(p=>p.encounterNotes));
- const note=id=>explanations[id]||'';
+ const note=(id,showStage=true)=>{
+  const s=isRoute()?sheet():null,e=data(id);
+  const stage=showStage?s?.foeSections?.find(t=>t.ids.includes(id)):null;
+  const context=s?.foeNotes?.[id]||explanations[id]||e?.timing||'';
+  const repeat=s?.previousFoes?.[id];
+  const text=[stage?.title,context];
+  if(repeat)text.push('与分图 '+repeat+' 为同一配置点');
+  if(e?.respawn)text.push('允许条件再生');
+  return text.filter(Boolean).join(' · ')
+ };
  const parts=()=>isRoute()?sheet()?.foeSections:null;
  const defaultValeScope='route';
- const scope=()=>!isRoute()?'floor':parts()?(state.valeEnemyScope||defaultValeScope):state.enemyScope;
+ // The phase buttons preview just this sheet. Explicit filter choices persist.
+ let preview=null;
+ const clearPreview=()=>{preview=null};
+ const scope=()=>!isRoute()?'floor':!parts()?state.enemyScope:sheet().foeMode?
+  (preview===sheet()?'zone':state.stageEnemyScope):(state.valeEnemyScope||defaultValeScope);
  function setScope(key){
-  if(parts()){
+  clearPreview();
+  if(parts()&&sheet().foeMode)state.stageEnemyScope=key;
+  else if(parts()){
    state.valeEnemyScope=key;
    state.valeScopeChosen=true
   }
@@ -34,14 +49,31 @@ const EncounterLayer=(()=>{
  }
  function near(){
   const page=sheet(),s=section();
+  if(isRoute()&&scope()==='floor'&&!page.visit?.quiet)return MapIcons.floorFoes(page.mid);
   if(!s)return page.foes||[];
-  if(scope()==='floor')return MapIcons.floorFoes(page.mid);
   if(scope()==='route')return page.foes;
   return page.foes.filter(t=>s.ids.includes(t[0]))
  }
  function sectionControl(){
   const zones=parts();if(!zones)return;
   const row=$('brief').querySelector('.blurb.risk');
+  if(sheet().foeMode){
+   row.classList.add('stageBrief');
+   row.innerHTML='<b>沿途</b><div class="phaseControls" role="group" aria-label="按事件查看敌人"><button data-phase="-1">整段沿线</button>'+
+    zones.map((t,i)=>'<button data-phase="'+i+'">'+esc(t.title)+' <span>'+t.ids.length+'</span></button>').join('')+
+    '</div><span id="foeHint"></span>';
+   row.querySelector('.phaseControls').onclick=e=>{
+    const option=e.target.closest('[data-phase]');if(!option)return;
+    const j=Number(option.dataset.phase);
+    if(j>=0){preview=sheet();jumpSection(j)}
+    else{
+     stop();resetLeg();reset();RouteStops.release();setScope('route');persist();
+     if(original){original=false;setBase()}
+     fit();setPlay();RoomGuide.sync()
+    }
+   };
+   return
+  }
   row.classList.add('foeBrief');
   row.innerHTML='<b>沿途</b><select id="foeSection" aria-label="选择敌情路段">'+zones.map((t,j)=>
    '<option value="'+j+'">'+pad(j+1)+'　'+esc(t.title)+'</option>').join('')+'</select><span id="foeHint"></span>';
@@ -56,7 +88,27 @@ const EncounterLayer=(()=>{
  }
  function updateHint(){
   const list=$('foeSection'),z=section();
-  if(!list||!z)return;
+  if(!z)return;
+  if(sheet().foeMode){
+   const controls=$('brief').querySelector('.phaseControls');
+   if(!controls)return;
+   const chosen=scope(),off=state.riskLayer==='off';
+   const at=chosen==='zone'?parts().indexOf(z):chosen==='route'?-1:-2;
+   const key=at+'|'+off+'|'+state.hiddenIcons.join(',');
+   if(controls.dataset.choice===key)return;
+   controls.dataset.choice=key;
+   controls.querySelectorAll('button').forEach(el=>{
+    const i=Number(el.dataset.phase);
+    el.setAttribute('aria-pressed',String(i===at));
+    if(i<0)return;
+    const group=parts()[i],count=off?0:group.ids.filter(id=>!state.hiddenIcons.includes(MapIcons.enc(id)?.symbol)).length;
+    el.querySelector('span').textContent=count;
+    el.title=group.hint
+   });
+   $('foeHint').textContent=off?'敌人已隐藏。可在地图筛选中打开。':at===-2?'全图包含其他路线、非必经房间以及未确认启用的配置。':at===-1?sheet().risk:z.hint;
+   return
+  }
+  if(!list)return;
   list.value=String(parts().indexOf(z));
   $('foeHint').textContent=z.hint;
   list.title='跳到 '+z.title+' · '+z.ids.length+' 处沿线提示'
@@ -69,9 +121,9 @@ const EncounterLayer=(()=>{
   b.hidden=original||!isRoute()||(!z&&!near().length&&!sheet().storyFoes);
   if(original||!focusId)$('threatFocus').hidden=true;
   if(!b.hidden){
-   const count=z?near().filter(([id])=>!state.hiddenIcons.includes(MapIcons.enc(id)?.symbol)).length:near().length;
-   const label=scope()==='floor'?'全图配置':scope()==='route'?'沿线敌情':'本区敌情';
-   const caption=state.riskLayer==='off'?'敌情已隐藏':z?label+' '+count:count?'敌情 '+count:'剧情遭遇';
+   const count=near().filter(([id])=>!state.hiddenIcons.includes(MapIcons.enc(id)?.symbol)).length;
+   const label=scope()==='floor'?'全图配置':sheet().foeCountName||(scope()==='route'?'沿线敌情':sheet().foeMode?z.title:'本区敌情');
+   const caption=state.riskLayer==='off'?'敌情已隐藏':z||scope()==='floor'||sheet().foeCountName?label+' '+count:near().length?'敌情 '+count:'剧情遭遇';
    if(b.textContent!==caption)b.textContent=caption;
    b.setAttribute('aria-label','查看本段敌情与范围');
   }
@@ -143,7 +195,7 @@ const EncounterLayer=(()=>{
  }
  function listDialog(rows=near(),limited=false){
   const author=sheet(),story=author.storyFoes||[];
-  const z=section(),whole=!!z&&scope()==='floor',byArea=!!z&&scope()==='zone';
+  const z=section(),whole=isRoute()&&scope()==='floor',byArea=!!z&&scope()==='zone';
   const arc=[0];
   for(let k=1;k<author.path.length;k++)arc.push(arc.at(-1)+dist(author.path[k-1],author.path[k]));
   const triggers=rows.some(row=>data(row[0]).areas.trip?.length);
@@ -156,14 +208,14 @@ const EncounterLayer=(()=>{
    },{label:'',diff:Infinity});
    const extra=e.rising?'可能起身':e.under?'铁网下方':e.crawl?'匍匐出没':e.manual?'条件触发':'场景记录';
    const where=parts()?.find(a=>a.ids.includes(id));
-   const detail=note(id);
-   const descr=z?(where?where.title:'全图记录')+(detail?' · '+detail:''):(isRoute()&&Number.isFinite(f)?'约 '+Math.round(f*100)+'% · '+tag.label:'');
+   const detail=note(id,false);
+   const descr=z||whole?(where?where.title:'全图记录')+(detail?' · '+detail:''):(isRoute()&&Number.isFinite(f)?'约 '+Math.round(f*100)+'% · '+tag.label+(detail?' · '+detail:''):detail);
    return '<button class="trackEntry" data-target="'+id+'" data-species="'+esc(e.name)+'"><i>'+pad(j+1)+'</i><div><b>'+esc(e.name)+'</b><small>'+location+' · '+extra+'</small><small class="atStop">'+esc(descr)+'</small></div><em>'+Object.keys(names).filter(k=>e.areas[k]).map(k=>names[k]).join(' · ')+'</em><strong>›</strong></button>'
   }).join('');
   const kinds=[...new Set(rows.map(r=>data(r[0]).name))];
   const storyHtml=story.map(([a,b])=>'<p class="beat"><b>'+esc(a)+'</b>　'+esc(b)+' · 剧情提示</p>').join('');
   const head=byArea?z.title+' · 敌情':whole?'全图配置':'沿线敌情';
-  const help=z?(whole?'列出本张图的全部配置，包括支路、条件事件及未开启自动刷新的记录。':byArea?
+  const help=!whole&&!byArea&&author.encounterHelp?author.encounterHelp:z||whole?(whole?'列出本张图的全部配置，包括支路、条件事件及未开启自动刷新的记录。':byArea?
     z.hint+' 播放、拖动进度条或选择路段时自动切换。':'各区沿线提示按顺序汇总，实际遭遇随触发条件和走法变化。'):
     '下方按路线顺序列出可能的遭遇。选择单条查看其活动点和触发范围。多个配置点可能对应同一位首领。';
   openDialog(limited?'此处的敌情':head, '<div class="riskPanel">'+
@@ -218,11 +270,12 @@ const EncounterLayer=(()=>{
  }
  function bind(){
   if(!['near','off','trip'].includes(state.riskLayer))state.riskLayer='near';
+  if(!['zone','route','floor'].includes(state.stageEnemyScope))state.stageEnemyScope='route';
   // 5.0.2 persisted 'zone' even when the user never touched the filter.
   const oldDefault=state.valeEnemyScope==='zone'&&!state.valeScopeChosen;
   if(oldDefault||!['zone','route','floor'].includes(state.valeEnemyScope))state.valeEnemyScope=defaultValeScope;
   $('intel').onclick=()=>listDialog();
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open&&focusId){reset();fit(!isRoute())}})
  }
- return {reset,controls,bind,section,sectionControl,scope,setScope,near,note,route:()=>render(false),floor:()=>render(true),focus,focused:()=>!!focusId,reframe}
+ return {reset,clearPreview,controls,bind,section,sectionControl,scope,setScope,near,note,route:()=>render(false),floor:()=>render(true),focus,focused:()=>!!focusId,reframe}
 })();

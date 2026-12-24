@@ -140,10 +140,15 @@ function fit(full=false){
  if(full||MapIcons.full()||isRoute()&&sheet().showPlate){center=[W/2,H/2];zoom=1}
  else{
   const coords=isRoute()?sheet().path.map(([x,y])=>[x*units,y*units]):[selected.xy];
-  // Keep the west-corridor nurse in the doorway overview as well as the
-  // encounter list. The square on the staircase belongs on the next chart.
-  if(isRoute()&&state.i===66&&!state.part&&!original&&state.riskLayer!=='off'){
+  // The collectible moves with the cube and can sit outside the hub walkway.
+  if(isRoute()&&mi?.id==='Labyrinth_MainArea'&&!original){
+   for(const p of MapIcons.visible(mi))if(p.cubePhoto||p.cemetery)coords.push(p.xy)
+  }
+  // Triggered actors can be in the adjacent room before moving onto the path.
+  // Include the active sheet's anchors without following off-route patrols.
+  if(isRoute()&&(sheet().foeMode||[17,23,49,62,64,77].includes(state.i+1))&&!original&&state.riskLayer!=='off'){
    for(const [id,index]of sheet().foes){
+    if(state.hiddenIcons.includes(MapIcons.enc(id)?.symbol))continue;
     const e=D.encounters[id];coords.push((index?e.pts[index-1]:e.at).slice(0,2).map(a=>a*units))
    }
   }
@@ -667,7 +672,7 @@ function mode(k){
  if(!isRoute()){MapIcons.chooseRoute(false);inventory();chooseItem(selected)}else go(state.i,state.part);
 }
 function go(i,part=0,explicit=false){
- state.mode='route';resetLeg();EncounterLayer.reset();resetFlow();RouteStops.reset();
+ state.mode='route';resetLeg();EncounterLayer.reset();EncounterLayer.clearPreview();resetFlow();RouteStops.reset();
  state.i=Math.max(0,Math.min(plates.length-1,i));
  state.part=Number.isInteger(part)&&part>0&&part<=(plates[state.i].continuations?.length||0)?part:0;
  MapIcons.chooseRoute(explicit);
@@ -759,7 +764,8 @@ function cubeCard(){
  return '<div class="cubeFaces">'+cubeFaces.map((c,j)=>'<section'+(c===target?' class="here"':'')+'>'+
    '<b>0'+(j+1)+' · '+c.name+(c===target?(!state.part&&(state.i===91||state.i===99)?'　接下来':'　当前'):'')+'</b>'+cubeArt(c)+'<strong>'+c.door+'</strong><small>'+c.shape+'</small></section>').join('')+'</div>'+
    '<p>把对应图案转正，确认大方块左下方的入口与脚下通道连通。进入后按图示方向上下楼、选门。</p>'+
-   '<p class="note">首次操作且未动过魔方时，先向右两次，再向下。已经转过就按图案和门洞定位。完成一片区域并回到中央后再转下一面。</p>'
+   '<p class="note">首次操作且未动过魔方时，先向右两次，再向下。已经转过就按图案和门洞定位。完成一片区域并回到中央后再转下一面。</p>'+
+  '<div class="branchMenu"><b>可选补给房</b><a href="#room-cube-1">腐烂区后 · 桌上补给</a><a href="#room-cube-2">荒芜区后 · 柜边补给</a><a href="#room-cube-3">荒芜区后 · 步枪子弹</a></div>'
 }
 function showCubeHint(){
  const cube=cubeAt(),b=$('cubeHint');

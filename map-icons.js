@@ -46,7 +46,14 @@ const MapIcons=(()=>{
   // A story step binds to a specific spawn or activity point. Do not draw both
   // positions or carry an earlier chapter's spawn pool into a later visit.
   const scope=visit(m);
-  const map=(byMap.get(m.id)||[]).filter(p=>!scope||scope.points.includes(p.id));
+  // Rotating-cube side rooms have independent floors. The stage transforms
+  // and furniture are shown in the room viewer, never on the hub paper.
+  const map=(byMap.get(m.id)||[]).filter(p=>{
+   if(p.cubeBranch)return false;
+   if(!full()&&p.cubePhoto&&!(state.i===99&&state.part===1))return false;
+   if(!full()&&p.cemetery&&state.i!==101)return false;
+   return !scope||scope.points.includes(p.id)
+  });
   const limited=along();
   const list=map.filter(p=>p.category!=='quest'&&(!limited||!p.enc));
   if(limited&&!scope?.quiet&&m.id===sheet().mid){
@@ -235,6 +242,7 @@ const MapIcons=(()=>{
    if(!['frame','mary','pyramid','flesh','eddie'].includes(p.symbol))sub.push('实际位置随战况变化')
   }else if(collectibles.includes(p.symbol)){
    sub.push(defs()[p.symbol].title+' · '+pad(p.number)+(p.ngplus?' · 新游戏＋':p.normalonly?' · 首轮':''));
+   if(p.cubePhoto)sub.push(p.note);
    if(p.roomReward)sub.push('与劳拉对话后自动获得，标记为餐厅位置');
    else if(p.difficulties.length<3)sub.push('谜题难度 · '+p.difficulties.map(k=>diffs[k]).join(' / '));
    else if(p.symbol==='glimpse')sub.push('靠近调查，触发回响')
@@ -323,10 +331,12 @@ const MapIcons=(()=>{
   const scene=v&&sheet().tags.find(t=>t.scene);
   const jump=scene?'<button data-find-scene>定位'+esc(scene.label)+' ›</button>':'';
   const notice=v?'<div class="ranchNote"><strong>'+esc(v.label)+' · 夜间无敌人</strong>'+jump+'<span>只显示沿路和两处存档支路。白天已拿的补给可能不在。</span></div>':'';
+  const cubeRooms=m.id===D.cubeRooms?.mid;
+  const cubeLink=cubeRooms?(inAtlas||RoomGuide.here()?.b.id==='cube'?'<div class="ranchNote cubeLink"><button data-cube-open>打开魔方补给房</button><span>五件补给分在三间支路，按连桥阶段查看。</span></div>':'<div class="ranchNote"><span>魔方支路单独绘制。完成腐烂区或荒芜区后，回中心查看「补给房」。</span></div>'):'';
   const context=current?'<div class="ranchNote routeContext">'+(choice==='zone'?'<strong>'+esc(current.title)+' · '+current.ids.length+' 处</strong><span>敌人随进度切换。可用地图下方的「沿途」选择路段。</span>':choice==='route'?'<span>显示整段路线的可能遭遇点，按地点累计。</span>':'<span>包括支路和未确认启用的配置点，不代表本局实际数量。</span>')+'</div>':'';
   const explain=v?'其他街区的记录保留在图例地图的「全部时期」。':(along()?'沿线按当前分段的刷出、埋伏和活动位置筛选。':'全图包含本层不同阶段的配置点。')+'实际出没随剧情和巡逻变化。';
   return '<div class="scopeRow">'+run+controls+scope+'</div><div class="pinActions">'+switches+goals+'</div>'+
-    opening+notice+context+'<div class="pinColumns">'+gear+group('收藏品',collectibles,'objects')+group('物资',supply,'supplies')+(v?.quiet?'':group('敌人',mobs,'monsters'))+'</div>'+
+    opening+notice+cubeLink+context+'<div class="pinColumns">'+gear+group('收藏品',collectibles,'objects')+group('物资',supply,'supplies')+(v?.quiet?'':group('敌人',mobs,'monsters'))+'</div>'+
     (conditional.length?'<div class="uncertain"><p><b>◆</b> 受首领战配置影响。目标值不等于地面的实际数量。'+(zero?('当前'+(state.allCandidates?'显示':'隐藏')+' '+zero+' 处直接绑定且目标为零的点。'):'')+'</p>'+special+
     '<button data-policy aria-pressed="'+(!!state.allCandidates)+'">'+(state.allCandidates?'按难度筛选':'查看全部配置点')+'</button></div>':'')+
     '<p class="pinNote">'+(matchMedia('(any-pointer: coarse)').matches?'单指拖动地图，双指张开放大、捏合缩小。':'悬停图标查看详情，可直接拖动地图。')+explain+'</p>'
@@ -338,6 +348,8 @@ const MapIcons=(()=>{
    if(isRoute())fillList(false);if(isRoute())$('difficulty').textContent='战斗 '+diffs[state.combat]+' · 谜题 '+diffs[state.difficulty]+(state.ng?' · 新游戏＋':'');
    draw()
   };
+  const roomLink=host.querySelector('[data-cube-open]');
+  if(roomLink)roomLink.onclick=()=>RoomGuide.show(RoomGuide.here());
   const goal=host.querySelector('[data-goals]');
   if(goal)goal.onchange=()=>{state.goals=goal.checked;drawBase();renew()};
   host.querySelectorAll('[data-set]').forEach(box=>{

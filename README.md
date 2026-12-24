@@ -1,8 +1,8 @@
 # 寂静岭 2 · 南谷行路图册
 
-[从观景台出发](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-1)　[资料馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-73)　[监狱](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-74)　[抽象爸爸](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-88)　[迷宫入口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-89)　[冷库与港口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-103-2)　[湖景酒店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-104)　[终局](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-130)　[查看核对记录](REPORT.md)
+[从观景台出发](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-1)　[资料馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-73)　[监狱](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-74)　[抽象爸爸](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-88)　[迷宫入口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-89)　[冷库与港口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-103-2)　[湖景酒店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-104)　[终局](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-130)　[查看核对记录](REPORT.md)
 
-**[新游戏＋取电锯](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503&ng=1#route-2-step-6)**　[南谷东部收藏地图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#atlas-CityEast)
+**[新游戏＋取电锯](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510&ng=1#route-2-step-6)**　[南谷东部收藏地图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#atlas-CityEast)
 
 从墓园西门出去，沿湖边小路走到寂静岭牧场。电锯插在牧场招牌对面的原木堆上。普通首轮没有这把武器，可在「地图筛选」或「设置」切换周目。
 
@@ -20,7 +20,7 @@
 | 小图标与引线 | 备忘录用金色纸页，旧日回响用紫色眼睛，奇怪照片用品红相框，电锯用橙色图标。物资深蓝，敌人暗红。图标移位避让时，实心小圆点是原始落点。鼠标悬停查看信息，直接拖动可平移底图 |
 | 任务道具 | 点章节列表里的路线，显示这一段的钥匙图标。再点当前段可隐藏。普通播放和「图例地图」不铺满任务道具 |
 | 目标文字与指示 | 默认隐藏。在「地图筛选」勾选「显示全部目标文字与指示」，也可在「设置」里开关 |
-| [分层图例](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#atlas-Labyrinth_FearPathUp) | 可整组选中物资、敌人和收藏品，也可逐个切换。右侧数字统计配置点 |
+| [分层图例](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#atlas-Labyrinth_FearPathUp) | 可整组选中物资、敌人和收藏品，也可逐个切换。右侧数字统计配置点 |
 | 迷宫魔方 | 在迷宫图下方点符号，比较三面图案、楼梯方向和出口 |
 | 备忘录、奇怪照片、旧日回响 | 主线地图与图例地图默认显示，可按「只看收藏」或单独选择。三个独立页签仍能查看地点和大图 |
 | 武器、任务道具、存档点和敌人 | 在右上角「物资」单独查看。药品和弹药已移到地图筛选 |
@@ -28,9 +28,26 @@
 
 去程默认薄荷绿，回程蓝色。金色短线提示交互位置。虚线用于室内行动和特殊通路。红色波浪线标出封路，原始笔迹可能来自不同剧情阶段。选择「看原图」可单独查看。
 
+### 按流程看敌人
+
+[蓝溪公寓三楼](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-28)默认选中「整段沿线」。点「去程」看穿过 306 到 304 的 8 处提示，点「回程」看拆下阀门后的 5 处候选，再点「整段沿线」恢复。回程可能有一只爬行的卧躯从别处接近。点「沿线敌情」或悬停图标可以查看触发时机。看到「与分图…为同一配置点」时，要留意仍在活动的旧敌人。
+
+[116 室到泳池](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-22)　[医院装油折返](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-41)　[淋浴房拿砝码前](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-80-1)　[拿到砝码后](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-80-2)　[迷宫八角厅去程](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-98)　[取钳后返回](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-100)
+
+### 迷宫的五件补给
+
+[初次见玛丽亚](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-89)时，魔方支路尚未连通。回中心后，点标题旁的「补给房」查看房间。下列转法都从对应阶段刚重置时算起。如果已经转动过，先看图案和实际连桥是否对上。
+
+| 何时 | 入口与物品 |
+| --- | --- |
+| 腐烂区后 | [桌上补给](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-cube-1)　向下两次。桌上有手枪弹和健康饮料 |
+| 荒芜区后 | [柜边补给](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-cube-2)　向右两次，划痕面倒置。两侧各有一件补给 |
+| 荒芜区后 | [步枪子弹](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-cube-3)　向右两次再向上。双横在上，双环在下，走下层侧廊到床头柜 |
+| 荒芜区后 | [奇怪照片 21](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-100-1)　向下两次，划痕面转正，进入魔方下楼拾取 |
+
 ### 里世界南谷的敌人
 
-[医院后巷](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-69)　[湖畔餐厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-lakeside-1)　[欢乐汉堡店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-burgOW-1)　[洗衣店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-laundry-1)　[北侧隧道](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-71-step-5)
+[医院后巷](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-69)　[湖畔餐厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-lakeside-1)　[欢乐汉堡店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-burgOW-1)　[洗衣店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-laundry-1)　[北侧隧道](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-71-step-5)
 
 第 7 章默认选择「整段沿线」，显示当前分图沿途可能遇到的敌人。想只看眼前的路段，可在「地图筛选」里选「跟随进度」，再拖动进度条或用地图下方的「沿途」切换地点。选「全图配置」可核对支路及未确认启用的配置点。点位数量按记录计算，实际遭遇随剧情、行动和巡逻变化。
 
@@ -38,21 +55,21 @@
 
 ### 南谷室内图与局部图
 
-**[搜索房间、道具或收藏](https://xuanranran.github.io/silent-hill-2-route-atlas/rooms.html?v=503)**　可以输入「9 室」「2 号按钮」或「旧日回响」，再按地区筛选。
+**[搜索房间、道具或收藏](https://xuanranran.github.io/silent-hill-2-route-atlas/rooms.html?v=510)**　可以输入「9 室」「2 号按钮」或「旧日回响」，再按地区筛选。
 
 点主地图标题旁的「室内图」，在顶部选择地点和楼层。按左右箭头跟随步骤，或点物品列表定位。按右上角的「×」回到刚才的分图。打开备忘录、照片、旧日回响或物资分类，再点「室内图」可直达对应房间。路边、车旁和门外的目标用「局部图」标出。
 
-**索尔街公寓**　[一楼办公室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-1) → [二楼 7 室字条](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-2-step-3) → [5 室和两道墙缝](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-2-step-4) → [三楼 9 室单向窗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-3-step-2) → [浴室取「2」号按钮](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-3-step-4) → [后院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-4)。
+**索尔街公寓**　[一楼办公室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saul-1) → [二楼 7 室字条](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saul-2-step-3) → [5 室和两道墙缝](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saul-2-step-4) → [三楼 9 室单向窗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saul-3-step-2) → [浴室取「2」号按钮](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saul-3-step-4) → [后院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saul-4)。
 
 翻窗进入 9 室会触发外梯坍塌。先取 7 室的字条，再走 5 室。取按钮后经屋顶东侧长梯下楼。点「任务」可以查看当前楼层的道具。
 
 | 地点 | 直达 |
 | --- | --- |
-| 南谷东部 | [花店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-flower-1) · [马丁街住宅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-martin-1) · [德克萨斯咖啡馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-coffee-1) · [妙乐唱片店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-music-1) · [大市场](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-market-1) |
-| 欢乐汉堡店 | [表世界补给](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-burger-1) · [里世界厨房与北窗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-burgOW-1) |
-| 尼利酒吧 | [点唱机](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-bar-1) · [后屋的信](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-bar-2) · [里世界吧台旧地图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-barOW-1-step-2) |
-| 南谷西部 | [杰克旅馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-motel-1) · [107 室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-motel-2-step-4) · [皮特保龄球馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-bowl-1) · [天堂夜总会](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-heaven-1) · [白日梦剧院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-theater-1) |
-| 里世界 | [医院后巷存档室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saveOW-1) · [湖畔餐厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-lakeside-1) · [房车](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-rvOW-1) · [洗衣店和电话亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-laundry-1) |
+| 南谷东部 | [花店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-flower-1) · [马丁街住宅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-martin-1) · [德克萨斯咖啡馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-coffee-1) · [妙乐唱片店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-music-1) · [大市场](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-market-1) |
+| 欢乐汉堡店 | [表世界补给](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-burger-1) · [里世界厨房与北窗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-burgOW-1) |
+| 尼利酒吧 | [点唱机](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-bar-1) · [后屋的信](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-bar-2) · [里世界吧台旧地图](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-barOW-1-step-2) |
+| 南谷西部 | [杰克旅馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-motel-1) · [107 室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-motel-2-step-4) · [皮特保龄球馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-bowl-1) · [天堂夜总会](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-heaven-1) · [白日梦剧院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-theater-1) |
+| 里世界 | [医院后巷存档室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saveOW-1) · [湖畔餐厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-lakeside-1) · [房车](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-rvOW-1) · [洗衣店和电话亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-laundry-1) |
 
 <details>
 <summary>展开南谷所有室内图与局部图</summary>
@@ -61,102 +78,102 @@
 
 | 地点 | 楼层与区域 |
 | --- | --- |
-| 花店 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-flower-1) |
-| 马丁街车库与住宅 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-martin-1) |
-| 瓦克斯路铁门 | [路口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-gate-1) |
-| 德克萨斯咖啡馆 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-coffee-1) |
-| 马丁街北段 | [血迹](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-martinSt-1)　[路边字条](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-martinSt-2) |
-| 尼利酒吧 | [大厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-bar-1)　[后屋](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-bar-2) |
-| 妙乐唱片店 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-music-1) |
-| 大杰咖啡馆 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-bigjay-1) |
-| 宠物中心与珠宝店 | [宠物中心](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-pet-1)　[珠宝店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-pet-2) |
-| 大市场 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-market-1) |
-| 林边公寓门前与卡茨街 | [门前](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-katz-1)　[西端](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-katz-2) |
-| 索尔街公寓 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-1)　[2F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-2)　[3F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-3)　[后院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saul-4) |
-| 欢乐汉堡店 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-burger-1) |
-| 索尔街房车 | [车内与街口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-rv-1) |
-| 桑德斯街卡车与橱窗 | [橱窗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-sanders-1)　[卡车](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-sanders-2) |
-| 酒吧后巷与绿色汽车 | [后院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-car-1) |
+| 花店 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-flower-1) |
+| 马丁街车库与住宅 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-martin-1) |
+| 瓦克斯路铁门 | [路口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-gate-1) |
+| 德克萨斯咖啡馆 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-coffee-1) |
+| 马丁街北段 | [血迹](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-martinSt-1)　[路边字条](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-martinSt-2) |
+| 尼利酒吧 | [大厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-bar-1)　[后屋](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-bar-2) |
+| 妙乐唱片店 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-music-1) |
+| 大杰咖啡馆 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-bigjay-1) |
+| 宠物中心与珠宝店 | [宠物中心](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-pet-1)　[珠宝店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-pet-2) |
+| 大市场 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-market-1) |
+| 林边公寓门前与卡茨街 | [门前](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-katz-1)　[西端](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-katz-2) |
+| 索尔街公寓 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saul-1)　[2F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saul-2)　[3F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saul-3)　[后院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saul-4) |
+| 欢乐汉堡店 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-burger-1) |
+| 索尔街房车 | [车内与街口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-rv-1) |
+| 桑德斯街卡车与橱窗 | [橱窗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-sanders-1)　[卡车](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-sanders-2) |
+| 酒吧后巷与绿色汽车 | [后院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-car-1) |
 
 #### 南谷西部 · 表世界
 
 | 地点 | 楼层与区域 |
 | --- | --- |
-| 蓝溪公寓出口停车场 | [停车场](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-bluestairs-1) |
-| 瑰水公园 · 日间 | [湖边](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-park-1) |
-| 杰克旅馆 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-motel-1)　[2F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-motel-2)　[回接待处](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-motel-3)　[106 室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-motel-4) |
-| 皮特保龄球馆 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-bowl-1) |
-| 千斤顶车库 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-garage-1) |
-| 鲍德温宅邸门廊 | [门廊](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-baldwin-1) |
-| 加油站后院 | [汽车后方](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-jack-1) |
-| 卡罗尔街旧门 | [长台阶](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-flight-1) |
-| 内森大道西端 | [断路处](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-roadend-1) |
-| 卡茨街犬舍后院 | [后院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-doghouse-1) |
-| 天堂夜总会 | [后门与化妆间](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-heaven-1)　[舞厅与前门](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-heaven-2) |
-| 白日梦剧院 | [影厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-theater-1)　[放映层](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-theater-2)　[1F 大厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-theater-3) |
-| 月光树林 | [南侧喷泉](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-moon-1) |
+| 蓝溪公寓出口停车场 | [停车场](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-bluestairs-1) |
+| 瑰水公园 · 日间 | [湖边](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-park-1) |
+| 杰克旅馆 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-motel-1)　[2F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-motel-2)　[回接待处](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-motel-3)　[106 室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-motel-4) |
+| 皮特保龄球馆 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-bowl-1) |
+| 千斤顶车库 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-garage-1) |
+| 鲍德温宅邸门廊 | [门廊](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-baldwin-1) |
+| 加油站后院 | [汽车后方](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-jack-1) |
+| 卡罗尔街旧门 | [长台阶](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-flight-1) |
+| 内森大道西端 | [断路处](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-roadend-1) |
+| 卡茨街犬舍后院 | [后院](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-doghouse-1) |
+| 天堂夜总会 | [后门与化妆间](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-heaven-1)　[舞厅与前门](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-heaven-2) |
+| 白日梦剧院 | [影厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-theater-1)　[放映层](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-theater-2)　[1F 大厅](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-theater-3) |
+| 月光树林 | [南侧喷泉](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-moon-1) |
 
 #### 南谷西部 · 里世界
 
 | 地点 | 楼层与区域 |
 | --- | --- |
-| 医院后巷车库与存档室 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-saveOW-1) |
-| 湖畔餐厅 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-lakeside-1) |
+| 医院后巷车库与存档室 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-saveOW-1) |
+| 湖畔餐厅 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-lakeside-1) |
 
 #### 南谷东部 · 里世界
 
 | 地点 | 楼层与区域 |
 | --- | --- |
-| 索尔街房车 | [车内](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-rvOW-1) |
-| 欢乐汉堡店 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-burgOW-1) |
-| 尼利酒吧 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-barOW-1) |
-| 洗衣店与电话亭 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-laundry-1) |
-| 卡茨街路口车辆 | [街角](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-lost-1) |
-| 北侧隧道口 | [隧道口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-tunnel-1) |
+| 索尔街房车 | [车内](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-rvOW-1) |
+| 欢乐汉堡店 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-burgOW-1) |
+| 尼利酒吧 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-barOW-1) |
+| 洗衣店与电话亭 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-laundry-1) |
+| 卡茨街路口车辆 | [街角](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-lost-1) |
+| 北侧隧道口 | [隧道口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-tunnel-1) |
 
 #### 第 8 章 · 南谷西部夜间重访
 
 | 地点 | 楼层与区域 |
 | --- | --- |
-| 皮特保龄球馆 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-bowl~night-1) |
-| 杰克旅馆 · 夜访 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-motelNight~night-1) |
-| 瑰水公园 · 夜访 | [雕像前](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#room-parkNight~night-1) |
+| 皮特保龄球馆 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-bowl~night-1) |
+| 杰克旅馆 · 夜访 | [1F](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-motelNight~night-1) |
+| 瑰水公园 · 夜访 | [雕像前](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#room-parkNight~night-1) |
 
 </details>
 
 ### 瑰水公园到历史资料馆
 
-[第 72 段夜间路线](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-72)从隧道出口到历史资料馆正门，途中没有敌人。上台阶穿过铁门，向西靠近雕像，自动触发[安吉拉剧情](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-72-step-3)。过场后[调查雕像前的地面](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-72-step-4)，挖出盒子取历史资料馆钥匙。
+[第 72 段夜间路线](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-72)从隧道出口到历史资料馆正门，途中没有敌人。上台阶穿过铁门，向西靠近雕像，自动触发[安吉拉剧情](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-72-step-3)。过场后[调查雕像前的地面](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-72-step-4)，挖出盒子取历史资料馆钥匙。
 
-从西侧台阶出园，沿内森大道西行，去杰克旅馆停车场、保龄球馆员工间存档后原路返回。[本段图例](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#atlas-CityWest-72)只保留沿途及这两条存档支路的资源。日间已拾取的物品不保证仍在原处。要查看其他街区，可单独选择[南谷西部全部时期](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#atlas-CityWest)。
+从西侧台阶出园，沿内森大道西行，去杰克旅馆停车场、保龄球馆员工间存档后原路返回。[本段图例](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#atlas-CityWest-72)只保留沿途及这两条存档支路的资源。日间已拾取的物品不保证仍在原处。要查看其他街区，可单独选择[南谷西部全部时期](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#atlas-CityWest)。
 
 ### 在哪里换图
 
-- [里医院女像门后](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-67-1)顺着楼梯分层下行，在中间平台存档，再去追逐走廊。
-- [历史资料馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-73)穿展厅下长梯，过地下回廊跳井。在[井底与虫房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-73-3)区分敲墙、穿缝、开门和地栅。
-- [停尸间](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-87-1)连续两次跳洞，搭电梯。随后沿[公寓走廊](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-88)进入抽象爸爸战。[第一台电视](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-88-2)、[第二台电视](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-88-3)、[第三台电视](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-88-4)和[大风扇](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-88-5)按顺序分段。
-- 从[墓穴](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-103)经血门到[艾迪冷库](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-103-2)，再到[港口木线轴存档](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-103-3-stop-1)，划向酒店灯光。
-- [双三角头](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-130)战后拿两枚蛋，装入两扇门。经过[独白长廊](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-130-2)和两层栈道，进入[最终战](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-130-6)。剧情切换时会更换角色起点。
+- [里医院女像门后](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-67-1)顺着楼梯分层下行，在中间平台存档，再去追逐走廊。
+- [历史资料馆](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-73)穿展厅下长梯，过地下回廊跳井。在[井底与虫房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-73-3)区分敲墙、穿缝、开门和地栅。
+- [停尸间](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-87-1)连续两次跳洞，搭电梯。随后沿[公寓走廊](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-88)进入抽象爸爸战。[第一台电视](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-88-2)、[第二台电视](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-88-3)、[第三台电视](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-88-4)和[大风扇](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-88-5)按顺序分段。
+- 从[墓穴](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-103)经血门到[艾迪冷库](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-103-2)，再到[港口木线轴存档](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-103-3-stop-1)，划向酒店灯光。
+- [双三角头](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-130)战后拿两枚蛋，装入两扇门。经过[独白长廊](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-130-2)和两层栈道，进入[最终战](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-130-6)。剧情切换时会更换角色起点。
 
 ### 对照关卡看走线
 
 地图下方出现「解包对照」时，可以查看从关卡几何生成的局部俯视图。深色标出墙面，棕色斜纹突出需要辨认的构件，绿线表示这一段的走法。点「显示旧线」可对比改动。对照图使用关卡坐标，主地图仍按游戏纸图的开口和手写标记落笔。
 
-[维修室北墙缝](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-120-proof)　[贮酒间入口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-120-1-proof)　[锅炉底座与红管钥匙](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-120-2-proof)　[217 室阳台](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-111-proof)　[九格存档前的长廊](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-129-proof)
+[维修室北墙缝](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-120-proof)　[贮酒间入口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-120-1-proof)　[锅炉底座与红管钥匙](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-120-2-proof)　[217 室阳台](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-111-proof)　[九格存档前的长廊](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-129-proof)
 
 ### 容易迷路的地方
 
-- [尼利酒吧](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-7-step-3)从尼利街和桑德斯街交界的斜门进出。修好点唱机后，从吧台旁的内门去后巷。
-- [汽配店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-3)走右边的破窗拿钥匙，从里面拔开左门的插销，再去开围栏。
-- [里医院发电机](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-62-step-5)从左侧开口进 I3，向西穿过 I2 和 I1，再往南挤进发电机房。通电后[钻进卫生间](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-62-step-9)，从里面开东门。
-- [监狱警卫室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-76)从里面拔栓出西门。先过横闸再绕到岗亭南面，进证人室存档。取中重砝码后，经 [E1、E19 和 E10](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-77) 回主楼。
-- [酒店西侧花园](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-113)在第一处岔路向西剪链，绕到鱼雕像西侧取灯泡，原路返回。
-- [员工区](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-118)出电梯翻东窗。在食品室和冷藏室取道，拿到绿宝石后[返回冷藏室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-118-2)，再[翻西窗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-118-3)。
-- [维修室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-120-step-5)从北墙缝进，拿到泵阀退到[墙缝内侧](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-120-stop-2)，等巡逻过去后[原缝出去](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-120-1)。拿酒吧钥匙后[取回泵阀](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-120-2-step-5)。
-- [里世界医院出口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-68)从办公室东门到接待台内侧，向北绕回大厅。
-- [迷宫推车房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-91-step-8)向南绕过斜纹墙，再向北折回。[手铐门](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-95)第一次到达时走南廊。
-- [去Ⅴ梯](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-98-step-7)从南侧双门进八角厅内室，穿西墙缺口。[拿钳后返回](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-100-step-2)走同一处墙缝。
-- [107 到凉亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-115)出露台开口右转，绕过长花坛西端，沿池塘北岸向东，再从[斜台阶](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-115-step-7)进凉亭。拿完钥匙会接上[一楼回程](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-115-1)和[二楼西梯](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=503#route-115-2)。
+- [尼利酒吧](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-7-step-3)从尼利街和桑德斯街交界的斜门进出。修好点唱机后，从吧台旁的内门去后巷。
+- [汽配店](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-3)走右边的破窗拿钥匙，从里面拔开左门的插销，再去开围栏。
+- [里医院发电机](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-62-step-5)从左侧开口进 I3，向西穿过 I2 和 I1，再往南挤进发电机房。通电后[钻进卫生间](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-62-step-9)，从里面开东门。
+- [监狱警卫室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-76)从里面拔栓出西门。先过横闸再绕到岗亭南面，进证人室存档。取中重砝码后，经 [E1、E19 和 E10](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-77) 回主楼。
+- [酒店西侧花园](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-113)在第一处岔路向西剪链，绕到鱼雕像西侧取灯泡，原路返回。
+- [员工区](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-118)出电梯翻东窗。在食品室和冷藏室取道，拿到绿宝石后[返回冷藏室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-118-2)，再[翻西窗](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-118-3)。
+- [维修室](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-120-step-5)从北墙缝进，拿到泵阀退到[墙缝内侧](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-120-stop-2)，等巡逻过去后[原缝出去](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-120-1)。拿酒吧钥匙后[取回泵阀](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-120-2-step-5)。
+- [里世界医院出口](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-68)从办公室东门到接待台内侧，向北绕回大厅。
+- [迷宫推车房](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-91-step-8)向南绕过斜纹墙，再向北折回。[手铐门](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-95)第一次到达时走南廊。
+- [去Ⅴ梯](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-98-step-7)从南侧双门进八角厅内室，穿西墙缺口。[拿钳后返回](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-100-step-2)走同一处墙缝。
+- [107 到凉亭](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-115)出露台开口右转，绕过长花坛西端，沿池塘北岸向东，再从[斜台阶](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-115-step-7)进凉亭。拿完钥匙会接上[一楼回程](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-115-1)和[二楼西梯](https://xuanranran.github.io/silent-hill-2-route-atlas/?v=510#route-115-2)。
 
 下载后保留完整目录，直接打开 index.html。网站只在本机浏览器保存阅读位置和偏好。电脑装有 Node.js 18 或更高版本时，可以在仓库根目录运行 npm test。
 

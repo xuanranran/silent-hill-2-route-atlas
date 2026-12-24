@@ -402,7 +402,7 @@ for(const [i,p]of pages.entries()){
 }
 assert(pages[92].foes.some(([id,n])=>!n&&D.encounters[id].name==='人偶'&&Math.hypot(D.encounters[id].at[0]-437,D.encounters[id].at[1]-386)<1));
 Object.assign(totals,{foes:registry.size,along:seen.size,areas});
-assert.equal(totals.foes,566);
+assert.equal(totals.foes,562);
 assert.equal(foes.filter(p=>p.name==='爬虫'&&p.map==='Scene_MaryB').length,8);
 assert.equal(totals.sheets,130);
 
@@ -561,10 +561,69 @@ for(const gap of [7.3,8.6])for(let pct=32;pct<=600;pct++){
 totals.newGamePlusSteps=totals.steps+1;totals.chainsawVariants=1138;
 // Western South Vale is one sheet with two visits. The return after the
 // hospital must not inherit any daytime or fog-storm encounters.
-// Only the Otherworld revisit between the hospital and the park uses
-// phase-specific placement. Raw placement records remain searchable.
+// Otherworld South Vale retains its independent preference.
 const valePages=pages.slice(68,71),sectorIDs=new Set();
-assert.equal(pages.filter(t=>t.foeSections).length,3);
+assert.equal(pages.filter(t=>t.foeSections&&!t.foeMode).length,3);
+const phaseSheets=playlist.filter(t=>t.foeSections);
+totals.phased=phaseSheets.length;
+totals.phaseCount=phaseSheets.reduce((sum,p)=>sum+p.foeSections.length,0);
+for(const p of phaseSheets){
+ assert.equal(p.foeSections[0].at,0);
+ assert.equal(p.foeSections[0].start,0);
+ const marked=p.foeSections.flatMap(v=>v.ids);
+ assert.equal(marked.join(),p.foes.map(v=>v[0]).join());
+ assert.equal(marked.length,new Set(marked).size);
+ for(const [i,z]of p.foeSections.entries()){
+  assert(z.hint&&z.title&&z.start<p.path.length);
+  const next=p.foeSections[i+1];
+  if(next)assert(z.at<next.at&&z.start<next.start);
+  for(const id of z.ids){
+   const mark=p.foes.find(q=>q[0]===id);
+   assert(mark[2]>=z.at-.00001&&mark[2]<=(next?.at??1)+.00001,p.name+' '+z.title);
+  }
+ }
+}
+assert.equal(stage(27).foes.length,1);
+assert.equal(stage(28).foeSections.map(a=>a.ids.length).join(),'8,5');
+assert.equal(stage(28).foeSections[1].start,stage(28).tags.find(t=>t.label==='拆下阀门').i);
+assert(stage(28).foes.every(a=>!stage(27).foes.some(b=>b[0]===a[0])));
+assert.equal(stage(28).foeSections[1].ids.filter(k=>D.encounters[k].name==='人偶').length,2);
+assert.equal(stage(28).foeSections[1].ids.filter(k=>D.encounters[k].crawl).length,1);
+assert.equal(stage(22).foes.filter(([id])=>D.encounters[id].rising).length,5);
+assert.equal(stage(38).foes.length+stage(39).foes.length,0);
+assert(stage(43).foes.some(([u])=>D.encounters[u].name==='蜘蛛人偶'));
+assert.equal(stage(87).foes.length,0);
+assert(stage(87).storyFoes.length);
+assert(!stage(98).foes.some(([u])=>D.encounters[u].name==='曼达林'));
+assert.equal(stage(98).foes.filter(([u])=>D.encounters[u].name==='三角头').length,1);
+assert.equal(stage(101).foeSections.map(a=>a.ids.length).join(),'4,4,3,1');
+assert.equal(stage('80-1').foes.filter(([u])=>D.encounters[u].name==='护士').length,1);
+assert.equal(stage('80-1').foes.filter(([u])=>D.encounters[u].startDown).length,0);
+const onFigurine=new Set(['d79ae','ded22','d38ff','96420']);
+assert(!stage(108).foes.some(([u])=>onFigurine.has(u.slice(0,5))));
+assert.equal(stage(109).foes.filter(([u])=>onFigurine.has(u.slice(0,5))).length,4);
+const branchLoot=supplies.filter(p=>p.cubeBranch);
+assert.equal(branchLoot.length,5);
+const foundBranch=new Set();
+assert.equal(D.cubeRooms.floors.length,3);
+for(const [j,f]of D.cubeRooms.floors.entries()){
+ assert(f.w&&f.h&&f.foot&&f.walls&&f.furniture&&f.lines.length);
+ for(const [id,v]of Object.entries(f.items)){
+  assert(!foundBranch.has(id)&&branchLoot.find(p=>p.id===id)?.cubeBranch===j+1);
+  valid(...v.xy,f.w,f.h);foundBranch.add(id)
+ }
+}
+assert.equal(foundBranch.size,5);
+assert.equal(D.points.filter(p=>p.cubePhoto&&p.number===21).length,1);
+assert.equal(supplies.filter(p=>p.cemetery).length,2);
+const pastIDs=new Map();
+for(const [i,p]of pages.entries())for(const [j,s]of [p,...p.continuations||[]].entries()){
+ for(const [id]of s.foes){
+  const previous=s.previousFoes?.[id];
+  assert.equal(previous,pastIDs.get(id));
+  pastIDs.set(id,(i+1)+(j?'-'+j:''))
+ }
+}
 assert.equal(valePages.map(t=>t.foes.length).join(),'21,22,2');
 assert.equal(valePages.map(t=>t.foeSections.length).join(),'10,12,4');
 for(const [n,s]of valePages.entries()){

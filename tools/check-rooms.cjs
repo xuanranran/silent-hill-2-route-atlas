@@ -10,7 +10,7 @@ const {BOOK,PLATES,ROOMS}=ctx.window;
 const lookup=new Map(BOOK.points.map(q=>[q.id,q])),room=new Map(ROOMS.map(r=>[r.id,r])),refs=new Set();
 const expected=new Set(['CityEast','CityEastOW','CityWest','CityWestOW']);
 assert.equal(room.size,ROOMS.length);
-assert(read('index.html').includes('inside.css?v=502')&&read('index.html').includes('rooms.js?v=502'));
+assert(read('index.html').includes('inside.css?v=510')&&read('index.html').includes('rooms.js?v=502'));
 let floors=0,steps=0,lines=0,visits=0,enemyFloors=0;
 const survey=new Set();
 for(const b of ROOMS){
@@ -98,7 +98,7 @@ for(const [key,idx,count]of [['lakeside',0,4],['saveOW',0,3],['saul',0,1],['saul
  const f=room.get(key).floors[idx];
  assert.equal(f.foes?.length||0,count,key)
 }
-for(const p of PLATES.filter(p=>p.foeSections)){
+for(const p of PLATES.filter(p=>p.foeSections&&p.ch==='07')){
  for(const group of p.foeSections)assert.equal(room.get(group.room).mid,p.mid)
 }
 for(const [place,k]of [['湖畔餐厅','lakeside'],['东侧车库','saveOW']]){
