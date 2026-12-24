@@ -18,6 +18,7 @@ const RoomGuide=(()=>{
  const activeGroup=k=>Object.keys(groups).find(g=>groups[g].includes(k))||'fixed';
  const opened=()=>!!$('inside').open;
  let base='',stacked=false,b=null,fi=0,item=null,step=-1,catalog=[],hit=[],initial='',activeVisit=null;
+ let motion;
  let W=1,H=1,z=1,center=[0,0],initialScale=1,scale=1,release,frame=0;
  let journey=[],stopIndex=-1,complete=false,planView=null;
  const rawFloor=()=>b.floors[fi];
@@ -50,8 +51,37 @@ const RoomGuide=(()=>{
   const site=RoomNav.sorted(activeVisit?'night':mi.id)[0]||matches[0];
   return {b:site,i:0}
  }
+ let loadingPlans=false;
+ function plans(){
+  const full=opened()&&b&&b!==cube,local=miniPlan();
+  const waits=[$('rmWait'),$('planWait')];
+  waits[0].hidden=!full||AtlasDetails.ready('plans');
+  waits[1].hidden=!local||AtlasDetails.ready('plans');
+  if(loadingPlans||waits.every(n=>n.hidden))return;
+  loadingPlans=true;
+  for(const el of waits)el.textContent='正在载入室内图…';
+  AtlasDetails.need('plans').then(ok=>{
+   loadingPlans=false;
+   if(!ok){
+    for(const el of waits){
+     el.innerHTML='室内图细节未载入。 <button>重试</button>';
+     el.querySelector('button').onclick=plans
+    }
+    return
+   }
+   for(const el of waits)el.hidden=true;
+   // The player may have switched rooms or closed the dialog in transit.
+   // Paint only the active floor, keeping its current zoom and selection.
+   if(opened()&&b&&b!==cube){
+    if(linked())planView=RoomNav.plan(visit());
+    paintGround();paint(true)
+   }
+   if(miniPlan()){layoutState=null;projectFrame(true)}
+  })
+ }
  function sync(){
   activeVisit=MapIcons.visit(mi);
+  plans();
   const v=original?null:here(),btn=$('insideOpen');
   btn.hidden=!v;
   RoomNav.sync(v)
@@ -208,7 +238,7 @@ const RoomGuide=(()=>{
   if(!item&&f.steps.length)step=Number.isInteger(j)&&j>=0&&j<f.steps.length?j:0;
   $('roomPanel').scrollTop=0;
   $('inside').querySelector('.rmLayout').scrollTop=0;
-  paintGround();listing();fitRoom();announce();
+  plans();paintGround();listing();fitRoom();announce();
   if(item)locate(item.xy,1.82);
   if(Number.isInteger(j)||item)expose()
  }
@@ -401,11 +431,13 @@ const RoomGuide=(()=>{
 
 
  function paintGround(f=floor(),g=$('rmGround'),mini=false){
-  g.replaceChildren();
+  SvgFrame.reset(g);
   const path=(d,attrs={})=>el('path',{d,'stroke-linejoin':'round','fill-rule':'evenodd',...attrs},g);
   path(f.foot,{fill:'#f6f0da',stroke:'#897c60','stroke-width':5});
-  path(f.furniture,{fill:'#cebc99',stroke:'#89775c','stroke-width':2.5});
-  if(!mini)path(f.furniture,{fill:'url(#rmHatch)'});
+  if(f.furniture){
+   path(f.furniture,{fill:'#cebc99',stroke:'#89775c','stroke-width':2.5});
+   if(!mini)path(f.furniture,{fill:'url(#rmHatch)'})
+  }
   for(const [x,y,r,t,axis]of f.stair){
    el('rect',{x,y,width:r-x,height:t-y,fill:'#d6caa9',stroke:'#79684f','stroke-width':3},g);
    for(let i=1;i<12;i++){
@@ -413,10 +445,10 @@ const RoomGuide=(()=>{
     path(axis==='x'?'M'+x1+' '+y+'V'+t:'M'+x+' '+y1+'H'+r,{stroke:'#887964','stroke-width':3.2})
    }
   }
-  path(f.walls,{'data-walls':'',fill:'#4f4639',stroke:'#3e372b','stroke-width':3});
+  if(f.walls)path(f.walls,{'data-walls':'',fill:'#4f4639',stroke:'#3e372b','stroke-width':3});
   for(const [x,y,a,title,d]of f.ports){
    const portal=el('g',{transform:'translate('+x+' '+y+') rotate('+a+')'},g);
-   el('title',{},portal).textContent=title;
+   SvgFrame.text(el('title',{},portal),title);
    el('rect',{x:-d/2,y:-9,width:d,height:18,rx:4,fill:title==='单向窗'?'#e78747':'#f3bf61',stroke:'#76522c','stroke-width':4},portal);
    if(/窗|洞|缝/.test(title))el('path',{d:'M'+(-d/2)+' -19h'+d+'M'+(-d/2)+' 19h'+d,stroke:'#7d592f','stroke-width':4},portal)
   }
@@ -425,14 +457,14 @@ const RoomGuide=(()=>{
   if(!b)return;
   const f=floor();release();z=1;center=[f.w/2,f.h/2];paint()
  }
- function move(z1,cp){
+ function move(z1,cp,live=false){
   if(!opened()||!b)return;
   const f=floor();z=Math.min(18,Math.max(1,z1));scale=initialScale/z;
   center=cp.map((n,k)=>{
    const v=k===0?f.w:f.h,view=(k===0?W:H)*scale;
    const edge=Math.min(v/2,.31*view);
    return z===1?v/2:Math.min(v-edge,Math.max(edge,n))
-  });paint()
+  });paint(live)
  }
  function locate(xy,desired){move(Math.min(5,Math.max(z,desired)),xy)}
  function drawTrack(track,side){
@@ -466,14 +498,18 @@ const RoomGuide=(()=>{
    next-=e.len
   }
  }
- function paint(){
+ function paint(live=false){
   if(!b||!opened())return;
+  if(live!==true)motion.clear();
+  SvgFrame.render(()=>renderPlan(live===true))
+ }
+ function renderPlan(live){
   const surface=$('roomSheet'),f=floor();
-  W=surface.clientWidth;H=surface.clientHeight;
+  if(!live){W=surface.clientWidth;H=surface.clientHeight}
   if(!W||!H)return;
   initialScale=Math.max(f.w/(W-21),f.h/(H-22));scale=initialScale/z;
   $('rmGround').setAttribute('transform','translate('+point([0,0]).join(' ')+') scale('+(1/scale)+')');
-  for(const k of ['rmNotes','rmTrack','rmIcons','rmEnemies','rmPins'])$(k).replaceChildren();
+  for(const k of ['rmNotes','rmTrack','rmIcons','rmEnemies','rmPins']){if(!live)$(k).replaceChildren();SvgFrame.reset($(k))}
   $('rmHover').hidden=true;hit=[];
   const unit=[20,50,100,200,300,500,1000,2000].filter(k=>k/scale<Math.min(92,W*.19)).at(-1)||20;
   $('rmScale').textContent=unit<100?unit+' cm':unit/100+' m';$('rmScale').style.width=unit/scale+'px';
@@ -550,8 +586,8 @@ const RoomGuide=(()=>{
    const g=el('g',{transform:'translate('+a+' '+b1+')',class:'click','data-local-step':j},pinG);
    if(selected)el('circle',{r:rad+3.4,fill:c[0],stroke:'#fff8d7','stroke-width':2},g);
    el('circle',{r:rad,fill:selected?c[1]:c[0],stroke:selected?c[0]:c[1],'stroke-width':1.7},g);
-   el('text',{'font-size':small?11:13,'font-weight':700,'text-anchor':'middle',y:.8,'dominant-baseline':'middle',fill:selected?c[0]:c[1]},g).textContent=j+1;
-   el('title',{},g).textContent=(j+1)+' '+t.name;
+   SvgFrame.text(el('text',{'font-size':small?11:13,'font-weight':700,'text-anchor':'middle',y:.8,'dominant-baseline':'middle',fill:selected?c[0]:c[1]},g),j+1);
+   SvgFrame.text(el('title',{},g),(j+1)+' '+t.name);
    clickable(g,(j+1)+' '+t.name,()=>choose(j))
   }
   // Give room names and special doorway labels a small choice of positions.
@@ -573,7 +609,7 @@ const RoomGuide=(()=>{
    if(!chosen||score>105)return;
    busy.push(chosen);
    const [x1,y1]=chosen;
-   el('text',{x:x1+width/2,y:y1+height/2+1,'font-size':size,'font-weight':portal?700:600,'text-anchor':'middle','dominant-baseline':'middle','paint-order':'stroke',stroke:'#f7efd9','stroke-linejoin':'round','stroke-width':portal?3:4,fill:portal?'#81410b':'#493d2f'},$('rmNotes')).textContent=title
+   SvgFrame.text(el('text',{x:x1+width/2,y:y1+height/2+1,'font-size':size,'font-weight':portal?700:600,'text-anchor':'middle','dominant-baseline':'middle','paint-order':'stroke',stroke:'#f7efd9','stroke-linejoin':'round','stroke-width':portal?3:4,fill:portal?'#81410b':'#493d2f'},$('rmNotes')),title)
   }
   for(const v of f.labels){const [x,y]=point(v);if(visible(x,y))label(x,y,v[2])}
   for(const v of f.ports){
@@ -608,7 +644,7 @@ const RoomGuide=(()=>{
   const wid=measure.measureText(label).width+24;
   const chip=el('g',{'pointer-events':'none',transform:'translate('+(small?8:16)+' '+(small?8:16)+')','data-inset-label':''},$('symbols'));
   el('rect',{width:wid,height:sz+16,rx:5,fill:'#1d3833'},chip);
-  el('text',{x:wid/2,y:sz/2+8,'font-size':sz,'font-weight':600,'text-anchor':'middle','dominant-baseline':'central',fill:'#edebd8'},chip).textContent=label;
+  SvgFrame.text(el('text',{x:wid/2,y:sz/2+8,'font-size':sz,'font-weight':600,'text-anchor':'middle','dominant-baseline':'central',fill:'#edebd8'},chip),label);
   obstacles.push([4,4,wid+20,sz+27,11]);
 
   paintGround(f,el('g',{},outer),true);
@@ -629,18 +665,15 @@ const RoomGuide=(()=>{
    const r=[cx-wt/2,cy-size/2-2,wt,size+4];
    if(areaLabels.some(q=>overlap(q,r,2))||track.some(e=>crossesBox(e.a,e.b,r)))continue;
    areaLabels.push(r);obstacles.push(r);
-   el('text',{x:cx,y:cy,'font-size':size,fill:'#4e3e2a',stroke:'#f7eed9','stroke-width':3,'paint-order':'stroke','font-weight':600,'dominant-baseline':'middle','text-anchor':'middle'},$('symbols')).textContent=v[2]
+   SvgFrame.text(el('text',{x:cx,y:cy,'font-size':size,fill:'#4e3e2a',stroke:'#f7eed9','stroke-width':3,'paint-order':'stroke','font-weight':600,'dominant-baseline':'middle','text-anchor':'middle'},$('symbols')),v[2])
   }
   return track
  }
  function bind(){
   const surface=$('roomSheet');
-  release=MapGestures.attach(surface,()=>({center:opened()?center:null,zoom:z,scale}),move,()=>{});
-  surface.addEventListener('wheel',e=>{
-   e.preventDefault();const r=surface.getBoundingClientRect();
-   const amt=Math.max(1,Math.min(18,z*Math.exp(-Math.sign(e.deltaY)*.22)));
-   move(amt,[center[0]+(e.clientX-r.x-r.width/2)*scale*(1-z/amt),center[1]+(e.clientY-r.y-r.height/2)*scale*(1-z/amt)])
-  },{passive:false});
+  motion=ViewMotion.bind(surface,()=>({center:opened()?center:null,zoom:z,scale}),
+   (zoom,cp)=>move(zoom,cp,true),d=>Math.exp(-Math.sign(d)*.22));
+  release=motion.reset;
   const hover=$('rmHover');
   surface.addEventListener('pointermove',e=>{
    if(e.buttons||e.pointerType==='touch'){hover.hidden=true;return}
@@ -655,6 +688,11 @@ const RoomGuide=(()=>{
   });
   surface.onpointerleave=()=>hover.hidden=true;
   RoomNav.bind();
+  const warm=()=>{if(!AtlasDetails.ready('plans')&&mi?.id.startsWith('City'))AtlasDetails.need('plans')};
+  for(const id of ['insideOpen','roomTrack','pickRooms'])for(const evt of ['pointerenter','focusin'])$(id).addEventListener(evt,warm);
+  $('map').addEventListener('pointerover',e=>{
+   if(e.target.closest('[data-site],[data-open-room],[data-room-card]'))warm()
+  },{passive:true});
   $('insideOpen').onclick=()=>enter(here());
   $('sitePrev').onclick=()=>changeSite(-1);
   $('siteNext').onclick=()=>changeSite(1);

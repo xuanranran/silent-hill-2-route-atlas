@@ -50,7 +50,7 @@ const RouteStops=(()=>{
    const size=ink&&ink.box[2]/scale>=20?0:20;
    if(size)el('image',{href:D.markers.save,x:-size/2,y:-size/2,width:size,height:size},g);
    el('rect',{x:-12,y:-12,width:24,height:24,fill:'transparent'},g);
-   el('title',{},g).textContent=v.place+' · 手动存档';
+   SvgFrame.text(el('title',{},g),v.place+' · 手动存档');
    clickable(g,v.place+'，查看存档位置',()=>jump(state.i,state.part,v.j))
   }
  }
@@ -65,15 +65,8 @@ const RouteStops=(()=>{
   for(const v of list){
    if(v.type!=='save'||s.tags.some(t=>t.i===v.i&&tone(t)==='save')||seen.some(p=>dist(v.xy,p)<12))continue;
    seen.push(v.xy);
-   const n=labels.length;
    const count=list.filter(t=>t.type==='save'&&dist(t.xy,v.xy)<1).length;
    callout(v.xy,count>1?'往返存档':'存档','存','save',()=>jump(state.i,state.part,v.j));
-   if(labels.length===n)continue;
-   const rect=labels.at(-1);
-   if(labels.slice(0,-1).some(b=>overlap(b,rect,2)>0)){
-    labels.pop();guideLines.pop();$('pins').lastChild.remove();
-    $('leaders').lastChild.remove();$('leaders').lastChild.remove()
-   }
   }
  }
  function caption(){

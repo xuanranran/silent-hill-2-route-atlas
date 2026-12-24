@@ -9,7 +9,7 @@ try{Object.assign(state,JSON.parse(localStorage.getItem('sh2-book-v4')))}catch{}
 const persist=()=>{try{localStorage.setItem('sh2-book-v4',JSON.stringify(state))}catch{}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
-function el(type,attrs,root){const node=document.createElementNS(NS,type);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);root.append(node);return node}
+const el=SvgFrame.make;
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 // Keep the bookmark, playback order and both routes' data stable on a run switch.
 const campaignPages=plates.flatMap(p=>{
@@ -46,14 +46,20 @@ let guideLines=[];
 let mi,zoom=1,scale=1,center,original=false,selected,items=[],scope='all',running=false,fraction=0,previous=null,raf=0,waiting=0,
     segments=[],walker=null,labels=[],points=[],obstacles=[],extent=[],uiKey='';
 const isPassage=q=>q.passage?.ch===sheet().ch&&(!q.passage.sheet||q.passage.sheet===sheet().name);
-function drawBase(){
- MapIcons.resetPrint();
- const g=$('print'),ink=$('ink');g.replaceChildren();ink.replaceChildren();Evidence.controls();
+let printedKey='';
+function drawBase(force=false){
+ Evidence.controls();
  $('roads').hidden=!mi||!isRoute()||!mi.marks?.some(q=>q.roadIDs);
- if(!mi)return;
  const showInk=(isRoute()||MapIcons.full())&&(original||state.hints!=='off');
- // Draw only the original annotation layers, never their success strokes by default.
  const objectives=(isRoute()||MapIcons.full())&&state.goals===true;
+ // Preserve the decoded paper, measured text and all native annotations
+ // between neighbouring steps, unless a passage, visit or setting changes.
+ const pass=mi?.marks?.filter(q=>q.roadIDs&&isPassage(q)).map(q=>q.name).join(',');
+ const key=[mi?.id,showInk,original,state.hints,objectives,MapIcons.visit(mi)?.title,pass].join('|');
+ if(!force&&key===printedKey)return;
+ printedKey=key;baseInk=null;MapIcons.resetPrint();
+ const g=$('print'),ink=$('ink');g.replaceChildren();ink.replaceChildren();
+ if(!mi)return;
  const printedHints=[];
  if(showInk||objectives)for(const q of mi.marks||[]){
   if(!MapIcons.showInk(mi,q))continue;
@@ -87,7 +93,7 @@ function drawBase(){
   }
   if(q.roadIDs){
    image.dataset.roadblock=q.name;
-   el('title',{},image).textContent=isPassage(q)?q.passage.detail:'道路封闭，需绕行';
+   SvgFrame.text(el('title',{},image),isPassage(q)?q.passage.detail:'道路封闭，需绕行');
   }
  }
  for(const l of mi.labels){
@@ -132,7 +138,23 @@ function setBase(){
  $('original').hidden=!mi;$('original').textContent=original?'恢复标注':mi?.reconstruction?'看底图':'看原图';$('original').setAttribute('aria-pressed',String(original));
  drawBase()
 }
-function dims(){return [$('paper').clientWidth,$('paper').clientHeight]}
+// Read the viewport once per transaction. Reading it again after adding
+// every SVG label forces the browser to lay out the entire drawing.
+let frameSize=null,baseInk=null;
+function dims(){return frameSize||[$('paper').clientWidth,$('paper').clientHeight]}
+// Printed text and native marks are fixed on the sheet. Measure them at most
+// once per base/font change, then project the same boxes for any camera.
+function inkBounds(){
+ if(baseInk)return baseInk;
+ const box=$('paper').getBoundingClientRect();
+ baseInk=Array.from(document.querySelectorAll('#print text,#ink text,#ink [data-roadblock]'),node=>{
+  const rect=node.getBoundingClientRect();
+  return {title:node.parentNode===$('print')?node.textContent.replace(/\s/g,''):'',
+    x:(rect.x-box.left)*scale+extent[0],y:(rect.y-box.top)*scale+extent[1],w:rect.width*scale,h:rect.height*scale}
+ });
+ return baseInk
+}
+function onScreen(r){return [(r.x-extent[0])/scale,(r.y-extent[1])/scale,r.w/scale,r.h/scale]}
 function fit(full=false){
  resetGesture();manualCamera=false;
  const [w,h]=dims(),W=2048,H=mi?.height||1520;
@@ -164,7 +186,9 @@ function fit(full=false){
 function screen([x,y]){return [(x-extent[0])/scale,(y-extent[1])/scale]}
 // The SVG camera moves each frame. Relayout of the fixed-size map symbols
 // is batched so dense city maps do not rebuild hundreds of nodes per touch.
-let paintedView=null,settleTimer=0,manualCamera=false;
+let manualCamera=false,stepTips=[];
+const captionWidths=new Map();
+let layoutState=null,priorLayout=null,panFrom=null;
 function updateCamera(){
  const [w,h]=dims(),W=2048,H=mi?.height||1520;
  if(!w||!h||!center)return false;
@@ -172,45 +196,60 @@ function updateCamera(){
  const clamp=(x,s,l)=>s>=l?l/2:Math.min(l-s/2,Math.max(s/2,x));
  center=[clamp(center[0],w*scale,W),clamp(center[1],h*scale,H)];
  extent=[center[0]-w*scale/2,center[1]-h*scale/2,w*scale,h*scale];
- $('map').setAttribute('viewBox',extent.join(' '));$('out').disabled=zoom<1.001;$('in').disabled=zoom>17.99;
+ $('map').setAttribute('viewBox',extent.join(' '));
+ $('out').disabled=zoom<1.001;$('in').disabled=zoom>17.99;
  $('fit').classList.toggle('active',zoom<1.001);$('locate').classList.toggle('active',zoom>=1.001);
  return true
 }
-function settleCamera(){
- if(settleTimer)draw()
-}
+// A single projection for gestures, playback and the final resting view.
+// No second layout pass on release: the last pointer frame is the final one.
 function gestureView(level,focus){
  manualCamera=true;zoom=level;center=focus;
- if(!updateCamera())return;
- const [x,y,w,h]=extent;
- const old=paintedView;
- if(!old||w<old[2]*.76||w>old[2]*1.32||
-    Math.abs(x+w/2-old[0]-old[2]/2)>w*.21||Math.abs(y+h/2-old[1]-old[3]/2)>h*.21){
-  draw();return
- }
- clearTimeout(settleTimer);settleTimer=setTimeout(settleCamera,100)
+ projectFrame(true)
 }
 function draw(){
- clearTimeout(settleTimer);settleTimer=0;
+ mainMotion.clear();projectFrame(false)
+}
+function projectFrame(live){
+ // The legend can wrap or shrink after changing sheets. Read the live
+ // viewport once before writing to the SVG, even during a fast handoff.
+ const previousSize=frameSize;
+ frameSize=dims();
+ try{SvgFrame.render(()=>drawFrame(live))}finally{frameSize=previousSize;priorLayout=panFrom=null}
+}
+function drawFrame(live){
+ const before=scale;
  if(!updateCamera())return;
- paintedView=extent;
- const [w,h]=dims();
- $('zones').replaceChildren();$('storyPlan').replaceChildren();$('roomPlate').replaceChildren();
- for(const k of ['roomAreas','threats','route','fieldPins','symbols','leaders','pins','player']){
-  $(k).replaceChildren();$(k).setAttribute('transform','translate('+extent[0]+' '+extent[1]+') scale('+scale+')')
+ // Match the paper's original font hinting on entry. During zoom use
+ // scale-independent glyphs until the next explicit camera reset. Cache
+ // collision boxes at the fitted camera, never re-fit at gesture end.
+ priorLayout=live&&layoutState?.paper===mi&&layoutState?.page===sheet()&&layoutState.leg===leg&&
+  layoutState.size.every((n,i)=>n===frameSize[i])?layoutState:null;
+ panFrom=priorLayout?.scale===scale?priorLayout:null;
+ layoutState={paper:mi,page:sheet(),scale,leg,size:frameSize,boxes:new Map(),glyphs:new Map()};
+ if(live&&before!==scale)$('native').classList.add('zoomed');
+ if(!live&&($('native').classList.contains('zoomed')||before!==scale)){
+  $('native').classList.remove('zoomed');baseInk=null
  }
- dropFlow();
- EncounterLayer.controls();RouteStops.controls();MapIcons.synchronize();
- RoomGuide.sync();
+ const [w,h]=dims();
+ const empty=node=>{if(!live)node.replaceChildren();SvgFrame.reset(node)};
+ for(const k of ['zones','storyPlan','roomPlate'])empty($(k));
+ for(const k of ['roomAreas','threats','route','fieldPins','symbols','leaders','pins','player']){
+  empty($(k));$(k).setAttribute('transform','translate('+extent[0]+' '+extent[1]+') scale('+scale+')')
+ }
+ if(!live){
+  dropFlow();
+  EncounterLayer.controls();RouteStops.controls();MapIcons.synchronize();
+  RoomGuide.sync()
+ }else MapIcons.beginFrame();
  if(RoomNav.picking()){RoomNav.drawAreas();return}
  if(original){
   $('subtitle').textContent=$('subtitle').dataset.mapTitle||$('subtitle').textContent;
   $('subtitle').classList.remove('turn');
   return
  }
- const bounds=$('paper').getBoundingClientRect();
- obstacles=RoomGuide.miniPlan()?[]:[...document.querySelectorAll('#print text,#ink text,#ink [data-roadblock]')].map(t=>{const b=t.getBoundingClientRect();return[b.x-bounds.x,b.y-bounds.y,b.width,b.height]}).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
- labels=[];points=[];guideLines=[];
+ obstacles=RoomGuide.miniPlan()?[]:inkBounds().map(onScreen).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
+ labels=[];points=[];guideLines=[];stepTips=[];
  if(isRoute())routeMap();else if(MapIcons.full())MapIcons.drawMain();else placeMap();
  RoomNav.drawAreas()
 }
@@ -218,7 +257,10 @@ function lineDistance(p,a,b){
  const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
  return dist(p,[a[0]+dx*t,a[1]+dy*t])
 }
-function overlap(a,b,p=0){return Math.max(0,Math.min(a[0]+a[2]+p,b[0]+b[2])-Math.max(a[0]-p,b[0]))*Math.max(0,Math.min(a[1]+a[3]+p,b[1]+b[3])-Math.max(a[1]-p,b[1]))}
+function overlap(a,b,p=0){
+ if(a[0]+a[2]+p<=b[0]||b[0]+b[2]<=a[0]-p||a[1]+a[3]+p<=b[1]||b[1]+b[3]<=a[1]-p)return 0;
+ return (Math.min(a[0]+a[2]+p,b[0]+b[2])-Math.max(a[0]-p,b[0]))*(Math.min(a[1]+a[3]+p,b[1]+b[3])-Math.max(a[1]-p,b[1]))
+}
 function crossesBox(a,b,r){
  let from=0,to=1;
  for(let k=0;k<2;k++){
@@ -230,10 +272,23 @@ function crossesBox(a,b,r){
  }
  return true
 }
-function boxAt(pt,w,h){
+function boxAt(pt,w,h,previousBox){
  const [W,H]=dims(),[x,y]=pt;let best=Infinity,chosen;
  const placed=[...labels,[W-61,0,61,101],[W-103,H-57,103,57]];
  if(leg!==null)placed.push([0,H-56,W,56]);
+ // A pure pan preserves the relationship between a label, its leader
+ // and the paper. Only a newly obstructed or clipped label needs a search.
+ if(previousBox){
+  const l=x+previousBox[0],t=y+previousBox[1],box=[l,t,w,h];
+  if(l>=5&&t>=5&&l+w<=W-5&&t+h<=H-5&&!placed.some(o=>overlap(box,o,4))&&
+    !obstacles.some(o=>o[4]&&overlap(box,o))&&
+    (panFrom||!points.some(([a,b])=>a>l-5&&a<l+w+5&&b>t-5&&b<t+h+5))){
+   const end=[Math.max(l,Math.min(l+w,x)),Math.max(t,Math.min(t+h,y))];
+   if(!guideLines.some(([a,b])=>crossesBox(a,b,box))&&!labels.some(q=>crossesBox(pt,end,q))){
+    labels.push(box);return [box,end]
+   }
+  }
+ }
  const directions=[[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]];
  const close=[...directions,[0,-1,-.41],[0,-1,.41],[0,1,-.41],[0,1,.41],[1,.46],[1,-.46],[-1,.46],[-1,-.46]];
  for(const rad of [20,39,63,94,135,190,263,345])for(const [u,v,shift=0]of (rad<=94?close:directions)){
@@ -243,17 +298,25 @@ function boxAt(pt,w,h){
   const connectors=[Math.max(left,Math.min(left+w,x)),Math.max(top,Math.min(top+h,y))];
   const len=dist(pt,connectors),limit=W<545?69:99;
   let cost=len+Math.max(0,len-limit)*2.2+rad*.1;
+  if(previousBox)cost+=Math.min(90,Math.hypot(left-x-previousBox[0],top-y-previousBox[1]));
   if(cost>=best)continue;
   for(const other of placed)cost+=overlap(r,other,5)*40;
   if(cost>=best)continue;
-  for(const [px,py] of points)if(Math.abs(px-x)<len+6&&Math.abs(py-y)<len+6&&dist(pt,[px,py])>14&&lineDistance([px,py],pt,connectors)<5)cost+=22;
-  if(cost>=best)continue;
-  for(const [a,b]of points)if(a>=left-7&&a<=left+w+7&&b>=top-7&&b<=top+h+7)cost+=200;
+  const vx=connectors[0]-x,vy=connectors[1]-y,sq=vx*vx+vy*vy||1;
+  for(let j=0;j<points.length;j++){
+   const p=points[j],dx=p[0]-x,dy=p[1]-y;
+   if(Math.abs(dx)<len+6&&Math.abs(dy)<len+6&&dx*dx+dy*dy>196){
+    const t=Math.max(0,Math.min(1,(dx*vx+dy*vy)/sq)),a=dx-vx*t,b=dy-vy*t;
+    if(a*a+b*b<25)cost+=22
+   }
+   if(p[0]>=left-7&&p[0]<=left+w+7&&p[1]>=top-7&&p[1]<=top+h+7)cost+=200;
+   if(cost>=best)break
+  }
   if(cost>=best)continue;
   for(const other of labels)if(crossesBox(pt,connectors,other))cost+=260;
   for(const [a,b]of guideLines)if(crossesBox(a,b,r))cost+=260;
   if(cost>=best)continue;
-  for(const o of obstacles)cost+=overlap(r,o,2)*(o[4]||.19);
+  for(const o of obstacles){cost+=overlap(r,o,2)*(o[4]||.19);if(cost>=best)break}
   if(cost<best){chosen=[r,connectors];best=cost}
  }
  labels.push(chosen[0]);return chosen
@@ -261,31 +324,40 @@ function boxAt(pt,w,h){
 function callout(pt,title,i,tone='',handler=null,venue=null){
  const [W,H]=dims();if(pt[0]<-2||pt[0]>W+2||pt[1]<-2||pt[1]>H+2)return;
  const size=W<500?11:W<820?13:15,height=size+14;
- measure.font='bold '+size+'px Body,sans-serif';const w=Math.ceil(measure.measureText(title).width)+height+14;
- const whole=w+(venue?height:0);
- const [[x,y],end]=boxAt(pt,whole,height);
+ const metric=size+'|'+title;
+ if(!captionWidths.has(metric)){
+  measure.font='bold '+size+'px Body,sans-serif';
+  captionWidths.set(metric,Math.ceil(measure.measureText(title).width))
+ }
+ const w=captionWidths.get(metric)+height+14,whole=w+(venue?height:0);
+ const key=i==='存'?i+':'+pt.map((n,k)=>Math.round((extent[k]+n*scale)*1000)).join(','):i;
+ const [[x,y],end]=boxAt(pt,whole,height,priorLayout?.boxes.get(key));
+ if(i==='存'&&labels.slice(0,-1).some(b=>overlap(b,labels.at(-1),2)>0)){labels.pop();return}
+ layoutState.boxes.set(key,[x-pt[0],y-pt[1]]);
  guideLines.push([pt,end]);
  const col=tone==='save'?['#ffe9d0','#811d23']:tone==='scene'?['#ffeaad','#503211']:tone==='watch'?['#ffdf93','#523511']:tone==='risk'?['#ffb6a7','#652a21']:tone==='back'?['#bcdcff','#142f48']:['#89ffda','#0d3730'];
  const d='M'+pt.join(' ')+' L'+end.join(' ');
  for(const [stroke,width] of [[col[1],3],[col[0],1.35]])el('path',{d,fill:'none',stroke,'stroke-width':width},$('leaders'));
- const shared=[...$('leaders').querySelectorAll('[data-step-tip]')].find(t=>Math.hypot(+t.getAttribute('cx')-pt[0],+t.getAttribute('cy')-pt[1])<2);
+ const shared=stepTips.find(t=>Math.hypot(t.cx-pt[0],t.cy-pt[1])<2);
  if(!shared){
-  el('circle',{cx:pt[0],cy:pt[1],r:W<500?2.5:3.05,fill:col[1],stroke:col[0],'stroke-width':1.2,'pointer-events':'none','data-step-tip':i},$('leaders'))
+  stepTips.push({cx:pt[0],cy:pt[1],r:W<500?2.5:3.05,fill:col[1],stroke:col[0],'stroke-width':1.2,'pointer-events':'none','data-step-tip':i})
  }else{
-  shared.dataset.stepTip+=','+i;
-  if(tone==='save'||tone==='watch'){shared.setAttribute('fill',col[1]);shared.setAttribute('stroke',col[0])}
+  shared['data-step-tip']+=','+i;
+  if(tone==='save'||tone==='watch'){shared.fill=col[1];shared.stroke=col[0]}
  }
  const g=el('g',{transform:'translate('+x+' '+y+')',class:'callout'+(handler?' click':''),'data-box':[x,y,w,height].join(',')},$('pins'));
  el('rect',{width:whole,height,rx:5,fill:col[1],stroke:col[0],'stroke-width':1.5},g);
  el('rect',{x:4,y:4,width:height-8,height:height-8,rx:3,fill:col[0]},g);
  if(tone==='save'&&i==='存')el('image',{href:D.markers.save,x:5,y:5,width:height-10,height:height-10},g);
- else el('text',{x:height/2,y:height/2+1,fill:col[1],'font-size':size-1,'font-weight':700,'text-anchor':'middle','dominant-baseline':'middle'},g).textContent=i;
- el('text',{x:height+3,y:height/2+1,fill:col[0],'font-size':size,'font-weight':700,'dominant-baseline':'middle'},g).textContent=title;
+ else SvgFrame.text(el('text',{x:height/2,y:height/2+1,fill:col[1],'font-size':size-1,'font-weight':700,'text-anchor':'middle','dominant-baseline':'middle'},g),i);
+ SvgFrame.text(el('text',{x:height+3,y:height/2+1,fill:col[0],'font-size':size,'font-weight':700,'dominant-baseline':'middle'},g),title);
  if(handler)clickable(g,title,handler);
  if(venue)RoomNav.callout(venue,x,y,whole,height,col)
 }
 function clickable(g,name,fn){
- g.setAttribute('role','button');g.setAttribute('tabindex',0);g.setAttribute('aria-label',name);
+ if(g.getAttribute('role')!=='button')g.setAttribute('role','button');
+ if(g.getAttribute('tabindex')!=='0')g.setAttribute('tabindex',0);
+ if(g.getAttribute('aria-label')!==name)g.setAttribute('aria-label',name);
  g.onclick=e=>{e.stopPropagation();fn()};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}}
 }
 // One animation clock per atlas, also while the position marker is waiting at the start.
@@ -297,25 +369,27 @@ function dropFlow(){
 function resetFlow(){
  flowPaused=false;travel=0;flowTime=0;
 }
+const flowHidden=()=>document.hidden||$('inside').open||$('dialog').open;
 function resumeFlow(){
- if(!conveyor||flowFrame||flowPaused||reduced.matches||document.hidden)return;
+ if(!conveyor||flowFrame||flowPaused||reduced.matches||flowHidden())return;
  flowTime=0;flowFrame=requestAnimationFrame(flowTick)
 }
 function flowTick(now){
  flowFrame=0;
- if(!conveyor||flowPaused||reduced.matches||document.hidden)return;
+ if(!conveyor||flowPaused||reduced.matches||flowHidden())return;
  if(flowTime)travel+=Math.min(70,now-flowTime)*.029*Math.min(2,Math.sqrt(state.speed));
  flowTime=now;renderArrows();
  flowFrame=requestAnimationFrame(flowTick);
 }
 document.addEventListener('visibilitychange',resumeFlow);
+for(const id of ['inside','dialog'])$(id).addEventListener('close',resumeFlow);
 reduced.addEventListener('change',()=>{renderArrows();resumeFlow()});
 
 function renderArrows(){
  if(!conveyor)return;
  const {track,arrows,total,pitch,small}=conveyor;
  const phase=reduced.matches?pitch/2:(travel+pitch*.5)%pitch;
- const [w,h]=dims(),placed=[];
+ const [w,h]=conveyor.viewport,placed=[];
  let used=0;
  for(let s=phase;s<total;s+=pitch){
   const {point,edge,angle}=RouteFlow.pose(track,s);
@@ -326,14 +400,20 @@ function renderArrows(){
   if(opacity<=0||labels.some(([u,v,b,c])=>x>u-5&&x<u+b+5&&y>v-5&&y<v+c+5))continue;
   for(const p of placed)opacity=Math.min(opacity,(dist(point,p)-12)/5);
   if(opacity<=0)continue;
-  const glyph=arrows[used++];
+  // Pool only arrows visible in the viewport, even at 18x zoom.
+  let glyph=arrows[used++];
+  if(!glyph){
+   glyph=el('path',{class:'chevron',d:'M-3.6 -3.7 L1.4 0 L-3.6 3.7 L-.5 3.7 L4.4 0 L-.5 -3.7 Z',
+    fill:conveyor.rim,stroke:conveyor.rim,'stroke-linejoin':'round','stroke-width':.8},conveyor.belt);
+   arrows.push(glyph)
+  }
   const size=(small?.91:1)*(edge.pair?Math.min(.77,edge.gap*.105):1);
   glyph.setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+') rotate('+angle.toFixed(1)+') scale('+size+')');
   glyph.setAttribute('opacity',opacity.toFixed(2));
   glyph.setAttribute('data-lane',edge.mode);
   placed.push(point);
  }
- for(;used<arrows.length;used++)arrows[used].setAttribute('opacity',0);
+ for(;used<arrows.length;used++)if(arrows[used].getAttribute('opacity')!=='0')arrows[used].setAttribute('opacity',0);
 }
 function paintTrack(group,track,small){
  const mint=state.color==='mint',front=mint?'#79f5cf':'#8e141b',back=mint?'#95c7ff':'#155885',rim=mint?'#092e29':'#fcf0d7';
@@ -361,12 +441,9 @@ function paintTrack(group,track,small){
  }
  const total=track.at(-1).start+track.at(-1).len;
  const pitch=Math.min(small?32:39,Math.max(22,total/4));
- const arrows=[],belt=el('g',{class:'belt','aria-hidden':'true'},group);
- for(let k=0;k<Math.ceil(total/pitch)+1;k++){
-  arrows.push(el('path',{class:'chevron',d:'M-3.6 -3.7 L1.4 0 L-3.6 3.7 L-.5 3.7 L4.4 0 L-.5 -3.7 Z',
-   fill:rim,stroke:rim,'stroke-linejoin':'round','stroke-width':.8,opacity:0},belt));
- }
- return {track,arrows,total,pitch,small,cursor:[-100,-100]}
+ const belt=el('g',{class:'belt','aria-hidden':'true'},group);
+ const arrows=belt._arrows??=[];
+ return {track,arrows,total,pitch,small,belt,rim,cursor:[-100,-100],viewport:dims()}
 }
 const actions={'门':'开门','钻':'低身钻过','翻':'翻越','缝':'侧身穿缝','破':'砸墙',口:'穿过开口',女像:'装戒指',手铐:'开手铐',梯:'梯子'};
 function plotGates(indoor){
@@ -375,14 +452,16 @@ function plotGates(indoor){
  if(button.hidden)return;
  const finish=segments.at(-1).start+segments.at(-1).len;
  const plotted=[];
+ const previous=panFrom?.gates;
+ layoutState.gates=[];
  const path=sheet().path,arc=[0];
  for(let j=1;j<path.length;j++)arc.push(arc[j-1]+dist(path[j],path[j-1]));
  conveyor.gates=gates.map((gate,i)=>{
   const xy=screen(gate.at.map(n=>n*units));
   const progress=gate.distance*arc.at(-1);
-  let score=Infinity,target=0;
+  let score=Infinity,target=previous?.[i]??0;
   // Select the correct visit to a doorway when both directions share it.
-  for(const t of segments){
+  if(!previous)for(const t of segments){
    const dx=t.b[0]-t.a[0],dy=t.b[1]-t.a[1];
    const f=Math.max(0,Math.min(1,((xy[0]-t.a[0])*dx+(xy[1]-t.a[1])*dy)/(t.len*t.len)));
    const run=t.start+t.len*f;
@@ -390,7 +469,8 @@ function plotGates(indoor){
    const cost=sidePenalty+dist(xy,[t.a[0]+dx*f,t.a[1]+dy*f])+Math.abs(gate.distance*finish-run)*.23;
    if(cost<score){target=run;score=cost}
   }
-  const pose=RouteFlow.pose(segments,target),[x,y]=pose.point;
+  layoutState.gates.push(target);
+  const pose=RouteFlow.pose(segments,target);
   if((!indoor||progress>=arc[indoor.from]-.001&&progress<=arc[indoor.to]+.001)&&plotted.every(p=>dist(p,xy)>16)){
    plotted.push(xy);
    const yOff=pose.edge.pair?9:5;
@@ -539,7 +619,7 @@ function drawStops(s,nodes,small,indoor){
   callout(v.at,v.label,v.i,tag.scene||tag.kind==='单向'?'scene':RouteStops.tone(tag)||(v.back?'back':''),()=>zoomLeg(v.i-1),site);
   if(labels.length===prior)continue;
  }
- $('legList').textContent='分步 '+s.tags.length;
+ SvgFrame.text($('legList'),'分步 '+s.tags.length);
  $('legList').setAttribute('aria-label','分步放大，共 '+s.tags.length+' 步');
 }
 
@@ -578,33 +658,58 @@ function sceneDetail(s,project){
  const [cx,cy]=project(plan.trigger[0]),[dx,dy]=project(plan.trigger[1]);
  obstacles.push([cx-3,cy-3,dx-cx+6,dy-cy+6,9])
 }
+function plotMarkers(s,nodes,route,small,indoor){
+ // Keep callouts off the entire envelope including the other lane.
+ const [w,h]=dims();
+ for(const {a,b,len}of route){
+  // The callout and its entire leader are in the viewport. At high
+  // magnification most of a long route cannot intersect either of them.
+  if(Math.min(a[0],b[0])>w+10||Math.max(a[0],b[0])< -10||Math.min(a[1],b[1])>h+10||Math.max(a[1],b[1])< -10)continue;
+  const count=Math.ceil(len/8);
+  for(let k=0;k<count;k++){
+   const x=a[0]+(b[0]-a[0])*k/count,y=a[1]+(b[1]-a[1])*k/count;
+   if(x>=-10&&x<=w+10&&y>=-10&&y<=h+10)points.push([x,y])
+  }
+ }
+ if(!EncounterLayer.focused()){
+  MapIcons.drawMain(indoor);
+  drawStops(s,nodes,small,indoor);RouteStops.tags(s);
+  for(const tip of stepTips)el('circle',tip,$('leaders'))
+ }
+}
+// Lane separation and doorway distances depend on scale, never on
+// the pan offset. Translate the last measured path for a new viewport.
+function currentPath(s,small,project){
+ const prev=panFrom?.path;
+ if(!prev){
+  const data=RouteFlow.track(itinerary,itinerary.indexOf(s),project,small?7.3:8.6,mi?.marks);
+  layoutState.path={...data,origin:extent};
+  return data
+ }
+ layoutState.path=prev;
+ const dx=(prev.origin[0]-extent[0])/scale,dy=(prev.origin[1]-extent[1])/scale;
+ const shift=p=>[p[0]+dx,p[1]+dy];
+ const move=t=>({...t,a:shift(t.a),b:shift(t.b)});
+ return {active:prev.active.map(move),route:prev.route.map(move)}
+}
 function routeMap(){
  const s=sheet(),project=([x,y])=>screen([x*units,y*units]),nodes=s.path.map(project);
  const small=dims()[0]<540;
- const fullPath=RouteFlow.track(itinerary,itinerary.indexOf(s),project,small?7.3:8.6,mi?.marks);
+ const fullPath=currentPath(s,small,project);
  const indoor=RoomGuide.miniPlan();
  const route=indoor?RoomGuide.inset(indoor,project,small):fullPath.route;
  segments=fullPath.active;conveyor=paintTrack($('route'),route,small);
  conveyor.indoor=indoor;
  conveyor.section=EncounterLayer.section();
  sceneDetail(s,project);plotGates(indoor);RouteStops.layout(s,project);
- // Keep callouts off the entire envelope including the other lane.
- for(const {a,b,len}of route){
-  const count=Math.ceil(len/8);
-  for(let k=0;k<count;k++)points.push([a[0]+(b[0]-a[0])*k/count,a[1]+(b[1]-a[1])*k/count])
- }
- if(!EncounterLayer.focused()){
-  MapIcons.drawMain(indoor);
-  drawStops(s,nodes,small,indoor);RouteStops.tags(s);
-  for(const tip of $('leaders').querySelectorAll('[data-step-tip]'))$('leaders').appendChild(tip)
- }
+ plotMarkers(s,nodes,route,small,indoor);
  if(!indoor)EncounterLayer.route();
  const size=small?19:22;
  walker=el('g',{'aria-hidden':true},$('player'));
  el('image',{href:D.markers.player,x:-size/2,y:-size/2,width:size,height:size,style:'filter:drop-shadow(0 1px 1px #071f1f) drop-shadow(0 0 1px #000)'},walker);
- position();renderArrows();resumeFlow()
+ position(true);resumeFlow()
 }
-function position(){
+function position(redrawn=false){
  if(!walker||!segments.length)return;
  // Change the visible encounter set only at a section boundary.
  if(conveyor.section!==EncounterLayer.section()){RoomGuide.sync();draw();return}
@@ -624,7 +729,7 @@ function position(){
  heading.classList.toggle('turn',progress||!!RouteStops.caption());
  walker.setAttribute('transform','translate('+pose.point.join(' ')+') rotate('+(pose.angle+90)+')');
  $('seek').value=Math.round(fraction*1000);
- if(!flowFrame||!running)renderArrows()
+ if(redrawn||!flowFrame||!running)renderArrows()
 }
 function placeMap(){
  if(kind()==='enemy'&&selected?.enc)return EncounterLayer.floor();
@@ -884,11 +989,8 @@ $('locate').onclick=()=>{resetLeg();original=false;EncounterLayer.reset();setBas
 function zoomTo(k,x=0,y=0){resetGesture();manualCamera=true;const z=Math.min(18,Math.max(1,zoom*k)),r=scale*(1-zoom/z);center[0]+=x*r;center[1]+=y*r;zoom=z;draw()}
 $('in').onclick=()=>zoomTo(1.28);$('out').onclick=()=>zoomTo(1/1.28);
 const map=$('map');
-const resetGesture=MapGestures.attach(map,
- ()=>({center,zoom,scale}),
- gestureView,settleCamera
-);
-map.addEventListener('wheel',e=>{e.preventDefault();const r=map.getBoundingClientRect();zoomTo(e.deltaY>0?.87:1.15,e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)},{passive:false});
+const mainMotion=ViewMotion.bind(map,()=>({center,zoom,scale}),gestureView,d=>d>0?.87:1.15);
+const resetGesture=mainMotion.reset;
 window.onkeydown=e=>{if($('dialog').open||RoomGuide.opened())return;if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
@@ -923,4 +1025,14 @@ new ResizeObserver(()=>{
  else if(RouteStops.spotlight())RouteStops.reframe();
  else fit(!isRoute())
 }).observe($('paper'));
-Promise.all(['Hand','Body','Printed','Song'].map(f=>document.fonts.load('20px '+f,'南谷0123IV∜'))).then(()=>{drawBase();draw()});
+// Measure again only when fonts actually used by this view become ready.
+// Handwriting and the optional serif UI can stay off the initial network path.
+let fontsFrame=0;
+function refreshType(){
+ if(fontsFrame)return;
+ fontsFrame=requestAnimationFrame(()=>{
+  fontsFrame=0;captionWidths.clear();layoutState=null;drawBase(true);projectFrame(true)
+ })
+}
+document.fonts.addEventListener('loadingdone',refreshType);
+document.fonts.ready.then(refreshType);

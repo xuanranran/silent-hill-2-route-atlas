@@ -54,3 +54,28 @@ function run(pointer){
 }
 run(true);run(false);
 console.log('Pinch, pan, handoff, tap, bounds and cancellation passed.');
+
+
+// A burst of wheel events updates the camera exactly once at frame time.
+// Finishing a drag must not redraw or relocate any labels at rest.
+{
+ const pending=new Map(),window={...bus(),PointerEvent:true},document=bus();
+ let seq=0,painted=0;
+ const surface={...bus(),getBoundingClientRect:()=>({left:20,top:70,width:600,height:400}),setPointerCapture(){},hasPointerCapture(){return false}};
+ const motion=vm.runInNewContext(source('gestures.js')+'\nViewMotion',{window,document,performance,
+  requestAnimationFrame(fn){pending.set(++seq,fn);return seq},cancelAnimationFrame(id){pending.delete(id)}});
+ let state={zoom:2,scale:2,center:[512,520]};
+ const bound=motion.bind(surface,()=>state,(zoom,center)=>{painted++;state={zoom,scale:4/zoom,center}},()=>1.15);
+ const send=()=>surface.send('wheel',{timeStamp:10,clientX:380,clientY:220,deltaY:-40,preventDefault(){}});
+ const flush=()=>{for(const [id,fn]of pending){pending.delete(id);fn()}};
+ for(let j=0;j<5;j++)send();
+ assert.equal(painted,0);assert.equal(pending.size,1);
+ flush();near(state.zoom,2*1.15**5);near(state.center[0]+60*state.scale,632);near(state.center[1]-50*state.scale,420);
+ assert.equal(painted,1);
+ send();bound.reset();flush();assert.equal(painted,1);
+ const e={pointerId:1,pointerType:'touch',button:0,clientX:340,clientY:220,target:{closest:()=>false}};
+ surface.send('pointerdown',e);window.send('pointermove',{...e,clientX:382});
+ flush();assert.equal(painted,2);
+ window.send('pointerup',e);flush();assert.equal(painted,2);assert.equal(pending.size,0);
+ console.log('OK wheel accumulation, camera reset and stable pointer release')
+}

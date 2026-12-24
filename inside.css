@@ -185,3 +185,12 @@ body.pickingRooms #legend::before{
  display:flex;align-items:center;color:#b4d4c9;font-size:13px;line-height:1.5
 }
 @media(max-width:630px){body.pickingRooms #legend::before{content:'点名称进入，深绿色是本段地点。';font-size:12px}}
+
+/* Detail files can arrive after the page and the selected floor. */
+.floorWait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;
+ color:#efeade;background:#1c302c;border:1px solid #637e72;border-radius:9px;
+ font:14px/1.5 Body,sans-serif;padding:7px 12px;white-space:nowrap;max-width:98%}
+.floorWait button{font:inherit;padding:3px 8px}
+#planWait{top:auto;bottom:12px;transform:translateX(-50%)}
+#rmWait:not([hidden])~#rmHover{display:none}
+#roomSheet:has(~#rmWait:not([hidden])){visibility:hidden}

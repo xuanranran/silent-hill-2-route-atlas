@@ -81,9 +81,13 @@ const MapIcons=(()=>{
  }
  function mark(g,k,x,y,f,p,opt={}){
   const [w,h]=iconSize(k,f);
-  const group=el('g',{'data-icon':k,'data-anchor':(opt.anchor||[x,y]).join(','),transform:'translate('+x+' '+y+')',class:'field-icon'+(section(k)==='enemy'?' risk-mark':''),'aria-hidden':'true','pointer-events':'none'},g);
-  if(p?.id)group.dataset.point=p.id;
-  if(p?.enc||opt.enc){group.dataset.risk=p?.enc||opt.enc;group.dataset.place=String(opt.index||p?.place||0)}
+  const group=el('g',{'data-icon':k,'data-point':p?.id||opt.enc||'','data-anchor':(opt.anchor||[x,y]).join(','),transform:'translate('+x+' '+y+')',class:'field-icon'+(section(k)==='enemy'?' risk-mark':''),'aria-hidden':'true','pointer-events':'none'},g);
+  if(p?.id&&group.dataset.point!==p.id)group.dataset.point=p.id;
+  if(p?.enc||opt.enc){
+   const id=p?.enc||opt.enc,place=String(opt.index||p?.place||0);
+   if(group.dataset.risk!==id)group.dataset.risk=id;
+   if(group.dataset.place!==place)group.dataset.place=place
+  }
   el('image',{x:-w/2,y:-h/2,width:w,height:h,href:defs()[k].src},group);
   if(p)hitList.push({x,y,w,h,p})
   if(p?.supplyRule){
@@ -143,6 +147,7 @@ const MapIcons=(()=>{
   const g=$('fieldPins');
   if(!mi||original||(!full()&&!isRoute())||EncounterLayer.focused())return;
   const [w,h]=dims(),slots=[],small=w<530;
+
   // Room symbols keep their exact local centre. Reserve them first and
   // route movable supplies around them as usual.
   for(const {p,t,x,y,w:dx,h:dy}of indoor?.enemies||[]){
@@ -156,12 +161,13 @@ const MapIcons=(()=>{
   const priority={chainsaw:9,quest:6,photo:5,glimpse:5,memo:4};
   candidates.sort((a,b)=>(priority[b.p.symbol]||0)-(priority[a.p.symbol]||0)||a.p.id.localeCompare(b.p.id));
   const steps=[[0,0],[1,0],[-1,0],[0,-1],[0,1],[-.72,-.72],[.72,-.72],[-.72,.72],[.72,.72]];
-  const avoid=[[w-45,0,45,94],[w-81,h-48,81,48],...reserved(w,h)];
-  if(leg!==null)avoid.push([0,h-50,w-96,50]);
-  function routeNear(x,y,dx,dy){
+  const controls=[[w-45,0,45,94],[w-81,h-48,81,48]];
+  if(leg!==null)controls.push([0,h-50,w-96,50]);
+  const avoid=[...controls,...reserved(w,h)];
+  function routeNear(x,y,dx,dy,road){
    if(!segments.length)return 0;
-   for(const t of segments){
-    const span=Math.max(dx,dy)/2+4;
+   const span=Math.max(dx,dy)/2+4;
+   for(const t of road){
     if(x>Math.max(t.a[0],t.b[0])+span||x<Math.min(t.a[0],t.b[0])-span||y<Math.min(t.a[1],t.b[1])-span||y>Math.max(t.a[1],t.b[1])+span)continue;
     if(lineDistance([x,y],t.a,t.b)<Math.min(dx,dy)*.38+4)return 1
    }
@@ -169,9 +175,17 @@ const MapIcons=(()=>{
   }
   const sz=factor(full());
   const origins=candidates.map(({pt:[x,y]})=>[x-2.3,y-2.3,4.6,4.6]);
+  // All candidate positions lie inside this rectangle. Cull far-away
+  // obstructions once per pin, preserving the placement cost and tie order.
+  const road=segments.filter(t=>Math.min(t.a[0],t.b[0])<w+32&&Math.max(t.a[0],t.b[0])>-32&&Math.min(t.a[1],t.b[1])<h+32&&Math.max(t.a[1],t.b[1])>-32);
   function place({p,pt},fixedSize){
-   const k=p.symbol;
+   const k=p.symbol,prior=priorLayout?.glyphs.get(p.id);
    let best,low=Infinity;
+   const reach=fixedSize?138:105,l=pt[0]-reach,r=pt[0]+reach,t=pt[1]-reach,b=pt[1]+reach;
+   const near=q=>q[0]<r&&q[1]<b&&q[0]+q[2]>l&&q[1]+q[3]>t;
+   const taken=slots.filter(near),fixed=avoid.filter(near);
+   const pins=origins.filter(o=>near(o)&&(Math.abs(o[0]+2.3-pt[0])>=.25||Math.abs(o[1]+2.3-pt[1])>=.25));
+   const lanes=full()?[]:road.filter(e=>Math.min(e.a[0],e.b[0])<=r&&Math.min(e.a[1],e.b[1])<=b&&Math.max(e.a[0],e.b[0])>=l&&Math.max(e.a[1],e.b[1])>=t);
    for(const f of fixedSize?[fixedSize]:[sz,sz*.82]){
     const [dx,dy]=iconSize(k,f,fixedSize?enemyZoom:1),distance=Math.min(25,Math.max(dx,dy)*.62+4);
     for(const radius of fixedSize?[1,1.62,2.16,2.86,3.6]:[1,1.62,2.16]){
@@ -181,14 +195,16 @@ const MapIcons=(()=>{
       const y=Math.min(h-dy/2-1,Math.max(dy/2+1,pt[1]+b*radius*distance));
       const box=[x-dx/2,y-dy/2,dx,dy];
       let cost=dist(pt,[x,y])+(fixedSize||f===sz?0:15);
+      if(prior)cost+=Math.min(27,.72*Math.hypot(x-pt[0]-prior[0],y-pt[1]-prior[1]));
       if(k==='chainsaw'&&!full()&&y>pt[1]-dy*.65)cost+=30;
       if(cost>=low)continue;
-      for(const other of slots)cost+=overlap(box,other,1.2)*8;
+      for(const other of taken){cost+=overlap(box,other,1.2)*8;if(cost>=low)break}
       if(cost>=low)continue;
-      for(const other of avoid)cost+=overlap(box,other,2)*16;
-      for(const other of origins){if(Math.abs(other[0]+2.3-pt[0])<.25&&Math.abs(other[1]+2.3-pt[1])<.25)continue;cost+=overlap(box,other,1)*3}
+      for(const other of fixed){cost+=overlap(box,other,2)*16;if(cost>=low)break}
       if(cost>=low)continue;
-      if(!full()&&routeNear(x,y,dx,dy))cost+=distance*1.48;
+      for(const other of pins){cost+=overlap(box,other,1)*3;if(cost>=low)break}
+      if(cost>=low)continue;
+      if(lanes.length&&routeNear(x,y,dx,dy,lanes))cost+=distance*1.48;
       if(cost<low){low=cost;best={x,y,box,f}}
       if(cost===0)break;
      }
@@ -201,25 +217,50 @@ const MapIcons=(()=>{
   }
   // Choose compact sizes at the original scale. Enlarged enemies can then
   // move to free space without shrinking themselves or displacing supplies.
-  const drawings=candidates.map(t=>place(t));
+  // Keep the exact same offset from the geographic anchor during a pan.
+  // Reserve survivors before fitting newly visible objects near the edge.
+  if(priorLayout)for(const t of candidates){
+   const old=priorLayout.glyphs.get(t.p.id);
+   if(!old)continue;
+   const f=sz*old[2],ratio=f/old[3],x=t.pt[0]+old[0]*ratio,y=t.pt[1]+old[1]*ratio;
+   const [dx,dy]=iconSize(t.p.symbol,f),box=[x-dx/2,y-dy/2,dx,dy];
+   if(box[0]<1||box[1]<1||box[0]+dx>w-1||box[1]+dy>h-1||
+    controls.some(q=>overlap(box,q,1))||slots.some(q=>overlap(box,q,.5)))continue;
+   // A zoom changes the separation of ink, adjacent anchors and route
+   // lanes in screen pixels. Keep the direction only if it is still clear.
+   if(!panFrom&&(avoid.some(q=>overlap(box,q,.5))||
+     origins.some(o=>overlap(box,o,.5)&&(Math.abs(o[0]+2.3-t.pt[0])>.25||Math.abs(o[1]+2.3-t.pt[1])>.25))||
+     !full()&&routeNear(x,y,dx,dy,road)))continue;
+   Object.assign(t,{x,y,f,box,kept:true});slots.push(box)
+  }
+  const drawings=candidates.map(t=>t.kept?t:place(t));
   slots.length=reservedEnemies;
-  for(const t of drawings)if(section(t.p.symbol)!=='enemy')slots.push(t.box);
+  for(const t of drawings)if(t.kept||section(t.p.symbol)!=='enemy')slots.push(t.box);
+  const tips=[];
   for(const t of drawings){
-   if(section(t.p.symbol)==='enemy')Object.assign(t,place(t,t.f));
+   if(!t.kept&&section(t.p.symbol)==='enemy')Object.assign(t,place(t,t.f));
    const {p,pt,x,y,box}=t;
+   layoutState.glyphs.set(p.id,[x-pt[0],y-pt[1],t.f/sz,t.f]);
    obstacles.push([...box,12]);
    if(dist(pt,[x,y])>4){
     const leader='M'+pt.join(' ')+' L'+x+' '+y;
     const ink=p.enc?'#7a1015':({photo:'#b100a7',quest:'#154d30',memo:'#76430e',glimpse:'#582573',chainsaw:'#a33909'})[p.symbol]||'#093c71';
-    for(const [stroke,sw]of [['#f6ecd4',2.4],[ink,1.08]])el('path',{d:leader,stroke,'stroke-width':sw,opacity:.94,'pointer-events':'none'},g);
-    el('circle',{cx:pt[0],cy:pt[1],r:small?2:2.45,fill:ink,stroke:'#fff7df','stroke-width':.9,'data-tip':p.id,'pointer-events':'none'},g)
+    t.ink=ink;t.leader=leader;
+    tips.push({cx:pt[0],cy:pt[1],r:small?2:2.45,fill:ink,stroke:'#fff7df','stroke-width':.9,'data-tip':p.id,'pointer-events':'none'})
    }
   }
-  for(const t of g.querySelectorAll('[data-tip]'))g.appendChild(t);
-  for(const {p,pt,x,y,f}of drawings)mark(g,p.symbol,x,y,f,p,{anchor:pt});
+  const leaders=el('g',{class:'marker-lines'},g),dots=el('g',{class:'marker-origins'},g);
+  // Share one shadow pass per palette. Anchors and hover data still belong
+  // to the individual symbols, and remain independent of pointer gestures.
+  const glyphs=el('g',{class:'marker-images'},g),foes=el('g',{class:'marker-enemies'},g);
+  for(const {ink,leader}of drawings)if(ink){
+   for(const [stroke,sw]of [['#f6ecd4',2.4],[ink,1.08]])el('path',{d:leader,stroke,'stroke-width':sw,opacity:.94,'pointer-events':'none'},leaders)
+  }
+  for(const t of tips)el('circle',t,dots);
+  for(const {p,pt,x,y,f}of drawings)mark(p.enc?foes:glyphs,p.symbol,x,y,f,p,{anchor:pt});
   for(const {p,t,x,y,factor}of indoor?.enemies||[]){
    if(x<0||x>w||y<0||y>h)continue;
-   const actor=mark(g,p.symbol,x,y,factor,{...p,note:t.basis,local:true});
+   const actor=mark(foes,p.symbol,x,y,factor,{...p,note:t.basis,local:true});
    actor.dataset.roomFoe=t.id
   }
  }
@@ -281,8 +322,9 @@ const MapIcons=(()=>{
    card.style.top=clamp(pick.y-card.offsetHeight/2,bounds.height-card.offsetHeight)+'px'
   },135)
  }
+ function beginFrame(){hitList.length=0;leave()}
  function synchronize(){
-  hitList.length=0;leave();
+  beginFrame();
   const b=$('mapLayers');b.hidden=!isRoute()||!mi||original;
   if(!b.hidden){
    const count=RoomGuide.miniPlan()?0:visible(mi).length;
@@ -471,5 +513,5 @@ const MapIcons=(()=>{
   $('prevMap').onclick=()=>turn(-1);$('nextMap').onclick=()=>turn(1);
   $('filterJump').onclick=()=>$('pinBoard').scrollIntoView({block:'start'});
  }
- return {bind,mark,iconSize,along,tasks,floorFoes,showInk,visit,openAtlas,hasMap:id=>!!M[id]||visits.has(id),selectedTasks,chooseRoute,resetPrint,turn,setMap,link,renderPanel,record,full,synchronize,drawMain,source,visible,onlyZero,enc:id=>byEncounter.get(id)}
+ return {bind,beginFrame,mark,iconSize,along,tasks,floorFoes,showInk,visit,openAtlas,hasMap:id=>!!M[id]||visits.has(id),selectedTasks,chooseRoute,resetPrint,turn,setMap,link,renderPanel,record,full,synchronize,drawMain,source,visible,onlyZero,enc:id=>byEncounter.get(id)}
 })();

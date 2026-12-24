@@ -3,7 +3,7 @@
    The ordinary map keeps the game's registration for handwritten symbols. */
 const Evidence=(()=>{
  const id=()=>String(state.i+1)+(state.part?'-'+state.part:'');
- const select=()=>isRoute()&&fieldChecks[id()];
+ const select=()=>isRoute()&&AtlasDetails.proof(id());
  const path=ps=>ps.map(p=>'M'+p.map(([a,b])=>a+' '+b).join('L')+'Z').join(' ');
  function controls(){
   const g=$('survey');g.replaceChildren();
@@ -18,6 +18,18 @@ const Evidence=(()=>{
  }
  function open(){
   const card=select();if(!card)return;
+  if(card===true){
+   const key=id();
+   openDialog('解包对照','<p class="explain" id="proofWait" role="status">正在载入对照图…</p>');
+   const notice=$('proofWait');
+   AtlasDetails.need('proof').then(ok=>{
+    if(!$('dialog').open||!notice.isConnected||!isRoute()||key!==id())return;
+    if(ok&&select()?.solids){open();return}
+    notice.innerHTML='对照图载入失败。 <button>重试</button>';
+    notice.querySelector('button').onclick=open
+   });
+   return
+  }
   const compare=!!card.old.length;
   openDialog('解包对照　·　'+card.name,
    '<div class="proof"><h3>'+esc(card.title)+'</h3><p>'+esc(card.body)+'</p>'+
@@ -94,6 +106,7 @@ const Evidence=(()=>{
  }
  function bind(){
   $('compare').onclick=open;
+  for(const ev of ['pointerenter','focus'])$('compare').addEventListener(ev,()=>AtlasDetails.need('proof'));
   $('dialog').addEventListener('close',()=>{
    if(!location.hash.endsWith('-proof')||$('dialog').open)return;
    if(RouteStops.active()!==null&&isRoute()){

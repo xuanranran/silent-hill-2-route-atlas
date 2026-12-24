@@ -189,7 +189,7 @@ const RoomNav=(()=>{
  const outline='M3 18h14M5 18V3h10v15M5 3l7 2v13M10 11v1';
  function button(g,v,name){
   const f=v.b.floors[v.i],label='打开'+name+' · '+f.name+' · '+f.steps[v.j].name;
-  el('title',{},g).textContent=label;
+  SvgFrame.text(el('title',{},g),label);
   clickable(g,label,()=>RoomGuide.enter(v));
   g.dataset.openRoom=key(v);g.dataset.roomStep=v.j;g.setAttribute('aria-haspopup','dialog')
  }
@@ -202,7 +202,7 @@ const RoomNav=(()=>{
   el('rect',{x:0,y:0,width:h,height:h,rx:4,fill:'transparent'},g);
   el('path',{d:'M0 4V'+(h-4),stroke:col[0],'stroke-opacity':.42},g);
   door(g,3,3,h-6,col[0]);
-  button(g,v,v.b.name)
+  button(g,v,v.b.name);return g
  }
  let picker=null,navKey='',lastSpot='',activeKey='',lastRow='';
  let source=[];
@@ -313,7 +313,7 @@ const RoomNav=(()=>{
   const label='打开'+nameOf(v.b,v.i)+(v.b.local?'局部图':'室内图');
   clickable(g,label,()=>focusOn(v));
   g.setAttribute('aria-haspopup','dialog');g.setAttribute('tabindex','-1');
-  el('title',{},g).textContent=label+' · 可拖动缩放'
+  SvgFrame.text(el('title',{},g),label+' · 可拖动缩放')
  }
  function anchor(v){
   const f=v.b.floors[v.i],pt=f.steps[Math.floor(f.steps.length/2)]?.xy||[f.w/2,f.h/2];
@@ -322,12 +322,10 @@ const RoomNav=(()=>{
  function drawAreas(){
   const c=groupKey();
   if(!c||!picker&&(leg!==null||EncounterLayer.focused()||RouteStops.spotlight()))return;
-  const base=$('map').getBoundingClientRect(),spots=entries(c),g=$('roomAreas'),[w,h]=dims(),rects={};
-  for(const node of $('print').querySelectorAll('text')){
-   const id=names[c]?.[node.textContent.replace(/\s/g,'')];
-   if(!id)continue;
-   const r=node.getBoundingClientRect();
-   if(r.width>0&&r.height>0)rects[id]=[r.left-base.left,r.top-base.top,r.width,r.height]
+  const spots=entries(c),g=$('roomAreas'),[w,h]=dims(),rects={};
+  for(const r of inkBounds()){
+   const id=names[c]?.[r.title];
+   if(id&&r.w>0&&r.h>0)rects[id]=onScreen(r)
   }
   // Put large sites first, then smaller rooms can receive clicks over them.
   const area=v=>v.b.floors[v.i].w*v.b.floors[v.i].h;
@@ -425,7 +423,7 @@ const RoomNav=(()=>{
    const card=el('g',{class:'click roomCard','data-site':v.b.id,'data-room-card':key(v),transform:'translate('+l+' '+t+')'},ground);
    el('rect',{width,height:ht,rx:6,fill:main?'#114638':'#fbf6e8',stroke:main?'#8bf5d5':'#31544d','stroke-width':1.4},card);
    door(card,4,5,ht-10,main?'#9ff6d4':'#226557');
-   el('text',{x:ht-1,y:ht/2+1,'font-weight':700,'font-size':fs,fill:main?'#d6fff2':'#193d35','dominant-baseline':'middle'},card).textContent=name;
+   SvgFrame.text(el('text',{x:ht-1,y:ht/2+1,'font-weight':700,'font-size':fs,fill:main?'#d6fff2':'#193d35','dominant-baseline':'middle'},card),name);
    clickable(card,'打开'+v.label,()=>focusOn(v));card.setAttribute('aria-haspopup','dialog')
   }
  }

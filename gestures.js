@@ -61,7 +61,7 @@ const MapGestures=(()=>{
    if(!contacts.has(id))return;
    flush();
    contacts.delete(id);
-   if(!contacts.size)settle();
+   if(!contacts.size)settle?.();
    if(moved)ignoreClickUntil=performance.now()+550;
    // The remaining finger starts at the current camera, without a jump.
    rebase()
@@ -120,4 +120,120 @@ const MapGestures=(()=>{
   return reset
  }
  return {attach}
+})();
+
+// Coalesce high-frequency wheel events before touching the SVG. Pointer moves
+// already arrive on the animation clock from attach(). Layout uses the real
+// camera on each frame so the same labels stay in place after release.
+const ViewMotion=(()=>{
+ function bind(surface,read,paint,wheelStep){
+  let wheelFrame=0,draft=null,rect=null,lastWheel=-Infinity;
+  function clear(){
+   cancelAnimationFrame(wheelFrame);
+   wheelFrame=0;draft=null;rect=null
+  }
+  function flush(){
+   if(!draft)return;
+   const {zoom,center}=draft;
+   cancelAnimationFrame(wheelFrame);wheelFrame=0;draft=null;
+   paint(zoom,center)
+  }
+  surface.addEventListener(window.PointerEvent?'pointerdown':'touchstart',flush,{capture:true,passive:true});
+  const reset=MapGestures.attach(surface,read,paint);
+  surface.addEventListener('wheel',e=>{
+   e.preventDefault();
+   if(!e.deltaY)return;
+   const view=draft||read();
+   if(!view?.center)return;
+   const z=Math.min(18,Math.max(1,view.zoom*wheelStep(e.deltaY)));
+   if(z===view.zoom)return;
+   if(!draft)reset();
+   if(!rect||e.timeStamp-lastWheel>140)rect=surface.getBoundingClientRect();
+   lastWheel=e.timeStamp;
+   const scale=view.scale*view.zoom/z,change=view.scale-scale;
+   draft={zoom:z,scale,center:[view.center[0]+(e.clientX-rect.left-rect.width/2)*change,
+      view.center[1]+(e.clientY-rect.top-rect.height/2)*change]};
+   if(!wheelFrame)wheelFrame=requestAnimationFrame(flush)
+  },{passive:false});
+  window.addEventListener('blur',clear);
+  window.addEventListener('pagehide',clear);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
+  return {clear,reset(){clear();reset()}}
+ }
+ return {bind}
+})();
+
+// Patch the mounted SVG in drawing order. During navigation a matching node
+// keeps its decoded image, hit target and children; only differing attributes
+// are written. A regular sheet change starts with an empty drawing as before.
+const SvgFrame=(()=>{
+ let frame=null;
+ function render(fn){
+  if(frame)return fn();
+  const current=frame=new Map();
+  try{return fn()}
+  finally{
+   frame=null;
+   for(const [g,cursor]of current){
+    for(const old of cursor.unused)if(old.parentNode===g)old.remove();
+    // Drop departing markers before ordering the survivors. A single pin
+    // leaving the viewport must not detach every following sibling.
+    let next=g.firstElementChild;
+    for(const n of cursor.order){
+     if(n===next)next=next.nextElementSibling;
+     else g.insertBefore(n,next)
+    }
+   }
+  }
+ }
+ function reset(g){
+  if(!frame){g.replaceChildren();return}
+  const unused=new Set(g.children);
+  frame.set(g,{unused,next:g.firstElementChild,lookup:null,order:[]})
+ }
+ function make(type,attrs,group){
+  const ctx=frame&&frame.get(group);
+  let node;
+  if(ctx){
+   const k=type+'|'+(attrs.class||'')+'|'+(attrs['data-point']??attrs['data-id']??attrs['data-icon']??attrs['data-local-step']??attrs['data-local-id']??attrs['data-room-foe']??attrs['data-step-tip']??attrs['data-tip']??attrs['data-room-card']??attrs['data-save']??attrs['data-site']??attrs['data-crossing']??attrs['data-track']??'');
+   if(ctx.next?._shape===k&&ctx.unused.has(ctx.next))node=ctx.next;
+   else{
+    if(!ctx.lookup){
+     ctx.lookup=new Map();
+     for(const t of ctx.unused){
+      if(!ctx.lookup.has(t._shape))ctx.lookup.set(t._shape,[]);
+      ctx.lookup.get(t._shape).push(t)
+     }
+    }
+    const match=ctx.lookup.get(k);
+    while(match?.length&&!ctx.unused.has(match[0]))match.shift();
+    node=match?.shift()
+   }
+   if(!node){
+    node=document.createElementNS(NS,type);
+    node._shape=k;group.appendChild(node)
+   }else{
+    ctx.unused.delete(node);
+    ctx.next=node.nextElementSibling;
+    if(node._props)for(const key of node._props)if(!(key in attrs))node.removeAttribute(key)
+   }
+   ctx.order.push(node);
+   if((type==='g'&&attrs.class!=='belt')||type==='defs'||type==='clipPath'||type==='mask'||type==='radialGradient'||type==='image'&&node.childElementCount)reset(node);
+   node._props=Object.keys(attrs);
+   for(const name of node._props){
+    const value=String(attrs[name]);
+    if(node.getAttribute(name)!==value)node.setAttribute(name,value)
+   }
+  }else{
+   node=document.createElementNS(NS,type);
+   for(const k in attrs)node.setAttribute(k,attrs[k]);
+   if(group)group.appendChild(node)
+  }
+  return node
+ }
+ function text(node,val){
+  const str=String(val);if(node.textContent!==str)node.textContent=str;
+  return node
+ }
+ return {render,reset,make,text}
 })();
