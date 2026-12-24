@@ -130,6 +130,10 @@ const MapIcons=(()=>{
    }
    for(const mark of $('ink').querySelectorAll('image')){
     const type=mark.dataset.ink;
+    if(mark.hasAttribute('data-alternate'))continue;
+    if(mark.dataset.blockade){
+     wordBoxes.push(Blockades.footprint(mark));continue
+    }
     if(!['Save','Opened','OneWay','Path','Ladder','Blocked','Locked'].includes(type))continue;
     const x=+mark.getAttribute('x'),y=+mark.getAttribute('y'),u=+mark.getAttribute('width'),v=+mark.getAttribute('height');
     if(Math.max(u,v)>140)continue;
@@ -376,12 +380,13 @@ const MapIcons=(()=>{
   const cubeRooms=m.id===D.cubeRooms?.mid;
   const cubeLink=cubeRooms?(inAtlas||RoomGuide.here()?.b.id==='cube'?'<div class="ranchNote cubeLink"><button data-cube-open>打开魔方补给房</button><span>五件补给分在三间支路，按连桥阶段查看。</span></div>':'<div class="ranchNote"><span>魔方支路单独绘制。完成腐烂区或荒芜区后，回中心查看「补给房」。</span></div>'):'';
   const context=current?'<div class="ranchNote routeContext">'+(choice==='zone'?'<strong>'+esc(current.title)+' · '+current.ids.length+' 处</strong><span>敌人随进度切换。可用地图下方的「沿途」选择路段。</span>':choice==='route'?'<span>显示整段路线的可能遭遇点，按地点累计。</span>':'<span>包括支路和未确认启用的配置点，不代表本局实际数量。</span>')+'</div>':'';
+  const barrierHint=inAtlas&&m.marks?.some(q=>q.group==='Blocked')&&state.hints!=='off'?'红色波浪线汇总不同时段的封锁，沿途通行请看主线。':'';
   const explain=v?'其他街区的记录保留在图例地图的「全部时期」。':(along()?'沿线按当前分段的刷出、埋伏和活动位置筛选。':'全图包含本层不同阶段的配置点。')+'实际出没随剧情和巡逻变化。';
   return '<div class="scopeRow">'+run+controls+scope+'</div><div class="pinActions">'+switches+goals+'</div>'+
     opening+notice+cubeLink+context+'<div class="pinColumns">'+gear+group('收藏品',collectibles,'objects')+group('物资',supply,'supplies')+(v?.quiet?'':group('敌人',mobs,'monsters'))+'</div>'+
     (conditional.length?'<div class="uncertain"><p><b>◆</b> 受首领战配置影响。目标值不等于地面的实际数量。'+(zero?('当前'+(state.allCandidates?'显示':'隐藏')+' '+zero+' 处直接绑定且目标为零的点。'):'')+'</p>'+special+
     '<button data-policy aria-pressed="'+(!!state.allCandidates)+'">'+(state.allCandidates?'按难度筛选':'查看全部配置点')+'</button></div>':'')+
-    '<p class="pinNote">'+(matchMedia('(any-pointer: coarse)').matches?'单指拖动地图，双指张开放大、捏合缩小。':'悬停图标查看详情，可直接拖动地图。')+explain+'</p>'
+    '<p class="pinNote">'+(matchMedia('(any-pointer: coarse)').matches?'单指拖动地图，双指张开放大、捏合缩小。':'悬停图标查看详情，可直接拖动地图。')+explain+barrierHint+'</p>'
  }
  function connect(host,inAtlas){
   const renew=()=>{

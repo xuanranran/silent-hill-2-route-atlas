@@ -13,7 +13,7 @@ const RouteFlow = (() => {
 
   // Split at either end of every shared interval. A one-way remainder stays centred.
   // A pen-width offset is large in world units at overview scale. Near a
-  // street barrier, fan the shared lanes towards the accessible side.
+  // barrier, fan the shared lanes towards the accessible side.
   function barrierLimits(a,b,n,barriers,gap){
     const d=unit(sub(b,a)),size=length(sub(b,a));
     let low=-Infinity, high=Infinity;
@@ -227,10 +227,14 @@ const RouteFlow = (() => {
     }
     return fromEnd?result.reverse():result;
   }
+  // Guard the ends of two permanent blockades beside return lanes:
+  // the window at Exam Room 5 and the corridor by the director's office.
+  const jamb={Hospital_FW_3F:'BLOCKED_PATH_3',Hospital_FW_2F:'BLOCKEDPATH_1'};
   function bars(marks,cur,project){
     const result=[];
     for(const q of marks||[]){
-      if(!q.roadIDs||q.passage?.ch===cur.ch&&(!q.passage.sheet||q.passage.sheet===cur.name))continue;
+      if(!q.roadIDs&&q.name!==jamb[cur.mid])continue;
+      if(q.passage?.ch===cur.ch&&(!q.passage.sheet||q.passage.sheet===cur.name))continue;
       const [x,y,w,h]=q.box,tr=/translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)/.exec(q.transform);
       const cx=tr?+tr[1]:x+w/2,cy=tr?+tr[2]:y+h/2,a=(tr?+tr[3]:0)*Math.PI/180;
       const ends=q.src.endsWith('02_A.webp')?[26,230]:[30,234];
@@ -285,7 +289,10 @@ const RouteFlow = (() => {
     if(marks?.some(m=>m.roadIDs))gap=Math.min(gap,18*scale);
     // A display-pixel offset must also respect narrow passages at full-map
     // scale. In particular the two posts west of 107 have a 12-unit opening.
-    const clearance={Woodside_2F:9,LakeviewHotel_OW_3F:8,Toluca_Prison_OW_1F_Main:10,Toluca_Prison_OW_1F_Boar:10,
+    const clearance={
+      Woodside_1F:14,Woodside_2F:9,Woodside_3F:18,BlueCreek_2F:9,BlueCreek_3F:22,
+      Hospital_FW_1F:22,Hospital_OW_1F:19,LakeviewHotel_FW_3F:22,LakeviewHotel_FW_BF:22,
+      LakeviewHotel_OW_3F:8,Toluca_Prison_OW_1F_Main:10,Toluca_Prison_OW_1F_Boar:10,
       LakeviewHotel_OW_BF:5.8,LakeviewHotel_OW_EF:5.6,LakeviewHotel_OW_1F:10,LakeviewHotel_OW_GF:6.25,LakeviewHotel_OW_2F:9,Labyrinth_DisgustPath:13}[cur.mid];
     if(clearance)gap=Math.min(gap,clearance*scale);
     const barriers=bars(marks,cur,project);
