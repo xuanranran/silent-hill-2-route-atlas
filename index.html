@@ -14,7 +14,9 @@
  const startMaps={"pages":[[0],[0],[0],[0],[1],[1],[1],[1],[1],[1],[1],[2],[3],[3],[2],[2],[3],[3],[3],[3],[4],[2],[2],[3],[6],[6],[7],[7],[6],[6],[8],[6],[8],[9],[9],[9],[9],[10],[10],[11],[11],[12],[12],[10],[12],[13,12,10],[10],[10],[10],[12],[13],[12],[13],[13],[15],[16],[17],[15],[17],[16],[16],[17],[16],[18],[18],[15],[16,19,20,21,21],[15],[22],[23],[23],[9],[24,25,26,27],[28],[28],[29,29],[29],[28],[30],[30,30,30],[28],[31,31],[31,30],[32,30],[28],[33,33],[28,34,35,36],[38,39,39,39,39,39],[40],[41],[41],[41,40],[42],[43],[42],[43],[42],[43],[42],[43,40],[44],[40],[45,46,47,48,49],[50],[51],[51],[52],[52],[52],[53],[52],[51],[50],[51],[50,51,52],[53],[52],[54,54,54,54,54],[54],[55,55,55],[56],[51],[52],[51,52],[53],[57],[58],[59],[60],[61,61,62,63,64,64,65,65,66,67,68]],"paths":["assets/maps/RoadToCity.webp","assets/maps/CityEast.webp","assets/maps/Woodside_1F.webp","assets/maps/Woodside_2F.webp","assets/maps/Woodside_3F.webp","assets/field/ExtraStair.svg","assets/maps/BlueCreek_2F.webp","assets/maps/BlueCreek_3F.webp","assets/maps/BlueCreek_1F.webp","assets/maps/CityWest.webp","assets/maps/Hospital_FW_1F.webp","assets/maps/Hospital_FW_BF.webp","assets/maps/Hospital_FW_2F.webp","assets/maps/Hospital_FW_3F.webp","assets/maps/Hospital_FW_RF.svg","assets/maps/Hospital_OW_1F.webp","assets/maps/Hospital_OW_2F.webp","assets/maps/Hospital_OW_3F.webp","assets/maps/Hospital_OW_BF.webp","assets/field/Scene_ChaseStairs1.svg","assets/field/Scene_ChaseStairs2.svg","assets/field/Scene_ChaseRun.svg","assets/maps/CityWestOW.webp","assets/maps/CityEastOW.webp","assets/field/Scene_Historical.svg","assets/field/Scene_Tunnel.svg","assets/field/Scene_HistoryPit.svg","assets/field/Scene_HistoryWell.svg","assets/maps/Toluca_Prison_OW_1F_Main.webp","assets/maps/Toluca_Prison_OW_1F_Serpent.webp","assets/maps/Toluca_Prison_OW_2F.webp","assets/maps/Toluca_Prison_OW_1F_Boar.webp","assets/maps/Toluca_Prison_OW_3F.webp","assets/maps/Toluca_Prison_OW_BF.webp","assets/field/Scene_Morgue.svg","assets/field/Scene_CellDrop.svg","assets/field/Scene_Lift.svg","assets/field/ExtraYardBelow.svg","assets/field/Scene_LabEntry.svg","assets/field/Scene_LabBoss.svg","assets/maps/Labyrinth_MainArea.webp","assets/maps/Labyrinth_DisgustPath.webp","assets/maps/Labyrinth_FearPathUp.webp","assets/maps/Labyrinth_FearPathDown.webp","assets/maps/Labyrinth_AngerPath.webp","assets/field/Scene_BurialStairs.svg","assets/field/Scene_LockerLobby.svg","assets/field/Scene_ColdStore.svg","assets/field/Scene_Lake.svg","assets/field/Scene_Crossing.svg","assets/maps/LakeviewHotel_OW_GF.webp","assets/maps/LakeviewHotel_OW_1F.webp","assets/maps/LakeviewHotel_OW_2F.webp","assets/maps/LakeviewHotel_OW_3F.webp","assets/maps/LakeviewHotel_OW_EF.webp","assets/maps/LakeviewHotel_OW_BF.webp","assets/maps/LakeviewHotel_OW_VF.webp","assets/maps/LakeviewHotel_FW_3F.webp","assets/maps/LakeviewHotel_FW_2F.webp","assets/maps/LakeviewHotel_FW_BF.webp","assets/maps/LakeviewHotel_FW_EF.webp","assets/field/Scene_Final.svg","assets/field/Scene_Monologue.svg","assets/field/Scene_Catwalk.svg","assets/field/Scene_UpperLanding.svg","assets/field/Scene_MaryA.svg","assets/field/Scene_MaryB.svg","assets/field/Scene_MaryC.svg","assets/field/Scene_MaryD.svg"],"visits":{"CityWest-72":"CityWest"}};
  let saved;
  try{saved=JSON.parse(localStorage.getItem('sh2-book-v4'))}catch{}
- const {pages,paths,visits}=startMaps,hash=location.hash.replace(/~(park|moon)$/,'');
+ const {pages,paths,visits}=startMaps;
+ const hash=location.hash.replace(/~(park|moon|garage|katz|jack)$/,'').replace(/^#building-(saul|motel|theater)(?:-step-\d+)?$/,
+  (_,id)=>'#route-'+({saul:9,motel:35,theater:37})[id]);
  const route=/^#route-(\d+)(?:-(\d+))?/.exec(hash),atlas=/^#atlas-([A-Za-z_0-9-]+)$/.exec(hash);
  if(!route&&!atlas&&(hash.startsWith('#room-')||saved?.mode&&!['route','atlas'].includes(saved.mode)))return;
  let url;
@@ -33,7 +35,7 @@
  }
 })();
 </script>
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=550">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=560">
 <link rel="stylesheet" href="inside.css?v=530">
 </head>
 <body>
@@ -48,7 +50,7 @@
  <div class="paper" id="paper">
   <svg id="map" role="group" aria-label="简体中文游戏地图。点地名或步骤右侧小门进室内图，单指拖动，双指缩放" xmlns="http://www.w3.org/2000/svg">
    <defs><clipPath id="crop"><rect id="clip" width="2048" height="1520"/></clipPath></defs>
-   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="parkPaths" pointer-events="none"></g><g id="survey"></g><g id="storyPlan" pointer-events="none"></g><g id="print"></g><g id="ink"></g><g id="zones"></g><g id="roomPlate" pointer-events="none"></g></g><g id="parkNotes" pointer-events="none"></g><g id="roomAreas"></g><g id="threats"></g>
+   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="parkPaths" pointer-events="none"></g><g id="streetRooms" pointer-events="none"></g><g id="survey"></g><g id="storyPlan" pointer-events="none"></g><g id="print"></g><g id="ink"></g><g id="zones"></g><g id="roomPlate" pointer-events="none"></g></g><g id="buildingNotes" pointer-events="none"></g><g id="parkNotes" pointer-events="none"></g><g id="roomAreas"></g><g id="threats"></g>
    <g id="route"></g><g id="fieldPins" pointer-events="none" aria-hidden="true"></g><g id="symbols"></g><g id="leaders"></g><g id="pins"></g><g id="player"></g>
   </svg>
   <div id="mapHint" role="tooltip" hidden></div>
@@ -56,18 +58,23 @@
   <div id="threatFocus" hidden></div>
   <div id="planWait" class="floorWait" role="status" hidden></div>
   <div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button></div>
-  <div id="parkTools" role="group" aria-label="放大园区步道" hidden>
+  <div id="parkTools" role="group" aria-label="放大南谷西部区域" hidden>
    <button type="button" data-park="park"></button>
    <button type="button" data-park="moon"></button>
+   <button type="button" data-park="jack"></button>
+   <button type="button" data-park="garage"></button>
+   <button type="button" data-park="katz"></button>
   </div>
   <button id="original" aria-pressed="false">看原图</button>
  </div>
  <div id="roomStrip" hidden>
   <span id="stripTitle">沿途详图</span>
+  <select id="roomView" aria-label="大图室内图与楼层" hidden></select>
+  <button id="buildingOpen" hidden type="button" aria-haspopup="dialog">整栋 3D</button>
   <div id="roomTrack" role="group"></div>
   <button id="pickRooms" type="button" aria-pressed="false" title="在地图上查看所有可进入的地点"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18C7 15 4 11 4 7a6 6 0 1 1 12 0c0 4-3 8-6 11Z"/><circle cx="10" cy="7" r="2.1"/></svg><span>图上选点</span></button>
  </div>
- <div class="legend" id="legend"><div class="laneKey"><i></i>去程 <i></i>回程 <i></i>室内示意</div><button id="mapLayers" aria-haspopup="dialog" hidden>地图筛选</button><button id="legList" aria-haspopup="dialog" title="查看全部步骤，按路段放大">分步</button><button id="roads" hidden aria-haspopup="dialog" title="查看封路标记和可通行的例外"><img alt="" width="22" height="22" src="assets/markers/Map_Marker_Blocked_01_A_TB.webp">封路</button><button id="portals" hidden>通行点</button><button id="compare" aria-haspopup="dialog" title="按关卡构件对照路线" hidden>解包对照</button><button id="visits" aria-haspopup="dialog" title="查看本图停留和全程存档顺序" hidden></button><button id="intel" aria-haspopup="dialog" hidden>沿线敌情</button><button id="cubeHint" hidden aria-haspopup="dialog" title="查看三面魔方符号和入口"></button><span id="mapName"></span></div>
+ <div class="legend" id="legend"><div class="laneKey"><i></i>去程 <i></i>回程 <i></i>室内示意</div><button id="mapLayers" aria-haspopup="dialog" hidden>地图筛选</button><button id="garageTrip" hidden></button><button id="legList" aria-haspopup="dialog" title="查看全部步骤，按路段放大">分步</button><button id="roads" hidden aria-haspopup="dialog" title="查看封路标记和可通行的例外"><img alt="" width="22" height="22" src="assets/markers/Map_Marker_Blocked_01_A_TB.webp">封路</button><button id="portals" hidden>通行点</button><button id="compare" aria-haspopup="dialog" title="按关卡构件对照路线" hidden>解包对照</button><button id="visits" aria-haspopup="dialog" title="查看本图停留和全程存档顺序" hidden></button><button id="intel" aria-haspopup="dialog" hidden>沿线敌情</button><button id="cubeHint" hidden aria-haspopup="dialog" title="查看三面魔方符号和入口"></button><span id="mapName"></span></div>
  <div class="routeMessages">
   <div id="brief"></div>
   <div id="visitCard" hidden>
@@ -109,7 +116,7 @@
  </div>
  <div class="rmLayout">
   <div class="rmMain">
-   <div class="rmTools"><div id="roomTabs" role="group" aria-label="选择楼层"></div><button id="roomTrail" aria-pressed="true">路线</button><button id="roomLoot" aria-pressed="true">物资</button><button id="roomCollect" aria-pressed="true">收藏</button><button id="roomQuest" aria-pressed="false">任务</button><button id="roomEnemies" aria-pressed="true" hidden>敌人</button></div>
+   <div class="rmTools"><button type="button" id="roomBuilding" hidden aria-haspopup="dialog">整栋 3D</button><div id="roomTabs" role="group" aria-label="选择楼层"></div><button id="roomTrail" aria-pressed="true">路线</button><button id="roomLoot" aria-pressed="true">物资</button><button id="roomCollect" aria-pressed="true">收藏</button><button id="roomQuest" aria-pressed="false">任务</button><button id="roomEnemies" aria-pressed="true" hidden>敌人</button></div>
    <div id="roomPage">
     <svg id="roomSheet" role="group" aria-label="房间俯视图，支持拖动和双指缩放" xmlns="http://www.w3.org/2000/svg">
      <defs>
@@ -136,5 +143,44 @@
   </section>
  </div>
 </dialog>
-<script src="data.js?v=510"></script><script src="routes.js?v=550"></script><script src="flow.js?v=550"></script><script src="threats.js?v=510"></script><script src="stops.js?v=530"></script><script src="details.js?v=530"></script><script src="field.js?v=530"></script><script src="blockades.js?v=540"></script><script src="map-icons.js?v=550"></script><script src="gestures.js?v=530"></script><script src="room-nav.js?v=530"></script><script src="inside.js?v=550"></script><script src="parkpaths.js?v=550"></script><script src="app.js?v=550"></script>
+<dialog id="building" aria-labelledby="buildingTitle">
+ <header class="modelHeader">
+  <div class="modelIcon" aria-hidden="true"><svg width="28" height="29" viewBox="0 0 28 29" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 8 14 2l12 6-12 6zM2 14l12 6 12-6M2 20l12 6 12-6"/></svg></div>
+  <div><small id="buildingDistrict"></small><h2 id="buildingTitle">整栋路线</h2></div>
+  <div class="modelTopActions">
+   <button id="buildingFlat" type="button">平面详图</button>
+   <button id="buildingClose" type="button" aria-label="关闭立体路线"><span>返回</span> ×</button>
+  </div>
+ </header>
+ <div class="modelGrid">
+  <section class="modelStage">
+   <div id="buildingScene" tabindex="0" role="group" aria-label="三维路线图，拖动旋转，双指缩放，方向键调整视角">
+    <canvas id="buildingSolid" aria-hidden="true"></canvas><canvas id="buildingWay" aria-hidden="true"></canvas>
+    <div id="buildingLoad" role="status">正在载入室内图…</div>
+   </div>
+   <div id="buildingLevels" role="group" aria-label="整栋或单层查看"></div>
+   <div class="modelTools">
+    <button type="button" id="modelIn" aria-label="放大">＋</button>
+    <button type="button" id="modelOut" aria-label="缩小">−</button>
+    <button type="button" id="modelReset">复位</button>
+   </div>
+   <div class="modelDock">
+    <button type="button" id="modelPan" aria-pressed="false" title="切换拖动方式">平移</button>
+    <button type="button" id="modelTop" aria-pressed="false" title="从正上方查看当前层">俯视</button>
+    <span id="modelGuide">拖动旋转　滚轮或双指缩放</span>
+   </div>
+   <div class="modelKey"><i></i>走线<i></i>跨层</div>
+  </section>
+  <aside class="modelSteps" aria-label="整栋路线分步">
+   <div id="modelCard" aria-live="polite"><div id="modelCount"></div><h3 id="modelCurrent"></h3><p id="modelHint"></p></div>
+   <div id="modelList"></div>
+  </aside>
+ </div>
+ <div class="modelFooter">
+  <button type="button" id="modelPrev" aria-label="上一步">‹</button><button type="button" id="modelPlay">▶　播放</button><button type="button" id="modelNext" aria-label="下一步">›</button>
+  <input type="range" min="0" max="10000" step="1" value="0" id="modelSeek" aria-label="整栋路线进度">
+  <select id="modelSpeed" aria-label="立体路线播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+ </div>
+</dialog>
+<script src="data.js?v=560"></script><script src="routes.js?v=560"></script><script src="flow.js?v=560"></script><script src="threats.js?v=560"></script><script src="stops.js?v=530"></script><script src="details.js?v=530"></script><script src="field.js?v=530"></script><script src="blockades.js?v=540"></script><script src="map-icons.js?v=560"></script><script src="gestures.js?v=560"></script><script src="room-nav.js?v=560"></script><script src="inside.js?v=560"></script><script src="parkpaths.js?v=560"></script><script src="south.js?v=560"></script><script src="app.js?v=560"></script>
 </body></html>

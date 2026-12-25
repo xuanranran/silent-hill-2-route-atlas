@@ -277,5 +277,5 @@ const EncounterLayer=(()=>{
   $('intel').onclick=()=>listDialog();
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open&&focusId){reset();fit(!isRoute())}})
  }
- return {reset,clearPreview,controls,bind,section,sectionControl,scope,setScope,near,note,route:()=>render(false),floor:()=>render(true),focus,focused:()=>!!focusId,reframe}
+ return {reset,clearPreview,controls,bind,section,sectionControl,scope,setScope,near,note,route:()=>render(false),floor:()=>render(true),focus,focusID:()=>focusId,focused:()=>!!focusId,reframe}
 })();

@@ -16,6 +16,7 @@ const MapIcons=(()=>{
  const visit=m=>{
   if(!m)return null;
   const v=full()?visits.get(state.mapVisit):isRoute()?sheet().visit:null;
+  if(v&&m.id==='CityWest'&&(ParkPaths.active()==='garage'||South.get()?.id==='garage')&&!v.garageOnly)return {...v,points:window.PLATES[71].garageRoute.visit.points,garageOnly:true};
   return v&&m.id===(full()?v.mid:sheet().mid)?v:null
  };
  function onSheet(p,s=sheet()){return !s.visit||s.visit.points.includes(p.id)}
@@ -68,7 +69,7 @@ const MapIcons=(()=>{
  let series=[],catalogId='',active='';const atlasUrl=()=>location.protocol==='file:'?'#atlas-':'#atlas-';
  function source(m,force=false){
   if(!m)return [];
-  const cacheKey=[m.id,full()?state.mapVisit:'route',selectedTasks(),EncounterLayer.scope(),EncounterLayer.section()?.start,state.combat,state.difficulty,state.ng,state.allCandidates,state.i,state.part].join('|');
+  const cacheKey=[m.id,full()?state.mapVisit:'route',selectedTasks(),South.catalog(),ParkPaths.active(),sheet()?.side,EncounterLayer.scope(),EncounterLayer.section()?.start,state.combat,state.difficulty,state.ng,state.allCandidates,state.i,state.part].join('|');
   if(!force&&cacheKey===catalogId)return series;
   const all=batch(m);
   series=all.filter(available);
@@ -99,7 +100,7 @@ const MapIcons=(()=>{
   return group
  }
  function visible(m){
-  return source(m).filter(p=>!hidden(p.symbol)&&(!p.enc||state.riskLayer!=='off'))
+  return source(m).filter(p=>South.allowsPoint(p)&&!hidden(p.symbol)&&(!p.enc||state.riskLayer!=='off'))
  }
  function factor(fullSheet=false){
   const [w]=dims(),tiny=w<530;

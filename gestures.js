@@ -13,9 +13,9 @@ const MapGestures=(()=>{
   }
   function rebase(){
    if(!contacts.size){base=null;return}
-   const {center,scale,zoom}=read(),r=surface.getBoundingClientRect(),p=sample();
+   const {center,scale,zoom,maxZoom=18}=read(),r=surface.getBoundingClientRect(),p=sample();
    const cx=r.left+r.width/2,cy=r.top+r.height/2;
-   base={...p,cx,cy,zoom,scale,
+   base={...p,cx,cy,zoom,scale,maxZoom,
     mapX:center[0]+(p.x-cx)*scale,mapY:center[1]+(p.y-cy)*scale}
   }
   function render(){
@@ -24,10 +24,10 @@ const MapGestures=(()=>{
    const p=sample();
    if(contacts.size>1&&base.span<2){rebase();return}
    const ratio=base.span?p.span/base.span:1;
-   const z=Math.max(1,Math.min(18,base.zoom*ratio)),s=base.scale*base.zoom/z;
+   const z=Math.max(1,Math.min(base.maxZoom,base.zoom*ratio)),s=base.scale*base.zoom/z;
    write(z,[base.mapX-(p.x-base.cx)*s,base.mapY-(p.y-base.cy)*s]);
    // Start reversing immediately, even after pinching beyond either stop.
-   if(base.span&&(z===1||z===18))rebase()
+   if(base.span&&(z===1||z===base.maxZoom))rebase()
   }
   function flush(){
    if(frame){cancelAnimationFrame(frame);render()}
@@ -145,7 +145,7 @@ const ViewMotion=(()=>{
    if(!e.deltaY)return;
    const view=draft||read();
    if(!view?.center)return;
-   const z=Math.min(18,Math.max(1,view.zoom*wheelStep(e.deltaY)));
+   const z=Math.min(read().maxZoom||18,Math.max(1,view.zoom*wheelStep(e.deltaY)));
    if(z===view.zoom)return;
    if(!draft)reset();
    if(!rect||e.timeStamp-lastWheel>140)rect=surface.getBoundingClientRect();

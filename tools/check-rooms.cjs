@@ -106,7 +106,7 @@ for(const [place,k]of [['湖畔餐厅','lakeside'],['东侧车库','saveOW']]){
  assert.equal(sorted(section.ids),sorted(room.get(k).floors[0].foes.map(v=>v.id)),k)
 }
 // Room shortcuts must follow this visit, including the indoor portion of a return trip.
-assert(read('index.html').includes('room-nav.js?v=530'));
+assert(read('index.html').includes('room-nav.js?v=560'));
 ctx.dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 ctx.isRoute=()=>true;ctx.state={i:0,part:0};ctx.sheet=()=>PLATES[ctx.state.i];
 const deck=vm.runInContext(read('room-nav.js')+'\nRoomNav',ctx);

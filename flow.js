@@ -32,11 +32,12 @@ const RouteFlow = (() => {
       const a=nodes[i-1],b=nodes[i],delta=sub(b,a),len=length(delta);
       if(len<EPS)continue;
       edges.push({a,b,len,d:unit(delta),i,mode:modes[i],cuts:[0,len],peers:[],
-        outdoors:!!garden&&i>garden.start&&i<=garden.end});
+        bound:garden?.bounds?.[i-1]??Infinity,level:garden?.floors?.[i-1]||'1',
+        outdoors:!!garden&&i>garden.start&&i<=garden.end,transfer:i===garden?.transfer});
     }
     for(const e of edges)for(const f of edges){
       // A nearby theater floor must not deflect the outdoor approach.
-      if(e===f||e.outdoors!==f.outdoors||Math.abs(dot(e.d,f.d))<.986)continue;
+      if(e===f||e.transfer||f.transfer||e.level!==f.level||e.outdoors!==f.outdoors||Math.abs(dot(e.d,f.d))<.986)continue;
       const u=dot(sub(f.a,e.a),e.d),v=dot(sub(f.b,e.a),e.d);
       const lo=Math.max(0,Math.min(u,v)),hi=Math.min(e.len,Math.max(u,v));
       if(hi-lo<.15)continue;
@@ -44,7 +45,7 @@ const RouteFlow = (() => {
       // In the surveyed gardens the two walks can be separated by a hedge
       // or wall even if both fit under one stroke at full-sheet zoom. Only
       // the same centreline traversed twice should split into separate lanes.
-      const tolerance=e.outdoors?EPS:Math.max(6.2,gap*.8);
+      const tolerance=e.outdoors?EPS:Math.min(.92*Math.min(e.bound,f.bound),Math.max(6.2,gap*.8));
       if(Math.max(Math.abs(sep(lo)),Math.abs(sep(hi)))>tolerance)continue;
       e.cuts.push(lo,hi);
       e.peers.push({f,lo,hi,sep});
@@ -58,18 +59,22 @@ const RouteFlow = (() => {
         const peers=e.peers.filter(q=>q.lo<=t&&q.hi>=t);
         const group=[e,...peers.map(q=>q.f)].sort((p,q)=>p.i-q.i);
         const rank=group.indexOf(e),sign=Math.sign(dot(group[0].d,e.d));
-        const lane=(rank-(group.length-1)/2)*sign*gap;
+        // Distances to walls and furniture come from the registered floor.
+        // The narrowest part of a shared run limits both directions.
+        const separation=Math.min(gap,Math.min(...group.map(t=>t.bound))*1.35/Math.max(1,peers.length));
+        const lane=(rank-(group.length-1)/2)*sign*separation;
         // Average small differences in the authored out/back coordinates.
         const centre=peers.reduce((sum,q)=>sum-q.sep(t)*Math.sign(dot(e.d,q.f.d)),0)/group.length;
         // For distinct close parallel lines keep the authored left/right ordering.
-        let shift=(group.length===2&&Math.abs(centre)>.5?-Math.sign(centre)*gap/2:lane)+centre;
+        let shift=(group.length===2&&Math.abs(centre)>.5?-Math.sign(centre)*separation/2:lane)+centre;
         const n=normal(e.d);
         if(barriers.length&&peers.length){
           const [low,high]=barrierLimits(add(e.a,e.d,lo),add(e.a,e.d,hi),n,barriers,gap);
-          const width=gap*(group.length-1);
+          const width=separation*(group.length-1);
           const base=Math.min(high-width,Math.max(low,centre-width/2));
           shift=Math.max(low,Math.min(high,base+width/2+shift-centre));
         }
+        shift=Math.max(-e.bound,Math.min(e.bound,shift));
         const a=add(add(e.a,e.d,lo),n,shift),b=add(add(e.a,e.d,hi),n,shift);
         // When the same hall is walked three times, alternate colours by
         // direction even if two visits are both described as returns.
@@ -78,7 +83,7 @@ const RouteFlow = (() => {
           const blue=(group[0].mode==='^')!==(sign<0);
           mode=blue?'^':e.mode==='~'?'~':'-';
         }
-        lanes.push({a,b,d:e.d,len:hi-lo,pair:!!peers.length,shift,i:e.i,mode});
+        lanes.push({a,b,d:e.d,len:hi-lo,pair:!!peers.length,shift,i:e.i,mode,transfer:e.transfer,gap:separation,limit:e.bound,level:e.level});
       }
     }
     return lanes;
@@ -108,12 +113,16 @@ const RouteFlow = (() => {
     const joints=[];
     for(let i=1;i<lanes.length;i++){
       const p=lanes[i-1],q=lanes[i],bend=dot(p.d,q.d),den=cross(p.d,q.d);
+      // The cutscene changes the player's position. Do not round the last
+      // street corner into the first point of the alley on the other side.
+      if(p.transfer||q.transfer){joints.push(null);continue}
       const delta=sub(q.a,p.b),separation=length(delta);
-      const cap=Math.min(gap*1.65,p.len*.43,q.len*.43);
+      const space=Math.min(gap,p.limit,q.limit);
+      const cap=Math.min(space*1.65,p.len*.43,q.len*.43);
       if(bend<-.95){
         // Centre the cap on the actual turning point. The two halves inherit the
         // colours of the arriving and departing lanes respectively.
-        const r=Math.min(gap*.56,Math.max(gap*.28,separation/2),p.len*.4,q.len*.4);
+        const r=Math.min(space*.56,Math.max(space*.28,separation/2),p.len*.4,q.len*.4);
         p.b=add(p.b,p.d,-r);q.a=add(q.a,q.d,r);
         const reach=1.333*r;
         joints.push({kind:'turn',c:add(p.b,p.d,reach),d:add(q.a,q.d,-reach)});
@@ -130,11 +139,11 @@ const RouteFlow = (() => {
         // the same corner. Limit the miter on short legs and acute angles.
         const u=cross(delta,q.d)/den,v=cross(delta,p.d)/den;
         if(Math.max(Math.abs(u),Math.abs(v))<=cap){
-          const corner=add(p.b,p.d,u),r=Math.min(gap*.68,(p.len+u)*.30,(q.len-v)*.30);
+          const corner=add(p.b,p.d,u),r=Math.min(space*.68,(p.len+u)*.30,(q.len-v)*.30);
           p.b=add(corner,p.d,-r);q.a=add(corner,q.d,r);
           joints.push({kind:'bend',c:mix(p.b,corner,2/3),d:mix(q.a,corner,2/3)});
         }else{
-          const a=Math.min(gap*.65,p.len*.36),b=Math.min(gap*.65,q.len*.36);
+          const a=Math.min(space*.65,p.len*.36),b=Math.min(space*.65,q.len*.36);
           p.b=add(p.b,p.d,-a);q.a=add(q.a,q.d,b);
           joints.push({kind:'bend',c:add(p.b,p.d,a*.8),d:add(q.a,q.d,-b*.8)});
         }
@@ -149,7 +158,7 @@ const RouteFlow = (() => {
     function emit(b,edge,kind){
       const delta=sub(b,last),len=length(delta);
       if(len<EPS)return;
-      segments.push({a:last,b,start:total,len,gap,angle:Math.atan2(delta[1],delta[0])*180/Math.PI,
+      segments.push({a:last,b,start:total,len,gap:edge.gap,level:edge.level,margin:edge.limit,angle:Math.atan2(delta[1],delta[0])*180/Math.PI,
         pair:edge.pair,mode:edge.mode,source:edge.i,kind});
       last=b;total+=len;
     }
@@ -228,7 +237,7 @@ const RouteFlow = (() => {
       const a=points[i-1],b=points[i],d=length(sub(b,a));
       if(d<EPS)continue;
       const stop=mix(a,b,Math.min(1,limit/d));
-      result.push(fromEnd?[stop,a,a[2]]:[a,stop,b[2]]);
+      result.push(fromEnd?[stop,a,a[2],path.length-i]:[a,stop,b[2],i]);
       limit-=d;
     }
     return fromEnd?result.reverse():result;
@@ -302,7 +311,13 @@ const RouteFlow = (() => {
       LakeviewHotel_OW_BF:5.8,LakeviewHotel_OW_EF:5.6,LakeviewHotel_OW_1F:10,LakeviewHotel_OW_GF:6.25,LakeviewHotel_OW_2F:9,Labyrinth_DisgustPath:13}[cur.mid];
     if(clearance)gap=Math.min(gap,clearance*scale);
     const barriers=bars(marks,cur,project);
-    const garden=cur.garden&&{start:cur.garden.start+lead.length,end:cur.garden.end+lead.length};
+    const garden=cur.garden||cur.laneBounds?{start:(cur.garden?.start??0)+lead.length,end:(cur.garden?.end??0)+lead.length,
+      transfer:cur.transfer?cur.transfer.edge+lead.length:null}:null;
+    if(cur.laneBounds){
+      const sources=legs.map((t,j)=>j<lead.length?pages[i-1]:j<legs.length-tail.length?cur:pages[i+1]);
+      garden.bounds=legs.map((t,j)=>(sources[j].laneBounds?.[t[3]-1]??18)*scale);
+      garden.floors=legs.map((t,j)=>sources[j].storeys?.[t[3]-1]||'1')
+    }
     if(cur.garden?.maxGap)gap=Math.min(gap,cur.garden.maxGap*scale);
     let route=layout([project(legs[0][0]),...legs.map(t=>project(t[1]))],['-',...legs.map(t=>t[2])],gap,barriers,garden);
     const last=legs.length-tail.length,stops=[];
@@ -311,6 +326,7 @@ const RouteFlow = (() => {
     // Always pin the exact handoff. A cafe or room within a street map
     // can have different lane spacing on the two adjacent sheets.
     route=anchorTurns(route,stops.filter(([j])=>j>=0),gap,barriers);
+    if(cur.mid==='CityWest'||cur.mid==='CityEast')for(const t of route)t.paperSource=t.source-lead.length;
     const active=route.filter(t=>t.source>lead.length&&t.source<=last);
     const base=active[0].start;
     return {route,active:active.map(t=>({...t,source:t.source-lead.length,start:t.start-base}))};

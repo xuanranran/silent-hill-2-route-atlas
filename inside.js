@@ -30,12 +30,14 @@ const RoomGuide=(()=>{
  const stage=()=>state.i+1;
  function eligible(s){
   if(!s)return false;
-  if(activeVisit)return s.stages.includes(72);
+  if(activeVisit)return s.stages.includes(72)||South.garage(s.id)&&(activeVisit.garageOnly||isRoute()&&sheet().side);
   return !s.visitOnly
  }
  function here(){
   const p=roomsByPoint.get(selected?.id);
   if(!isRoute()&&!MapIcons.full())return p?.b.mid===mi?.id?{...p,point:selected.id}:null;
+  const manual=South.selection();
+  if(manual&&!RoomNav.picking()&&eligible(manual.b))return manual;
   const matches=rooms.filter(q=>q.mid===mi?.id&&eligible(q));
   const garden=ParkPaths.site();
   if(garden&&!RoomNav.picking()&&matches.includes(byId.get(garden)))return {b:byId.get(garden),i:0};
@@ -144,17 +146,18 @@ const RoomGuide=(()=>{
   const stageNo=belongs?routeNo:atNight?72:byDay||q.stages[0];
   const v={b:q,i:index,point:pin,j:a[3]==='step'?Number(a[4])-1:null};
   stop();
-  if(saved?.origin?.startsWith('#atlas-')&&MapIcons.hasMap(saved.origin.slice(7).replace(/~(park|moon)$/,''))){
-   MapIcons.setMap(saved.origin.slice(7).replace(/~(park|moon)$/,''))
+  if(saved?.origin?.startsWith('#atlas-')&&MapIcons.hasMap(saved.origin.slice(7).replace(/~(park|moon|garage|katz|jack)$/,''))){
+   MapIcons.setMap(saved.origin.slice(7).replace(/~(park|moon|garage|katz|jack)$/,''))
   }else if(saved?.origin?.startsWith('#route-')&&plates[saved.i]){
-   go(saved.i,saved.part);
+   go(saved.i,saved.part,false,/-garage(?:-|~|$)/.test(saved.origin));
    const stop=/\-stop\-(\d+)$/.exec(saved.origin);
    if(stop)RouteStops.jump(state.i,state.part,Number(stop[1])-1);
    else if(Number.isInteger(saved.leg))zoomLeg(saved.leg);
    else if(Number.isFinite(saved.fraction)){fraction=saved.fraction;RouteStops.seek();position();setPlay()}
-  }else if(q===cube)go((index?100:92)-1,1);
+  }else if(South.garage(q.id)&&h.includes('~night-'))go(71,0,true,true);
+  else if(q===cube)go((index?100:92)-1,1);
   else go(stageNo-1);
-  const garden=/~(park|moon)$/.exec(saved?.origin||'');
+  const garden=/~(park|moon|garage|katz|jack)$/.exec(saved?.origin||'');
   if(garden)ParkPaths.show(garden[1]);
   if(saved?.manual&&Number.isFinite(saved.zoom)&&Array.isArray(saved.center)&&saved.center.length===2&&saved.center.every(Number.isFinite)){
    manualCamera=true;zoom=saved.zoom;center=saved.center.slice();draw()
@@ -193,6 +196,8 @@ const RoomGuide=(()=>{
   $('insideTitle').textContent=b.name;
   $('inside').classList.toggle('cubeRooms',b===cube);
   $('roomSite').hidden=b===cube;
+  $('roomBuilding').hidden=!Building.supports(b.id);
+  $('roomBuilding').onclick=()=>Building.open(b.id,{i:fi,j:Math.max(0,rawIndex())});
   $('insideDistrict').textContent=(activeVisit?activeVisit.title:names[b.mid])+'　/　'+(b.local?'局部图':'室内图');
   $('roomTabs').innerHTML=b.floors.map((q,k)=>'<button data-floor="'+k+'">'+esc(q.name)+'</button>').join('');
   gotoFloor(index,j,initial);initial=''

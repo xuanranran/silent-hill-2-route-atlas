@@ -8,7 +8,7 @@ const {BOOK,PLATES,ROOMS}=ctx.window,mid='CityWest',paper=BOOK.maps.find(q=>q.id
 const [day,moon,night]=[34,37,72].map(n=>PLATES[n-1]);
 assert([day,moon,night].every(p=>p.mid===mid));
 assert.deepEqual(Array.from(paper.rotation),[1,0]);
-assert(html.includes('parkpaths.js?v=550')&&html.indexOf('parkpaths.js?')<html.indexOf('app.js?'));
+assert(html.includes('parkpaths.js?v=560')&&html.indexOf('parkpaths.js?')<html.indexOf('app.js?'));
 assert(html.indexOf('id="art"')<html.indexOf('id="parkPaths"')&&html.indexOf('id="parkPaths"')<html.indexOf('id="print"'));
 assert(/<g id="parkPaths" pointer-events="none">/.test(html));
 assert(/<g id="parkNotes" pointer-events="none">/.test(html));

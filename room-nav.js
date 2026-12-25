@@ -46,16 +46,16 @@ const RoomNav=(()=>{
       visit('car',0,16,'后巷取钥匙',[[19,0],[22,1],[24,2]]),visit('katz',0,28,'林边公寓门前',[[30,1]])],
   34:[visit('bluestairs',0,0,'蓝溪停车场',[[0,0],[6,2]]),visit('park',0,15,'瑰水公园',[[17,0],[24,0],[36,2]])],
   35:[visit('motel',0,0,'旅馆接待处',[[0,0],[2,1],[6,2],[10,3]]),
-      visit('motel',1,11,'108 与 107',[[11,0],[12,1],[14,2],[15,3],[18,4]]),
-      visit('motel',2,19,'回接待处',[[20,0],[23,1],[27,2],[31,3]])],
-  36:[visit('heaven',0,0,'夜总会后门',[[24,0],[25,1],[29,2],[32,3],[39,4]]),
-      visit('heaven',1,40,'舞厅',[[40,0],[47,1],[49,2]],[0,1,2])],
+      visit('motel',1,11,'108 与 107',[[11,0],[12,1],[16,2],[19,3],[26,4]]),
+      visit('motel',2,28,'回接待处',[[28,0],[31,1],[35,2],[40,3]])],
+  36:[visit('heaven',0,0,'夜总会后门',[[47,0],[48,1],[52,2],[55,3],[62,4]]),
+      visit('heaven',1,63,'舞厅',[[63,0],[70,1],[72,2]],[0,1,2])],
   37:[visit('heaven',1,0,'夜总会',[[0,2],[4,3]],[2,3]),visit('moon',0,10,'月光树林',[[14,0],[19,1]]),
       visit('theater',0,25,'影厅',[[30,0],[35,1],[43,2],[45,3],[47,4],[50,5],[56,6],[58,7]]),
       visit('theater',1,59,'放映层',[[59,0],[66,1],[71,2],[73,3],[75,4],[81,5]]),
       visit('theater',2,82,'大厅',[[82,0],[84,1],[90,1]])],
-  69:[visit('saveOW',0,0,'车库与存档室',[[10,0],[14,1],[16,2],[17,2],[22,3]]),
-      visit('lakeside',0,23,'湖畔餐厅',[[27,0],[28,1],[30,2]])],
+  69:[visit('saveOW',0,0,'车库与存档室',[[12,0],[17,1],[19,2],[24,3]]),
+      visit('lakeside',0,25,'湖畔餐厅',[[29,0],[32,1],[36,2]])],
   70:[visit('rvOW',0,0,'房车',[[0,0],[4,1],[5,2]]),
       visit('burgOW',0,7,'欢乐汉堡店',[[12,0],[17,1],[20,2],[26,3],[28,4]]),
       visit('barOW',0,35,'尼利酒吧',[[37,0],[40,1],[44,2],[46,3],[51,4]]),
@@ -63,12 +63,14 @@ const RoomNav=(()=>{
   71:[visit('laundry',0,0,'电话亭',[[0,5]],[5]),visit('tunnel',0,2,'北侧隧道',[[2,0],[8,1],[10,1],[13,2],[16,3]])],
   72:[visit('parkNight',0,0,'瑰水公园',[[4,0],[15,1],[18,2],[28,3]]),
       visit('motelNight',0,30,'旅馆停车场',[[31,0],[33,1]],[0,1]),
-      visit('bowl',0,41,'保龄球馆',[[54,0],[56,1],[58,2],[61,3]])]
+      visit('bowl',0,41,'保龄球馆',[[55,0],[61,1],[66,2],[67,3]])]
  };
  const visitsFor=n=>stops[n]||[];
- const route=()=>isRoute()&&!state.part?visitsFor(state.i+1):[];
+ const garageVisits=[visit('jack',0,0,'加油站后院',[[11,0],[14,1]]),visit('garage',0,28,'千斤顶车库',[[38,0],[40,0],[44,1]])];
+ const route=()=>isRoute()&&!state.part?(sheet().side?garageVisits:visitsFor(state.i+1)):[];
  // Only join consecutive sheets if their surveyed transition is the same place.
  function adjoining(by){
+  if(sheet().side)return null;
   const current=route(),other=visitsFor(stageNo()+by);
   if(!current.length||!other.length)return null;
   const from=by<0?current[0]:current.at(-1),to=by<0?other.at(-1):other[0];
@@ -135,7 +137,7 @@ const RoomNav=(()=>{
  }
  function sorted(group){
   const first=route().map(v=>v.b.id);
-  return [...new Set([...first,...(order[group]||[])])].map(k=>sites.get(k)).filter(q=>q&&(group==='night'?q.stages.includes(72):q.mid===group&&!q.visitOnly))
+  return [...new Set([...first,...(order[group]||[])])].map(k=>sites.get(k)).filter(q=>q&&(group==='night'?q.stages.includes(72)||isRoute()&&sheet().side&&['jack','garage'].includes(q.id):q.mid===group&&!q.visitOnly))
  }
  // Only the current leg of a repeat visit belongs in the stepper. Keep
  // the full survey available under “整层步骤” and keep its link IDs stable.
@@ -218,7 +220,7 @@ const RoomNav=(()=>{
  }
  function stageNo(){return state.i+1}
  function buildStrip(){
-  const k=shown()?[state.mode,state.i,state.part,mi.id,mapGroup(),!!picker].join(':'):'';
+  const k=shown()?[state.mode,state.i,state.part,mi.id,mapGroup(),sheet().side,!!picker].join(':'):'';
   if(k===navKey)return;
   navKey=k;lastSpot='';activeKey='';lastRow='';
   const host=$('roomStrip'),track=$('roomTrack'),pick=$('pickRooms');
@@ -293,36 +295,43 @@ const RoomNav=(()=>{
   const v=current(vertex);if(v)sync(v)
  }
  function focusOn(venue){
+  if(venue.b.id==='garage'&&mapGroup()==='night'&&!picker&&ParkPaths.active()!=='garage'&&!sheet().side){
+   ParkPaths.show('garage');return
+  }
   const v=destination(venue);RoomGuide.enter(v)
  }
- function markArea(v,ground,printed){
-  const f=v.b.floors[v.i];
-  const g=el('g',{class:'click roomHot','data-site':v.b.id,'data-room-floor':v.i},ground);
-  const views=separate[v.b.id]?[f]:v.b.floors;
-  for(const floor of views){
-   if(!floor.paper)continue;
-   const point=screen(floor.paper);
-   el('path',{d:floor.foot,transform:'translate('+point.join(' ')+') scale('+mi.scale[0]/scale+' '+mi.scale[1]/scale+')',class:'doorShape','fill-rule':'evenodd','vector-effect':'non-scaling-stroke'},g)
+ function markArea(v,ground,printed,match){
+  const g=el('g',{class:'click roomHot','data-site':v.b.id,'data-room-floor':match?.plane??v.i,'data-silhouette':match?.key||''},ground);
+  // The hit path and its outline come from the same floor as the tile.
+  // Only the filled silhouette accepts pointers, never its stroke or name.
+  const draw=(p,d,sx,sy)=>{
+   const point=screen(p);
+   el('path',{d,transform:'translate('+point.join(' ')+') scale('+sx/scale+' '+sy/scale+')',class:'doorShape','pointer-events':'fill','fill-rule':'evenodd','vector-effect':'non-scaling-stroke'},g)
+  };
+  if(match)draw(match.shape,match.shape[4],1,1);
+  else{
+   const f=South.plan(v.b,v.i);
+   if(f.paper)draw(f.paper,f.foot,mi.scale[0],mi.scale[1])
   }
-  if(printed){
+  if(printed&&!$('map').classList.contains('focusRooms')){
    const [x,y,w,h]=printed;
-   const margin=2;
-   el('rect',{x:x-margin,y:y-margin,width:w+2*margin,height:h+2*margin,rx:4,class:'doorShape'},g);
    if(w>=20&&h>10&&!picker)el('path',{class:'venueLine',d:'M'+x+' '+(y+h+.5)+'h'+w},g)
   }
-  const label='打开'+nameOf(v.b,v.i)+(v.b.local?'局部图':'室内图');
-  clickable(g,label,()=>focusOn(v));
+  const model=Building.supports(v.b.id)&&!picker;
+  const label='打开'+nameOf(v.b,v.i)+(model?'整栋立体路线':v.b.local?'局部图':'室内图');
+  clickable(g,label,()=>model?Building.open(v.b.id):focusOn(v));
   g.setAttribute('aria-haspopup','dialog');g.setAttribute('tabindex','-1');
   SvgFrame.text(el('title',{},g),label+' · 可拖动缩放')
  }
  function anchor(v){
-  const f=v.b.floors[v.i],pt=f.steps[Math.floor(f.steps.length/2)]?.xy||[f.w/2,f.h/2];
+  const f=South.plan(v.b,v.i),pt=f.steps[Math.floor(f.steps.length/2)]?.xy||[f.w/2,f.h/2];
   return [0,1].map(j=>f.paper[j]+pt[j]*mi.scale[j])
  }
  function drawAreas(){
   const c=groupKey();
   if(!c||!picker&&(leg!==null||EncounterLayer.focused()||RouteStops.spotlight()))return;
   const spots=entries(c),g=$('roomAreas'),[w,h]=dims(),rects={};
+  if(!picker&&c==='night'&&South.enabled())spots.push({b:sites.get('garage'),i:0,label:'千斤顶车库'});
   for(const r of inkBounds()){
    const id=names[c]?.[r.title];
    if(id&&r.w>0&&r.h>0)rects[id]=onScreen(r)
@@ -331,9 +340,10 @@ const RoomNav=(()=>{
   const area=v=>v.b.floors[v.i].w*v.b.floors[v.i].h;
   const visible=[];
   for(const v of [...spots].sort((a,b)=>area(b)-area(a))){
-   const f=v.b.floors[v.i],p=screen(f.paper),x=screen(anchor(v)),r=!v.i&&rects[v.b.id];
-   const hit=overlap([0,0,w,h],[...p,f.w*mi.scale[0]/scale,f.h*mi.scale[1]/scale])>0;
-   if(hit||r&&overlap([0,0,w,h],r))markArea(v,g,r);
+   const match=South.contour(v.b,v.i),f=South.plan(v.b,v.i);
+   const p=screen(match?.shape||f.paper),x=screen(anchor(v)),r=!v.i&&rects[v.b.id];
+   const hit=overlap([0,0,w,h],[p[0],p[1],(match?match.shape[2]:f.w*mi.scale[0])/scale,(match?match.shape[3]:f.h*mi.scale[1])/scale])>0;
+   if(hit)markArea(v,g,r,match);
    if(x[0]>=0&&x[0]<=w&&x[1]>=0&&x[1]<=h)visible.push({v,x})
   }
   if(picker)drawPicker(g,visible,w,h)

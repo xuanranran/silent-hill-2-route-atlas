@@ -54,7 +54,7 @@ for(const difficulty of ['light','standard','hard'])for(const ng of [false,true]
 const roadCounts={RoadToCity:5,CityEast:17,CityWest:24,CityEastOW:24,CityWestOW:26};
 const passages={
   MartinEnc_BlockedPath:[5,'钻卷帘门'],TunnelRP_Blockade_1:[34,'穿地下通道'],
-  FogStorm_Blockade_1:[36,'断路前触发剧情'],'CityWest/HN_Blockade':[36,'玛丽亚开门'],
+  FogStorm_Blockade_1:[36,'断路前触发剧情'],FS_Blockade:[36,'挪围栏木板'],'CityWest/HN_Blockade':[36,'玛丽亚开门'],
   'CityWestOW/HN_Blockade':[69,'砸墙穿缝'],Backyard_blockade_1:[69,'开围挡铁门'],
   LOTL_Blockade:[37,'开树林大门'],NeelyNorth_BlockedPath:[71,'穿过围挡门']
 };
@@ -166,7 +166,8 @@ for(const zoom of [.45,1.5,4]){
    if(j)assert(dist(t.a,route[j-1].b)<1e-4,'interrupted track '+p.name);
    if(t.len<=12)continue;
    for(const s of route.slice(0,j)){
-    if(s.len<=12)continue;
+    // A floor switch replaces the previous corridor before the next one is painted.
+    if(s.len<=12||s.level!==t.level)continue;
     const x=(s.b[0]-s.a[0])/s.len,y=(s.b[1]-s.a[1])/s.len;
     const projectAlong=q=>(q[0]-s.a[0])*x+(q[1]-s.a[1])*y;
     const away=q=>Math.abs((q[0]-s.a[0])*y-(q[1]-s.a[1])*x);
@@ -297,7 +298,7 @@ trace(68,[[601,421],[601,466],[601,502],[437,502],[437,457],[312,457],[312,472],
 avoid(68,[[403,471,403,514],[322,514,424,514]]);
 interact(68,'门',312,472,'北门');interact(68,'门',364,499,'接待');interact(68,'门',437,555,'医院入口钥匙');
 gateSequence(69,'门破门翻门门门');
-trace(69,[[309,380],[309,403],[360,403],[386,403],[386,394],[404,394],[427,408],[428,422],[421,458],[421,481],[457,500],[488,509],[516,481],[602,481],[602,537],[629,537]]);
+trace(69,[[309,380],[309,403],[360,403],[386,403],[386,394],[404,394],[417.15,395.18],[420.82,399.32],[423.97,409.22],[424.17,419.21],[423.07,421.48],[421,458],[421,481],[457,500],[470.81,504.16],[488.28,508.25],[516,481],[602,481],[602,537],[629,537]]);
 avoid(69,[[391,400,391,412],[476,468,476,490]]);
 // Use the actual east window of the laundry and the north restaurant
 // window. Both differ from the old sketch on the street map.

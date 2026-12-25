@@ -423,3 +423,164 @@ body .paper:not(.schema){background:linear-gradient(130deg,#b4ac9f,#958e81 76%,#
  #parkTools{bottom:8px;left:7px;max-width:calc(100% - 83px)}
  #parkTools button{font-size:11px;gap:5px;padding:6px 8px;min-height:31px}
 }
+
+/* Keep native overlays on the paper while panning and zooming. */
+#streetRooms,#streetRooms *,#buildingNotes,#buildingNotes *{pointer-events:none}
+#map.focusRooms [data-room-name]{visibility:hidden}
+#roomView{width:121px;min-width:0;flex:none;padding:3px 7px;min-height:31px;
+ font-size:13px;color:#acf4dc;background-color:#162d28;border-color:#4f786a;border-radius:7px}
+#roomStrip:has(#roomView:not([hidden])) #stripTitle{display:none}
+#roomView optgroup,#roomView option{background:#162420;color:#f4eedb}
+#garageTrip{border-color:#a18a57;color:#f1d8a2;background:#2e2a20}
+#garageTrip:hover{background:#51452b}
+#list .garageEntry{min-height:60px;background:#a4894b0d;border-radius:8px;color:#eed49d;margin:2px 0 4px}
+#list .garageEntry i{color:#efd29c}
+#list .garageEntry.active{color:#aaf0da;background:#29443e}
+#parkTools{overflow:auto hidden;scrollbar-width:none}
+#parkTools button{flex:none}
+#parkTools::-webkit-scrollbar{display:none}
+@media(max-width:950px){
+ #roomView{width:106px;font-size:12px}
+ #roomStrip{gap:6px}
+}
+@media(max-width:650px){
+ #roomView{width:92px;padding:3px 5px}
+ #parkTools button{padding:6px 7px;gap:4px}
+}
+@media(max-width:420px){
+ #roomView{width:86px;font-size:11px}
+ #parkTools button:before{display:none}
+ #parkTools button{font-size:12px;padding:5px 9px}
+}
+@media(max-width:355px){
+ #roomView{width:80px}
+ #parkTools button{padding-inline:7px}
+}
+
+
+/* A selected floor remains on its own street, including on close-up steps. */
+#map.nativeRooms #native:has(#roomPlate [data-plan])>:not(#roomPlate){visibility:visible}
+#map.nativeRooms #native:has(#roomPlate [data-plan])>:is(#print,#ink){opacity:.32}
+#paper:has(#map.nativeRooms #roomPlate [data-plan])::after{display:none}
+#roomView{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+
+/* Whole-building axonometric viewer. */
+#buildingOpen,#roomBuilding{color:#b8f3df;font-size:13px;line-height:1.35;padding:5px 10px;min-height:31px;border-color:#598878;background:#223d35}
+#buildingOpen::before,#roomBuilding::before{content:"";display:inline-block;width:8px;height:8px;vertical-align:2px;transform:rotate(30deg) skew(-20deg);border:1px solid currentColor;box-shadow:2px 3px #223d35,3px 4px currentColor;margin-right:8px}
+#building{width:min(96vw,1900px);max-width:none;height:94vh;height:94dvh;max-height:none;padding:0;margin:auto;overflow:hidden;background:#172723;color:var(--paper);border:1px solid #4c655c;border-radius:17px;box-shadow:0 28px 90px #0007}
+#building[open]{display:flex;flex-direction:column}
+#building::backdrop{background:#07110fea;backdrop-filter:blur(6px)}
+#building .modelHeader,.modelFooter,.modelTopActions,.modelDock,.modelKey,#buildingLevels,.modelTools{display:flex;align-items:center}
+#building .modelHeader{height:auto;flex:none;flex-wrap:nowrap;gap:14px;justify-content:flex-start;padding:13px 20px;background:#1a2b26;border-bottom:1px solid #486159}
+.modelIcon{color:#95efd2;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;border:1px solid #74bba971;background:#244137}
+.modelHeader h2{margin:1px 0 0;font:700 21px/1.35 Body,sans-serif;letter-spacing:.045em}
+.modelHeader small{letter-spacing:.09em;color:#aed8c7;font:12px/1.3 Body,sans-serif}
+.modelTopActions{margin-left:auto;gap:9px}
+#building button,#building select{font-size:13px;border:1px solid #547569;min-height:35px}
+#building #buildingClose{font-size:20px;line-height:1;padding-block:6px}
+#buildingClose span{font-size:13px;vertical-align:2px;margin-right:5px}
+#building button[aria-pressed=true],#building #modelPlay{background:#9beed2;color:#0c3129;border-color:#9beed2;font-weight:bold}
+.modelGrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(287px,24%,395px);flex:1;min-height:0}
+.modelStage{position:relative;min-height:0;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 49% 42%,#25413c 0,#182f2c 48%,#10231f 100%);isolation:isolate}
+#buildingScene,#buildingScene canvas{position:absolute;inset:0;width:100%;height:100%}
+#buildingScene{touch-action:none;cursor:grab;outline:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#buildingScene:active{cursor:grabbing}#buildingScene:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
+#buildingScene canvas{pointer-events:none}
+#buildingLoad{position:absolute;top:42%;width:100%;text-align:center;color:#a8c7bf}
+#buildingLevels,.modelTools,.modelDock,.modelKey{position:absolute;z-index:1;gap:6px}
+#buildingLevels{left:18px;top:16px;background:#0d201ee8;border:1px solid #688a7d99;border-radius:8px;padding:3px;gap:2px}
+#building #buildingLevels button{border:none;padding:4px 13px;min-height:31px}
+.modelTools{top:16px;right:16px;flex-direction:column}
+#building .modelTools button{background:#11251fed;width:46px;padding:3px 5px}
+#building #modelIn,#building #modelOut{font-size:21px;line-height:1.2;min-height:39px}
+.modelDock{bottom:16px;left:18px;color:#c5d7cb}
+.modelDock button{background:#142822e8}
+#modelGuide{margin-left:7px;color:#a8c5b8;font-size:12px}
+.modelKey{right:19px;bottom:24px;gap:7px;color:#c8d6c8;font-size:12px;pointer-events:none}
+.modelKey i{height:4px;border-radius:6px;width:20px;background:#6af7cf}.modelKey i+i{margin-left:8px;background:#ffbb65}
+#building .modelSteps{display:flex;min-height:0;flex-direction:column;background:#182824;border:0;border-radius:0;border-left:1px solid var(--edge)}
+#modelCard{padding:20px 21px 17px;background:#243f36;flex:none;border-bottom:1px solid var(--edge)}
+#modelCount{color:#93eccd;font-size:12px;font-weight:bold;letter-spacing:.07em}
+#modelCurrent{margin:4px 0 6px;line-height:1.4;font-size:19px}
+#modelHint{font-size:14px;line-height:1.65;min-height:3.3em;color:#dfebdf}
+#modelList{flex:1;overflow:auto;padding:9px;scrollbar-width:thin;scrollbar-color:#506e63 transparent;overscroll-behavior:contain}
+#building #modelList button{text-align:left;display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;font-size:14px;line-height:1.4;min-height:45px;border:0;white-space:normal;color:#d5e0d6}
+#modelList button+button{box-shadow:0 -1px #63877e21}
+#modelList i{font-style:normal;color:#8ca89f;font-variant-numeric:tabular-nums;font-size:12px}
+#modelList small{white-space:nowrap;flex:none;color:#b3c7bc;margin-left:auto}
+#building #modelList [aria-current=step]{background:#2b4940;color:#a0efd3;box-shadow:inset 3px 0 #9deed1}
+#modelList [aria-current] :is(i,small){color:#9deed1}
+.modelFooter{padding:13px 20px;gap:10px;flex:none;border-top:1px solid var(--edge);background:#192c26}
+#building #modelPrev,#building #modelNext{width:41px;padding:0;font-size:23px;line-height:1.15}
+#modelPlay{min-width:94px}
+#modelSeek{min-width:20px;flex:1;height:28px;accent-color:#9bebd0;cursor:pointer}
+#building #modelSpeed{padding:4px 9px;background:#10211d}
+@media(max-width:1020px){#modelGuide{display:none}.modelGrid{grid-template-columns:minmax(0,1fr) 278px}}
+@media(max-width:880px), (max-height:550px){
+ #building{width:100vw;height:100vh;height:100dvh;border:none;border-radius:0}
+ #building .modelHeader{padding:calc(9px + env(safe-area-inset-top)) 12px 9px;gap:8px}
+ .modelHeader h2{font-size:17px}.modelHeader small{font-size:10px}
+ #building .modelIcon{width:37px;height:37px}.modelIcon svg{width:23px}
+ .modelTopActions{gap:6px}.modelTopActions button{padding:5px 8px}
+ #buildingClose span{display:none}#building #buildingClose{width:35px;padding:3px}
+ #building .modelFooter{padding:9px 10px calc(10px + env(safe-area-inset-bottom));gap:7px}
+ #building #modelPrev,#building #modelNext{width:35px}
+ #modelPlay{padding-inline:9px;min-width:72px}
+ #building #modelSpeed{padding:3px 5px}
+ #buildingLevels{left:9px;top:9px}#building #buildingLevels button{padding:3px 10px}
+ .modelTools{top:9px;right:9px}
+ #building .modelTools button{width:40px}
+ .modelDock{left:9px;bottom:9px}.modelKey{right:12px;bottom:16px;font-size:11px;gap:4px}
+ #modelCard{padding:11px 15px}
+ #modelCount{font-size:11px}#modelCurrent{font-size:16px;margin:1px 0 3px}#modelHint{font-size:13px;line-height:1.45;min-height:2.9em}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:680px) and (min-height:550px){
+ .modelGrid{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto}
+ #building .modelSteps{border:0;border-top:1px solid var(--edge)}
+ #modelList{display:flex;overflow:auto;flex:0 0 auto;gap:6px;padding:6px 9px;scrollbar-width:none}
+ #building #modelList button{white-space:nowrap;font-size:12px;min-height:36px;gap:6px;padding:6px 10px;border:1px solid #3b584f}
+ #modelList small{display:none}
+}
+@media(max-width:560px){
+ #buildingOpen{font-size:11px;padding:3px 6px}
+ #buildingOpen::before{display:none}
+ #roomStrip:has(#buildingOpen:not([hidden])) #pickRooms span{display:none}
+ #roomStrip:has(#buildingOpen:not([hidden])) #pickRooms{padding-inline:8px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #building .modelHeader{padding:5px 12px}#building .modelIcon,.modelHeader small,.modelKey{display:none}
+ .modelGrid{grid-template-columns:minmax(0,1fr) 226px}
+ #building .modelFooter{padding:5px 10px}
+ #modelCard{padding:8px 10px}
+}
+@media(max-width:355px){#building .modelIcon{display:none}.modelHeader small{letter-spacing:0}}
+
+
+/* Use all of the portrait viewport for the model, with just the active
+   instruction and a horizontal sequence below it. */
+#building .modelSteps{height:auto;min-height:0;max-height:none}
+#buildingScene:focus-visible{outline-color:#a6e7d347}
+@media(max-width:1023px) and (orientation:portrait){
+ #building .modelGrid{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto}
+ #building .modelSteps{border:0;border-top:1px solid var(--edge)}
+ #modelList{display:flex;overflow:auto;flex:0 0 auto;gap:6px;padding:6px 9px;scrollbar-width:none}
+ #building #modelList button{flex:none;width:auto;white-space:nowrap;font-size:12px;min-height:36px;gap:6px;padding:6px 10px;border:1px solid #3b584f}
+ #modelList small{display:none}
+ #modelCard{max-height:23dvh;overflow:auto}
+ #modelGuide{display:none}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #building .modelHeader{padding:3px 12px}
+ #building .modelTools button{width:36px;padding:2px;min-height:30px}
+ #building #modelIn,#building #modelOut{min-height:30px;line-height:1.15}
+ #modelCard{max-height:44dvh;overflow:auto}
+}
+
+
+@media(max-width:365px){
+ #building .modelHeader{gap:6px;padding-inline:9px}
+ #buildingTitle{font-size:14px;letter-spacing:0}
+ #building .modelTopActions button{font-size:12px}
+ #building .modelTopActions #buildingClose{font-size:18px}
+}

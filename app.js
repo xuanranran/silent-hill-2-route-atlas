@@ -37,7 +37,8 @@ const short=m=>m.title.replace('布鲁克黑文','').replace('托卢卡监狱 ·
 const entries=plates.flatMap((p,i)=>[p,...(p.continuations||[])].map((page,part)=>({page,i,part})));
 const itinerary=entries.map(r=>r.page);
 const byStep=(i,k)=>k?plates[i]?.continuations?.[k-1]||plates[i]:plates[i];
-const isRoute=()=>state.mode==='route',sheet=()=>byStep(state.i,state.part),kind=()=>state.mode==='supply'?state.extra:state.mode;
+let garageMode=null;
+const isRoute=()=>state.mode==='route',sheet=()=>isRoute()&&garageMode?garageMode:byStep(state.i,state.part),kind=()=>state.mode==='supply'?state.extra:state.mode;
 const icon=p=>p.category==='save'?D.markers.save:p.media?.image||p.icon||D.categoryImages[p.category]||D.markers.warning;
 function thumb(p){return p.media?.atlas?'<span class="thumb" style="background-image:url('+esc(icon(p))+')"></span>':'<img loading="lazy" alt="" src="'+esc(icon(p))+'">'}
 const measure=document.createElement('canvas').getContext('2d');
@@ -59,7 +60,7 @@ function syncBlockades(){
 }
 function drawBase(force=false){
  Evidence.controls();
- ParkPaths.mount();
+ ParkPaths.mount();South.mount();
  syncBlockades();
  const showInk=(isRoute()||MapIcons.full())&&(original||state.hints!=='off');
  const objectives=(isRoute()||MapIcons.full())&&state.goals===true;
@@ -83,8 +84,13 @@ function drawBase(force=false){
   if(q.group==='Locked'&&!q.objective&&state.hints!=='full'&&!original)continue;
   // A game objective remains independent of door, road and route layers.
   let [x,y,w,h]=q.box;if(w<=0||h<=0)continue;
+  if(q.overlay&&!original){x=q.overlay[0]-w/2;y=q.overlay[1]-h/2}
   // The authored brush size has already been applied for auto-size slots.
   const image=el('image',{x,y,width:w,height:h,href:q.src,opacity:q.opacity,transform:q.transform,preserveAspectRatio:'none','data-ink':q.group},ink);
+  if(!original&&mi.id.startsWith('City')&&!q.objective&&['Save','Path','Ladder','OneWay','Opened'].includes(q.group)){
+   image.dataset.townSymbol=[x,y,w,h,q.group==='Save'?23:30].join(',');
+   if(q.name==='SaulAps_Ladder')image.dataset.saulLadder='1'
+  }
   if(q.objective)image.dataset.objective=q.name;
   if(alternative){
    // A conditional clue can itself be a through-arrow (Wood Side 103).
@@ -143,11 +149,12 @@ function drawBase(force=false){
   const text=el('text',{fill:l.color,opacity:l.opacity,transform:l.transform,'font-family':ff+', Body, sans-serif','font-size':sz,'text-anchor':a===1?'end':a?'middle':'start','data-hand':+l.hand},l.hand?ink:g);
   lines.forEach((row,i)=>el('tspan',{x:xx+ww*a,y:yy+asc+i*lh},text).textContent=row);
   if(l.widget)text.dataset.slot=l.widget;
+  const site=South.siteText(l);if(site)text.dataset.roomName=site;
   if(l.text==='∜')text.setAttribute('aria-label','正在等你…')
  }
 }
 function setBase(keepPark=false){
- if(!keepPark)ParkPaths.clear();
+ if(!keepPark){ParkPaths.clear();South.reset()}
  RoomNav.cancel(false);resetGesture();manualCamera=keepPark&&!!ParkPaths.active();
  mi=M[MapIcons.full()?state.mapKey:isRoute()?sheet().mid:selected?.map]||null;
  $('portals').hidden=original||!isRoute()||!sheet().gates?.length;
@@ -182,7 +189,7 @@ function onScreen(r){
  return rect
 }
 function fit(full=false){
- ParkPaths.clear();
+ ParkPaths.clear();South.reset();
  // Opening the complete ink layer changes the legend height. Preserve a
  // requested full-sheet view when the viewport observer runs afterwards.
  resetGesture();manualCamera=full===true;
@@ -221,19 +228,19 @@ let layoutState=null,priorLayout=null,panFrom=null;
 function updateCamera(){
  const [w,h]=dims(),W=2048,H=mi?.height||1520;
  if(!w||!h||!center)return false;
- zoom=Math.min(18,Math.max(1,zoom));scale=Math.max(W/w,H/h)/zoom;
+ zoom=Math.min(South.zoomMax(),Math.max(1,zoom));scale=Math.max(W/w,H/h)/zoom;
  const clamp=(x,s,l)=>s>=l?l/2:Math.min(l-s/2,Math.max(s/2,x));
  center=[clamp(center[0],w*scale,W),clamp(center[1],h*scale,H)];
  extent=[center[0]-w*scale/2,center[1]-h*scale/2,w*scale,h*scale];
  $('map').setAttribute('viewBox',extent.join(' '));
- $('out').disabled=zoom<1.001;$('in').disabled=zoom>17.99;
+ $('out').disabled=zoom<1.001;$('in').disabled=zoom>South.zoomMax()-.01;
  $('fit').classList.toggle('active',zoom<1.001);$('locate').classList.toggle('active',zoom>=1.001);
  return true
 }
 // A single projection for gestures, playback and the final resting view.
 // No second layout pass on release: the last pointer frame is the final one.
 function gestureView(level,focus){
- ParkPaths.manual();manualCamera=true;zoom=level;center=focus;
+ ParkPaths.manual();South.manualCamera();manualCamera=true;zoom=level;center=focus;
  projectFrame(true)
 }
 function draw(){
@@ -263,7 +270,7 @@ function drawFrame(live){
  const [w,h]=dims();
  const empty=node=>{if(!live)node.replaceChildren();SvgFrame.reset(node)};
  for(const k of ['zones','storyPlan','roomPlate'])empty($(k));
- for(const k of ['parkNotes','roomAreas','threats','route','fieldPins','symbols','leaders','pins','player']){
+ for(const k of ['parkNotes','buildingNotes','roomAreas','threats','route','fieldPins','symbols','leaders','pins','player']){
   empty($(k));$(k).setAttribute('transform','translate('+extent[0]+' '+extent[1]+') scale('+scale+')')
  }
  if(!live){
@@ -271,7 +278,7 @@ function drawFrame(live){
   EncounterLayer.controls();RouteStops.controls();MapIcons.synchronize();
   RoomGuide.sync()
  }else MapIcons.beginFrame();
- ParkPaths.controls();
+ ParkPaths.controls();South.controls();Building.controls();
  if(RoomNav.picking()){RoomNav.drawAreas();return}
  if(original){
   $('subtitle').textContent=$('subtitle').dataset.mapTitle||$('subtitle').textContent;
@@ -282,7 +289,7 @@ function drawFrame(live){
  labels=[];points=[];guideLines=[];stepTips=[];
  ParkPaths.reserveGround();
  if(isRoute())routeMap();else if(MapIcons.full())MapIcons.drawMain();else placeMap();
- ParkPaths.annotate();RoomNav.drawAreas()
+ South.notes();ParkPaths.annotate();RoomNav.drawAreas()
 }
 function lineDistance(p,a,b){
  const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
@@ -414,7 +421,7 @@ function dropFlow(){
 function resetFlow(){
  flowPaused=false;travel=0;flowTime=0;
 }
-const flowHidden=()=>document.hidden||$('inside').open||$('dialog').open;
+const flowHidden=()=>document.hidden||Building.opened()||$('inside').open||$('dialog').open;
 function resumeFlow(){
  if(!conveyor||flowFrame||flowPaused||reduced.matches||flowHidden())return;
  flowTime=0;flowFrame=requestAnimationFrame(flowTick)
@@ -438,6 +445,7 @@ function renderArrows(){
  let used=0;
  for(let s=phase;s<total;s+=pitch){
   const {point,edge,angle}=RouteFlow.pose(track,s);
+  if(edge.concealed)continue;
   const [x,y]=point;
   if(x<0||y<0||x>w||y>h)continue;
   // Keep an open zone around the player, the labels and any crossing stream.
@@ -452,7 +460,7 @@ function renderArrows(){
     fill:conveyor.rim,stroke:conveyor.rim,'stroke-linejoin':'round','stroke-width':.8},conveyor.belt);
    arrows.push(glyph)
   }
-  const size=(small?.91:1)*(edge.pair?Math.min(.77,edge.gap*.105):1);
+  const size=(small?.91:1)*(edge.pair?Math.min(.77,Math.max(Number.isFinite(edge.margin) ? .42 : 0,edge.gap*.105)):1);
   glyph.setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+') rotate('+angle.toFixed(1)+') scale('+size+')');
   glyph.setAttribute('opacity',opacity.toFixed(2));
   glyph.setAttribute('data-lane',edge.mode);
@@ -462,11 +470,14 @@ function renderArrows(){
 }
 function paintTrack(group,track,small){
  const mint=state.color==='mint',front=mint?'#79f5cf':'#8e141b',back=mint?'#95c7ff':'#155885',rim=mint?'#092e29':'#fcf0d7';
- const runs=[];
+ const runs=[];let gap=false;
  for(const t of track){
-  const width=(t.pair?Math.min(3.25,t.gap*.41):4.8)*(small?.89:1);
+  if(t.concealed){gap=true;continue}
+  // Preserve a legible stroke at overview scale without widening the actual path.
+  const width=(t.pair?Math.min(3.25,Math.max(Number.isFinite(t.margin) ? 1.85 : 0,t.gap*.41)):4.8)*(small?.89:1);
   let r=runs.at(-1);
-  if(!r||r.mode!==t.mode||r.width!==width){
+  if(gap||!r||r.mode!==t.mode||r.width!==width){
+   gap=false;
    r={d:'M'+t.a.join(' '),width,mode:t.mode,start:t.start,pair:t.pair};runs.push(r);
   }
   r.d+='L'+t.b.join(' ');
@@ -516,7 +527,7 @@ function plotGates(indoor){
   }
   layoutState.gates.push(target);
   const pose=RouteFlow.pose(segments,target);
-  if((!indoor||progress>=arc[indoor.from]-.001&&progress<=arc[indoor.to]+.001)&&plotted.every(p=>dist(p,xy)>16)){
+  if((indoor||South.allowsVertex(pose.edge.source))&&(!indoor||progress>=arc[indoor.from]-.001&&progress<=arc[indoor.to]+.001)&&plotted.every(p=>dist(p,xy)>16)){
    plotted.push(xy);
    const yOff=pose.edge.pair?9:5;
    const g=el('g',{transform:'translate('+xy.join(' ')+') rotate('+pose.angle+')','data-crossing':gate.kind},$('symbols'));
@@ -564,8 +575,8 @@ $('portals').onclick=()=>{
 // A step is a portion of the fixed route, never a new starting point.
 let leg=null;
 function syncLink(){
- if(RoomGuide.opened()||!isRoute()||!plates[state.i])return;
- const desired='#route-'+(state.i+1)+(state.part?'-'+state.part:'')+(leg===null?ParkPaths.suffix():'-step-'+(leg+1));
+ if(Building.opened()||RoomGuide.opened()||!isRoute()||!plates[state.i])return;
+ const desired='#route-'+(state.i+1)+(garageMode?'-garage':state.part?'-'+state.part:'')+(leg===null?ParkPaths.suffix():'-step-'+(leg+1));
  // replaceState keeps Back usable even when auto-play traverses many floors.
  if(location.hash!==desired)try{history.replaceState(history.state,'',desired)}catch{}
 }
@@ -592,12 +603,13 @@ function zoomLeg(j){
    part.push(index?e.pts[index-1]:e.at)
   }
  }
- const outline=local?[local.f.paper,local.toNative([local.f.w,local.f.h])]:ParkPaths.stepBounds(leg);
+ const wing=state.i===34&&leg>=3&&leg<=5?window.ROOMS.find(t=>t.id==='motel').floors[1]:null;
+ const outline=local?[local.f.paper,local.toNative([local.f.w,local.f.h])]:wing?[wing.paper,wing.paper.map((v,j)=>v+mi.scale[j]*(j?wing.h:wing.w))]:ParkPaths.stepBounds(leg);
  const xs=outline?outline.map(q=>q[0]):part.map(q=>q[0]*units),ys=outline?outline.map(q=>q[1]):part.map(q=>q[1]*units);
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),d=Math.max(...ys);
  const want=outline?Math.max((r-l)/(.78*w),(d-t)/(.69*h)):Math.max((r-l)/(.62*w),(d-t)/(.53*h),(mi?.id?.startsWith('City')?96:154)/Math.min(w,h));
  const base=Math.max(mx/w,my/h);
- zoom=Math.min(18,Math.max(1,base/want));center=[(l+r)/2,(t+d)/2+18*(base/zoom)];
+ zoom=Math.min(South.zoomMax(),Math.max(1,base/want));center=[(l+r)/2,(t+d)/2+18*(base/zoom)];
  $('legFocus').hidden=false;$('legPrev').disabled=leg===0;$('legNext').disabled=leg===n-1;
  $('legTitle').textContent=pad(leg+1)+' / '+n+'　'+b.label;
  RoomGuide.sync();
@@ -627,9 +639,13 @@ $('legNext').onclick=()=>zoomLeg(leg+1);
 $('legBack').onclick=()=>{resetLeg();fit()};
 function drawStops(s,nodes,small,indoor){
  const [w,h]=dims(),shown=s.tags.map((t,j)=>({at:nodes[t.i],label:t.label,back:s.path[t.i][2]==='^',i:j+1}));
+ if(!indoor&&leg===null&&!ParkPaths.active())South.landings(shown,nodes);
  const inside=shown.filter(({at:[x,y]})=>x>=0&&x<=w&&y>=0&&y<=h);
  const visible=inside.filter(p=>{
-  if(!ParkPaths.keepStep(p.i))return false;
+  if(!ParkPaths.keepStep(p.i)||!p.landing&&!indoor&&!South.allowsVertex(s.tags[p.i-1].i))return false;
+  if(s.side&&leg===null&&!ParkPaths.active()&&scale>1.5){
+   if(!(small?[2,4,6,9]:[1,2,4,6,9,10]).includes(p.i))return false
+  }
   if(indoor){const i=s.tags[p.i-1].i;return indoor.from<=i&&i<=indoor.to&&Math.abs(p.i-leg-1)<=1}
   return leg===null||p.i===leg||p.i===leg+1||(leg===0||s.tags[leg]?.scene)&&p.i===leg+2
  });
@@ -665,7 +681,7 @@ function drawStops(s,nodes,small,indoor){
   if(!fitAll&&!picked.includes(v))continue;
   const prior=labels.length;
   const tag=s.tags[v.i-1];
-  const site=RoomNav.link(v.i-1);
+  const site=v.landing?null:RoomNav.link(v.i-1);
   callout(v.at,v.label,v.i,tag.scene||tag.kind==='单向'?'scene':RouteStops.tone(tag)||(v.back?'back':''),()=>zoomLeg(v.i-1),site);
   if(labels.length===prior)continue;
  }
@@ -695,7 +711,8 @@ function sceneDetail(s,project){
 function plotMarkers(s,nodes,route,small,indoor){
  // Keep callouts off the entire envelope including the other lane.
  const [w,h]=dims();
- for(const {a,b,len}of route){
+ for(const {a,b,len,concealed}of route){
+  if(concealed)continue;
   // The callout and its entire leader are in the viewport. At high
   // magnification most of a long route cannot intersect either of them.
   if(Math.min(a[0],b[0])>w+10||Math.max(a[0],b[0])< -10||Math.min(a[1],b[1])>h+10||Math.max(a[1],b[1])< -10)continue;
@@ -717,7 +734,8 @@ function plotMarkers(s,nodes,route,small,indoor){
 function currentPath(s,small,project){
  const prev=panFrom?.path;
  if(!prev){
-  const data=RouteFlow.track(itinerary,itinerary.indexOf(s),project,small?7.3:8.6,mi?.marks);
+  const sequence=garageMode?[s]:itinerary;
+  const data=RouteFlow.track(sequence,sequence.indexOf(s),project,small?7.3:8.6,mi?.marks);
   layoutState.path={...data,origin:extent};
   return data
  }
@@ -732,7 +750,9 @@ function routeMap(){
  const small=dims()[0]<540;
  const fullPath=currentPath(s,small,project);
  const indoor=RoomGuide.miniPlan();
- const route=indoor?RoomGuide.inset(indoor,project,small):fullPath.route;
+ const end=fullPath.active.at(-1);
+ if(end)South.refresh(fraction<=.00001?0:RouteFlow.pose(fullPath.active,(end.start+end.len)*fraction).edge.source);
+ const route=indoor?RoomGuide.inset(indoor,project,small):South.track(fullPath.route,indoor);
  segments=fullPath.active;conveyor=paintTrack($('route'),route,small);
  conveyor.indoor=indoor;
  conveyor.section=EncounterLayer.section();
@@ -749,6 +769,15 @@ function position(redrawn=false){
  // Change the visible encounter set only at a section boundary.
  if(conveyor.section!==EncounterLayer.section()){RoomGuide.sync();draw();return}
  const end=segments.at(-1),pose=RouteFlow.pose(segments,(end.start+end.len)*fraction);
+ const vertex=fraction<=.00001?0:pose.edge.source;
+ if(!redrawn&&South.refresh(vertex)){layoutState=null;draw();return}
+ const transition=sheet().transfer?.edge===pose.edge.source&&!conveyor.indoor;
+ if(transition){
+  const edge=pose.edge;
+  const before=(end.start+end.len)*fraction<edge.start+edge.len*.5;
+  pose.point=before?edge.a:edge.b;
+  pose.angle=before?180:90
+ }
  if(conveyor.indoor){
   const j=sheet().tags[leg].i;
   const node=sheet().path[j];pose.point=screen(node.slice(0,2).map(v=>v*units))
@@ -757,11 +786,12 @@ function position(redrawn=false){
  const heading=$('subtitle');
  const next=sheet().tags.findIndex(t=>t.i>=pose.edge.source);
  const j=leg??(next<0?sheet().tags.length-1:next);
- if(!ParkPaths.active())RoomNav.positionAt(fraction<=.00001?0:pose.edge.source);
+ if(!ParkPaths.active()&&!South.get())RoomNav.positionAt(vertex);
  const progress=leg!==null||fraction>0&&fraction<1;
- const display=RouteStops.caption()||(progress?(conveyor.indoor?conveyor.indoor.f.name+' · ':'')+pad(j+1)+' / '+sheet().tags.length+'　'+sheet().tags[j].label+(sheet().tags[j].kind?' · '+sheet().tags[j].kind:''):heading.dataset.mapTitle);
+ const display=transition&&leg===null?sheet().transfer.caption:RouteStops.caption()||(progress?(conveyor.indoor?conveyor.indoor.f.name+' · ':'')+pad(j+1)+' / '+sheet().tags.length+'　'+sheet().tags[j].label+(sheet().tags[j].kind?' · '+sheet().tags[j].kind:''):heading.dataset.mapTitle);
  if(display&&heading.textContent!==display)heading.textContent=display;
  heading.classList.toggle('turn',progress||!!RouteStops.caption());
+ walker.style.display=conveyor.indoor||South.allowsVertex(vertex)?'':'none';
  walker.setAttribute('transform','translate('+pose.point.join(' ')+') rotate('+(pose.angle+90)+')');
  $('seek').value=Math.round(fraction*1000);
  if(redrawn||!flowFrame||!running)renderArrows()
@@ -820,15 +850,17 @@ function mode(k){
  stop();RouteStops.reset();state.mode=k;original=false;scope='all';$('search').value='';
  if(!isRoute()){MapIcons.chooseRoute(false);inventory();chooseItem(selected)}else go(state.i,state.part);
 }
-function go(i,part=0,explicit=false){
+function go(i,part=0,explicit=false,side=false){
  state.mode='route';resetLeg();EncounterLayer.reset();EncounterLayer.clearPreview();resetFlow();RouteStops.reset();
  state.i=Math.max(0,Math.min(plates.length-1,i));
+ garageMode=side&&plates[state.i].garageRoute||null;
  state.part=Number.isInteger(part)&&part>0&&part<=(plates[state.i].continuations?.length||0)?part:0;
  MapIcons.chooseRoute(explicit);
  original=false;fraction=0;waiting=0;previous=null;
  setBase();renderUI();fit();persist();syncLink()
 }
 function advance(by){
+ if(garageMode){stop();go(state.i===33&&by>0?34:state.i);return}
  const k=Math.min(entries.length-1,Math.max(0,itinerary.indexOf(sheet())+by));
  go(entries[k].i,entries[k].part)
 }
@@ -838,6 +870,7 @@ function move(by){
 function setPlay(){ $('play').textContent=running?'Ⅱ　暂停':RouteStops.active()!==null?'▶　继续':fraction>=1?'▶　重播':fraction>0?'▶　继续':'▶　播放';$('play').setAttribute('aria-pressed',String(running)) }
 function stop(){if(running){flowPaused=true;cancelAnimationFrame(flowFrame);flowFrame=0}running=false;cancelAnimationFrame(raf);previous=null;setPlay()}
 function play(){
+ South.follow();
  if(ParkPaths.active())ParkPaths.restore();
  if(leg!==null){resetLeg();fit()}
  if(running){stop();return}
@@ -860,12 +893,19 @@ function tick(time){
  }
  if(RouteStops.tick(dt,target)){if(running)raf=requestAnimationFrame(tick);return}
  if(fraction<1){fraction=target;position()}
- else if(!state.auto||sheet()===itinerary.at(-1)){stop();return}
+ else if(garageMode||!state.auto||sheet()===itinerary.at(-1)){stop();return}
  else if((waiting+=ms)>=1800){advance(1)}
  raf=requestAnimationFrame(tick)
 }
-function row(n,part=0){
- const b=document.createElement('button');b.className='entry';const main=isRoute(),p=main?byStep(n,part):n,active=main?n===state.i&&part===state.part:p===selected;
+function row(n,part=0,branch=false){
+ if(branch){
+  const b=document.createElement('button');b.type='button';
+  b.className='entry garageEntry'+(garageMode?' active':'');b.dataset.optional='garage';
+  if(garageMode)b.setAttribute('aria-current','step');
+  b.innerHTML='<i>↳</i><div><b>加油站取杆 → 千斤顶车库</b><small>可选支线　·　照片 08</small></div>';
+  b.onclick=()=>{stop();go(n,0,true,true)};return b
+ }
+ const b=document.createElement('button');b.className='entry';const main=isRoute(),p=main?byStep(n,part):n,active=main?!garageMode&&n===state.i&&part===state.part:p===selected;
  const span=main?(plates[n].continuations?.length||0)+1:1;
  if(main)b.dataset.route=(n+1)+(part?'-'+part:'');
  if(part)b.classList.add('continuation');
@@ -894,8 +934,8 @@ function row(n,part=0){
 }
 function fillList(reset=true){
  const main=isRoute(),s=sheet(),host=$('list'),rows=main?entries.filter(q=>q.page.ch===s.ch):items.filter(matches);
- $('count').textContent=main?pad(rows.findIndex(q=>q.page===s)+1)+' / '+pad(rows.length):rows.length+' / '+items.length;
- const prior=host.scrollTop;host.replaceChildren(...rows.map(q=>main?row(q.i,q.part):row(q)));
+ $('count').textContent=main?pad(rows.findIndex(q=>q.page===(garageMode?plates[state.i]:s))+1)+' / '+pad(rows.length):rows.length+' / '+items.length;
+ const prior=host.scrollTop;host.replaceChildren(...rows.flatMap(q=>main?(q.page.garageRoute?[row(q.i,q.part),row(q.i,0,true)]:[row(q.i,q.part)]):[row(q)]));
  if(!rows.length)host.textContent='没有匹配的地点';
  const cur=host.querySelector('.active');if(cur&&reset)host.scrollTop=cur.offsetTop-host.firstElementChild.offsetTop-host.clientHeight*.29;else host.scrollTop=prior
 }
@@ -948,6 +988,9 @@ function renderUI(){
  $('auto').setAttribute('aria-pressed',String(state.auto));$('speed').value=String(state.speed);
  $('number').textContent=main?(pad(plates.slice(0,state.i+1).filter(q=>q.ch===s.ch).length)):selected.number?pad(selected.number):'图';
  $('title').textContent=main?s.name:selected.name;
+ if(main&&garageMode)$('number').textContent='支';
+ $('garageTrip').hidden=!main||![33,34,71].includes(state.i);
+ $('garageTrip').textContent=garageMode?'回主线':'车库支线';
  $('subtitle').textContent=main?'第 '+s.ch+' 章　/　'+ch.name+'　·　'+(s.visit?.title||(mi?short(mi):'场景顺序示意')):modes[state.mode]+'　/　'+mi.title;
  $('subtitle').dataset.mapTitle=$('subtitle').textContent;
  $('subtitle').classList.remove('turn');
@@ -1018,29 +1061,38 @@ $('search').oninput=()=>fillList(false);$('close').onclick=()=>$('dialog').close
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>mode(b.dataset.mode));
 for(const [k,dx]of [['back',-1],['forward',1]])$(k).onclick=()=>{stop();if(isRoute())go(plates.findIndex(s=>s.ch===pad(+sheet().ch+dx)));else browse(dx)};
 $('play').onclick=play;$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('auto').onclick=()=>{state.auto=!state.auto;$('auto').setAttribute('aria-pressed',String(state.auto));persist()};
-$('speed').onchange=e=>{state.speed=+e.target.value;persist()};$('seek').oninput=e=>{stop();if(leg!==null||EncounterLayer.focused()){resetLeg();EncounterLayer.reset();fit()}if(original){original=false;setBase();draw()}fraction=+e.target.value/1000;waiting=0;RouteStops.seek();syncLink();position();setPlay()};
+$('speed').onchange=e=>{state.speed=+e.target.value;persist()};$('seek').oninput=e=>{stop();South.follow();if(ParkPaths.active())ParkPaths.restore();if(leg!==null||EncounterLayer.focused()){resetLeg();EncounterLayer.reset();fit()}if(original){original=false;setBase();draw()}fraction=+e.target.value/1000;waiting=0;RouteStops.seek();syncLink();position();setPlay()};
+$('garageTrip').onclick=()=>{stop();if(garageMode)go(state.i);else go(state.i===71?71:33,0,true,true)};
 $('expand').onclick=()=>document.body.classList.toggle('open');
 $('original').onclick=()=>{stop();resetLeg();EncounterLayer.reset();original=!original;setBase(true);draw()};
 $('locate').onclick=()=>{resetLeg();original=false;EncounterLayer.reset();setBase();fit()};$('fit').onclick=()=>{resetLeg();EncounterLayer.reset();fit(true)};
-function zoomTo(k,x=0,y=0){resetGesture();ParkPaths.manual();manualCamera=true;const z=Math.min(18,Math.max(1,zoom*k)),r=scale*(1-zoom/z);center[0]+=x*r;center[1]+=y*r;zoom=z;draw()}
+function zoomTo(k,x=0,y=0){resetGesture();ParkPaths.manual();South.manualCamera();manualCamera=true;const z=Math.min(South.zoomMax(),Math.max(1,zoom*k)),r=scale*(1-zoom/z);center[0]+=x*r;center[1]+=y*r;zoom=z;draw()}
 $('in').onclick=()=>zoomTo(1.28);$('out').onclick=()=>zoomTo(1/1.28);
 const map=$('map');
-const mainMotion=ViewMotion.bind(map,()=>({center,zoom,scale}),gestureView,d=>d>0?.87:1.15);
+const mainMotion=ViewMotion.bind(map,()=>({center,zoom,scale,maxZoom:South.zoomMax()}),gestureView,d=>d>0?.87:1.15);
 const resetGesture=mainMotion.reset;
-window.onkeydown=e=>{if($('dialog').open||RoomGuide.opened())return;if(e.key==='Escape'&&ParkPaths.active()&&!RoomNav.picking()&&!original){ParkPaths.restore();return}if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
+window.onkeydown=e=>{if(Building.opened()||$('dialog').open||RoomGuide.opened())return;if(e.key==='Escape'&&South.get()&&!RoomNav.picking()&&!original){South.follow();return}if(e.key==='Escape'&&ParkPaths.active()&&!RoomNav.picking()&&!original){ParkPaths.restore();return}if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
 if(!state.edition&&state.i>=38)state.i++;
 state.edition='5.0';
 function openSheetLink(){
+ if(Building.follow())return true;
  if(RoomGuide.returning())return true;
  if(RoomGuide.opened())RoomGuide.leave(false);
  if(RoomGuide.follow(location.hash))return true;
- const area=/^#(?:route-\d+|atlas-CityWest(?:-72)?)~(park|moon)$/.exec(location.hash);
- const hash=area?location.hash.replace(/~(park|moon)$/,''):location.hash;
+ const area=/^#(?:route-\d+(?:-garage)?|atlas-CityWest(?:-72)?)~(park|moon|katz|garage|jack)$/.exec(location.hash);
+ const hash=area?location.hash.replace(/~(park|moon|katz|garage|jack)$/,''):location.hash;
  const locationMap=/^#atlas-([A-Za-z_0-9-]+)$/.exec(hash);
  if(locationMap&&MapIcons.hasMap(locationMap[1])){
   MapIcons.setMap(locationMap[1]);if(area)ParkPaths.show(area[1]);return true
+ }
+ const detour=/^#route-(34|72)-garage(?:-step-(\d+))?$/.exec(hash);
+ if(detour){
+  if($('dialog').open)$('dialog').close();
+  stop();go(+detour[1]-1,0,true,true);
+  if(area)ParkPaths.show(area[1]);else if(detour[2])zoomLeg(+detour[2]-1);
+  return true
  }
  const proof=location.hash.endsWith('-proof');
  const target=/^#route-(\d+)(?:-(\d+))?(?:-(step|stop)-(\d+))?$/.exec(hash.replace(/-proof$/,''));
@@ -1056,11 +1108,11 @@ function openSheetLink(){
  return true
 }
 window.addEventListener('hashchange',openSheetLink);
-ParkPaths.bind();RoomGuide.bind();MapIcons.bind();EncounterLayer.bind();RouteStops.bind();Evidence.bind();
+Building.bind();South.bind();ParkPaths.bind();RoomGuide.bind();MapIcons.bind();EncounterLayer.bind();RouteStops.bind();Evidence.bind();
 if(!openSheetLink())mode(state.mode);
 new ResizeObserver(()=>{
  resetGesture();
- if(ParkPaths.resize())return;
+ if(South.resize()||ParkPaths.resize())return;
  if(manualCamera)draw();
  else if(leg!==null)zoomLeg(leg);
  else if(EncounterLayer.focused())EncounterLayer.reframe();
