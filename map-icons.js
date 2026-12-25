@@ -300,6 +300,7 @@ const MapIcons=(()=>{
    const num=t?.values[state.combat][0]?.[p.category];
    if(t){
     sub.push(t.name+' · '+diffs[state.combat]+'难度');
+    if(p.supplyRule==='血肉之唇 · 二阶段')sub.push('等首领撞开 I7 东墙，从靠走廊的缺口进隔间')
     sub.push(num===0?'配置目标为零，当前仅作对照':(num!=null?'全场配置目标 '+num+'，单点数量不固定':'随战斗配置分配'))
    }else sub.push('补给 · 关卡放置点')
   }

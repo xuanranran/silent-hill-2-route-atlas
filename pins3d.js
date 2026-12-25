@@ -18,7 +18,7 @@ window.PinDeck=(()=>{
   const label=q.note||p.note||'';
   if(t){
    const n=t.values[state.combat][0]?.[p.category];
-   return t.name+' · '+diffs[state.combat]+'难度。'+(n===0?'配置目标为零，仅供对照。':'按战斗状态分配，数量会变化。')
+   return (q.note?q.note+' ':'')+t.name+' · '+diffs[state.combat]+'难度。'+(n===0?'配置目标为零，仅供对照。':'按战斗状态分配，数量会变化。')
   }
   if(p.roomReward)return '在湖岸餐厅和劳拉对话后自动获得。';
   if(label)return label.replaceAll('{motel}',answer('motel')||'本局密码');
@@ -56,15 +56,16 @@ window.PinDeck=(()=>{
     return '<div class="pinGroup"><button data-batch="'+i+'" type="button" aria-pressed="'+(on===0?'false':on===keys.length?'true':'mixed')+'">'+label+'</button><div>'+keys.map(k=>
      '<button type="button" aria-pressed="'+!hidden.has(k)+'" data-show="'+k+'"><img src="'+esc(icons[k].src)+'" alt="">'+esc(icons[k].title)+' <small>'+counts[k]+'</small></button>').join('')+'</div></div>'
    }).join('');
-   const list=marks.map(q=>'<button class="pinEntry" type="button" data-select="'+q.id+'"><img alt="" src="'+esc(icons[q.p.category].src)+'"><span>'+esc(caption(q))+'</span><small>'+esc(q.detail||q.room||'定位')+' ›</small></button>').join('');
+   const held=marks.filter(q=>q.reveal).length;
+   const list=marks.map(q=>'<button class="pinEntry" type="button" data-select="'+q.id+'"'+(q.reveal?' data-locked="true"':'')+'><img alt="" src="'+esc(icons[q.p.category].src)+'"><span>'+esc(caption(q))+'</span><small>'+esc(q.detail||q.room||'定位')+' ›</small></button>').join('');
    const pos=panel.scrollTop;
-   panel.innerHTML=tools+filters+'<div class="pinTotal">本层可见 '+marks.length+' / '+rows.length+'　·　战斗 '+diffs[state.combat]+'　谜题 '+diffs[state.difficulty]+'</div>'+list+
+   panel.innerHTML=tools+filters+'<div class="pinTotal">本层可见 '+(marks.length-held)+' / '+rows.length+(held?'　·　另有 '+held+' 处需破墙':'')+'　·　战斗 '+diffs[state.combat]+'　谜题 '+diffs[state.difficulty]+'</div>'+list+
     (!list?'<p class="pinEmpty">'+(rows.length?'打开上方分类即可查看。':'本层没有符合当前进度与难度的点位。')+'</p>':'');
    panel.scrollTop=pos
   }
   function apply(){
    marks=rows.filter(q=>!hidden.has(q.p.category));
-   const count=marks.length;
+   const count=marks.filter(q=>!q.reveal).length;
    button.innerHTML='物资<span>与收藏</span> <b>'+count+'</b>';
    button.setAttribute('aria-label','物资与收藏，当前显示 '+count+' 处');
    button.setAttribute('aria-expanded',String(!panel.hidden));
@@ -94,6 +95,7 @@ window.PinDeck=(()=>{
    const q=rows.find(p=>p.id===id);
    if(!q)return false;
    if(hidden.delete(q.p.category))apply();
+   if(q.reveal){q.reveal(q.id);return true}
    visible(false);selected=q;hover=null;shown=null;
    choose(q);refresh();return true
   }
@@ -148,6 +150,7 @@ window.PinDeck=(()=>{
    const active=selected||hover;
    const queue=active?[active,...marks.filter(q=>q!==active)]:marks;
    for(const row of queue){
+    if(row.reveal)continue;
     const a=project(row);if(!a)continue;
     const [x,y]=a;
     if(x<-3||y<-3||x>w+3||y>h+3)continue;

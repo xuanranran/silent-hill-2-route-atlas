@@ -7,7 +7,7 @@ for(const f of ['data','routes','rooms'])vm.runInContext(read(f+'.js'),sandbox);
 const {BOOK,PLATES,WALK_FLOORS,ROOMS}=sandbox.window;
 for(const f of ['figures3d','pieces3d','enemy3d','belt3d','building','walk','app'])new vm.Script(read(f+'.js'));
 const index=read('index.html');
-assert(index.includes('app.js?v=580')&&index.includes('south.js?v=580')&&index.includes('id="modelBelt"'));
+assert(index.includes('app.js?v=581')&&index.includes('south.js?v=580')&&index.includes('id="modelBelt"'));
 assert(!index.includes('src="figures3d')&&!index.includes('src="walk.js'));
 const rooms=JSON.parse(read('enemy3d.js').match(/const town=(.*);/)[1]);
 const seen=new Set(),spawns=new Set(),kinds=new Set(),coverage=new Set(),variants=new Set();

@@ -329,3 +329,20 @@ html:has(#walk[open]),html:has(#building[open]){overflow:hidden}
  .foeDetail3d.locked.large>div,.foeDetail3d.locked.large>p{grid-column:2}
  .foeDetail3d.locked.large p{font-size:11px;max-height:4.7em;overflow:auto}
  .foeFoot3d span{display:none}}
+
+/* The I7 switch occupies the final segment's existing footer. */
+.wardSwitch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;align-items:center}
+.wardSwitch b{grid-column:1/-1;color:#ffd89a;font:700 13px/1.45 Body,sans-serif;letter-spacing:.04em}
+#walk .wardSwitch button{font-size:12px;min-height:34px;padding:4px 2px;white-space:nowrap}
+#walk .wardSwitch button[aria-pressed=true]{background:#ffda9d;border-color:#ffe8bb;color:#492c14}
+#walk .pinEntry[data-locked] small{color:#ffce8b}
+@media(max-width:760px) and (orientation:portrait),(max-width:700px) and (min-height:550px){
+ .wardSwitch{grid-template-columns:auto repeat(3,minmax(0,1fr));gap:4px}
+ .wardSwitch b{grid-column:auto;font-size:12px;margin-right:3px}
+ #walk .wardSwitch button{min-height:33px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .wardSwitch{gap:3px}
+ .wardSwitch b{font-size:11px}
+ #walk .wardSwitch button{min-height:29px;font-size:11px}
+}

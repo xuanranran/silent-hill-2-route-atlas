@@ -4,7 +4,7 @@
 window.LocalPieces=(()=>{
  const expected={
   lying:'lf lfOw lfLow lfOwLow lfDown lfOwDown',mannequin:'doll dollDown',nurse:'nurse nurseOw nurseDown nurseOwDown',
-  creeper:'creeper',spider:'wall',mandarin:'under over',frame:'bossFrame',flesh:'bossCage',eddie:'bossCold',
+  creeper:'creeper',spider:'wall',mandarin:'under over',frame:'bossFrame',flesh:'bossCage bossStanding',eddie:'bossCold',
   pyramid:'sword spearA spearB',mary:'boss1 boss2 boss3 boss4'
  };
  const installed=document.documentElement.hasAttribute('data-local-figures');
@@ -31,6 +31,7 @@ window.LocalPieces=(()=>{
   const items=new Map();
   for(const key of expected[set.key].split(' ')){
    const entry=set.models?.[key];
+   if(!entry&&key==='bossStanding')continue; // 5.8.0 packs contain only the hanging pose.
    requireData(entry&&Number.isFinite(entry.span)&&entry.span>10&&entry.span<800&&entry.lods?.length===2);
    const lods=[];
    for(const mesh of entry.lods){
@@ -67,7 +68,7 @@ window.LocalPieces=(()=>{
   for(const type of new Set(types)){
    if(!Object.hasOwn(expected,type)||encoded.has(type)||pending.has(type)||failed.has(type))continue;
    const tag=document.createElement('script');pending.set(type,tag);
-   tag.src='assets/local/'+type+'.js?v=580';tag.async=true;
+   tag.src='assets/local/'+type+'.js?v=581';tag.async=true;
    tag.onerror=tag.onload=()=>{
     tag.remove();pending.delete(type);
     if(!encoded.has(type))failed.add(type);

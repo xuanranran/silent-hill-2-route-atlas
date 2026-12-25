@@ -176,6 +176,140 @@ window.WalkView=(()=>{
   }
   return [l,t,r,b]
  }
+ // A room preview is explicit. A boss phase change alone cannot guarantee
+ // that the conditional charge has reached either collision volume.
+ let wardStage=0;
+ const wardOpen=()=>route.key==='54'&&wardStage>=2;
+ const roomHints=[
+  ['撞墙前','先躲开天花板上的袭击。首领落地后，等它冲撞东侧木隔墙，及时侧闪。隔间要等墙破了才能进。'],
+  ['北段已破','等首领落地撞开木隔墙，从北段缺口进隔间。图中六处是补给候选点，战斗结束前拾取。'],
+  ['两段已破','南段也被冲撞破开后，两边都能通过。金色路线仍走北段。击败首领会直接转场。']
+ ];
+ function wardControls(){
+  const bar=$('walkEnd');
+  if(route.key!=='54')return;
+  if(!bar.querySelector('[data-ward]')){
+   bar.innerHTML='<div class="wardSwitch" role="group" aria-label="预览 I7 东侧隔间的通行状态"><b>I7 隔间</b>'+
+    roomHints.map(([title],j)=>'<button type="button" data-ward="'+(j+1)+'">'+title+'</button>').join('')+'</div>'
+  }
+  for(const el of bar.querySelectorAll('[data-ward]'))el.setAttribute('aria-pressed',String((wardStage||1)===+el.dataset.ward))
+ }
+ function wardFoes(){
+  if(!wardOpen())return level.actors||[];
+  // Retain the one known spawn anchor. This pose illustrates its grounded
+  // state, it does not imply a second spawn or a fixed charge destination.
+  return level.actors.map(v=>{
+   if(v[11]!=='bossCage')return v;
+   const row=v.slice();
+   row[4]=0;row[6]='floor';row[7]='I7 · 落地示意';row[11]='bossStanding';
+   return row
+  })
+ }
+ function wardInventory(id){
+  if(route.key==='54')openWard(2,id);
+  else load('54',{ward:2,pin:id})
+ }
+ function openWard(next,pin){
+  if(!level.ward||route.key!=='54')return;
+  const retain=wardStage&&view==='near'&&!activePin;
+  pause();clear();foes.clear();deck.visible(false);deck.clear();activePin=null;
+  wardStage=next;view='near';cam.lock=null;
+  levelChanged();
+  setProgress(route.total,steps.length-1);
+  if(retain){arrange();cam.reframe=false}else{arrange();fit(true)}
+  if(pin!=null)deck.focus(pin);
+  bookmark();controls();queue()
+ }
+ function levelChanged(){
+  stage.dataset.ward=String(wardStage);
+  points();wardControls();
+  foes.bind(route.p,level.name+' · 敌情',route.key,wardFoes());
+  queue()
+ }
+ function closeWard(){
+  if(!wardStage)return;
+  wardStage=0;levelChanged();
+  if(view==='near'){view='trail';arrange();fit(true)}
+ }
+ // Separate the two removable panels from the permanent masonry. The
+ // original floor and catalogue stay untouched for other stops and floors.
+ function wardLayer(f){
+  if(!f.ward||f!==level)return layer(f);
+  const fixed=layer(f);
+  if(!f.panels){
+   f.panels=f.ward.panels.map(p=>shape([[p]]));
+   f.cut={...fixed,wall:shape(f.ward.openWall)};
+   f.room=shape([[f.ward.room]]);
+   f.dummy=shape([[f.ward.dummy]])
+  }
+  return f.cut
+ }
+ function wardSurface(f,ctx){
+  const w=f.ward,open=wardOpen(),n=wardStage||1;
+  ctx.save();
+  ctx.fillStyle=open?'#fae4a985':'#48534f55';ctx.fill(f.room.flat);
+  if(!open){
+   ctx.clip(f.room.flat);
+   ctx.strokeStyle='#58381126';ctx.lineWidth=1.2/cam.k;ctx.beginPath();
+   for(let j=0;j<1550;j+=Math.max(49,10/cam.k)){
+    ctx.moveTo(w.room[0]+j,w.room[1]);ctx.lineTo(w.room[0]+j-850,w.room[1]+850)
+   }
+   ctx.stroke()
+  }
+  ctx.restore();
+  if(n>=2)for(const poly of w.panels.slice(0,n-1)){
+   const [x,y,a,,,,,d]=poly;
+   ctx.fillStyle='#ab6c30aa';ctx.fillRect(x,y,a-x,8);ctx.fillRect(x,d-8,a-x,8)
+  }
+ }
+ function wardWall(f){
+  const panels=f.panels;
+  if(!panels)return;
+  prism(f,f.dummy,0,105,['#ad9883','#765f50','#86735d','#4e3830']);
+  const wood=['#f1ba7c','#915739','#ba8051','#633a24'];
+  for(const panel of panels.slice(Math.max(0,wardStage-1)))prism(f,panel,0,108,wood)
+ }
+ function wardOverlay(blocks){
+  if(route.key!=='54'||!level.ward||stacked())return;
+  const w=level.ward,open=wardOpen();
+  const [x,a]=w.impact;
+  if(open){
+   const way=w.path.map(v=>project(v,level,33)),sw=clamp(cam.k*20+1.9,3.3,6);
+   line(ink,way,'#593816',sw+2.8);
+   line(ink,way,'#ffd077',sw);
+   flowRuns.push(way.slice(1).map((t,j)=>[way[j],t,sw,'cross']));
+   dot(ink,way.at(-1),4,'#683809','#ffde99',1.7);
+   blocks.push([...way.at(-1).map(v=>v-6),12,12])
+  }
+  if(cam.k<.076)return;
+  const [u,v]=project([x,a],level,open?33:110);
+  if(!open&&inside([u,v],10)){
+   pill(ink,u-9,v-10,18,20,4,'#75431c','#ffeac4',1.3);
+   ink.strokeStyle='#ffefcd';ink.beginPath();ink.arc(u,v-2,3,pi,2*pi);ink.lineWidth=1.7;ink.stroke();
+   pill(ink,u-4,v-2,8,7,1.8,'#ffefcd');
+   blocks.push([u-11,v-12,22,24]);
+   hits.push({rect:[u-12,v-13,24,26],ward:2})
+  }
+  if(!names||!wardStage||H<210||cam.k<.09)return;
+  const point=project([1511,1253],level,104);
+  const tag=[point[0]-33,point[1]-10,66,20];
+  if(cam.k>.19&&visibleBox(tag)&&!blocks.some(q=>intersect(q,tag,3))){
+   pill(ink,...tag,4,'#47372ded','#e9d1ad',.9);
+   ink.fillStyle='#fff0d7';ink.textAlign='center';ink.textBaseline='middle';
+   ink.font='bold 11px Body,sans-serif';ink.fillText('此门不通',...point);blocks.push(tag)
+  }
+  const spot=project([1400,open?1776:1620],level,6);
+  const label=open?'东侧隔间':'撞墙后可进';
+  ink.font='bold '+(W<570?'11':'13')+'px Body,sans-serif';
+  const width=ink.measureText(label).width+15;
+  const rect=[spot[0]-width/2,spot[1]-11,width,22];
+  if(visibleBox(rect)&&!roadIntersects(rect)&&!blocks.some(q=>intersect(q,rect,3))){
+   pill(ink,...rect,4,open?'#6a421b':'#5a4333','#fff0cc',.9);
+   ink.textAlign='center';ink.textBaseline='middle';ink.fillStyle='#ffe9be';ink.fillText(label,...spot);
+   blocks.push(rect);
+   if(!open)hits.push({rect,ward:2})
+  }
+ }
  function arrange(){
   const all=layers(),levels=[...new Set(all.map(f=>f.z))].sort((a,b)=>a-b);
   let depth=0;
@@ -193,6 +327,8 @@ window.WalkView=(()=>{
      if(f.ramps)for(const r of f.ramps)pts.push([r[0],r[1],r[2]+offset(f)])
     }
    }
+  }else if(view==='near'&&wardStage){
+   pts.push(...projectBox(level.ward.frame),...projectBox(level.ward.frame,100))
   }else if(view==='near'){
    const [a,b]=stepEnds();pts.push(pose(a).at,pose(b).at);
    for(const s of route.segs)if(s.start>a&&s.start<b)pts.push(s.a)
@@ -223,6 +359,9 @@ window.WalkView=(()=>{
      if(weight>best){best=weight;a=v}
     }
     cam.yaw=a
+   }
+   if(wardStage&&view==='near'&&!top){
+    cam.tilt=.96;cam.yaw=W<H?-.95:-.20
    }
    if(!top&&level.stairsOnly&&!stacked()){
     cam.yaw=level.block==='chase'?-.55:level.block==='ascent'?-.29:W<H?.9:.11;
@@ -338,7 +477,7 @@ window.WalkView=(()=>{
  function paintFloor(f,muted){
   if(f.stairsOnly){stairs(f);return}
   if(!visible(f))return;
-  const k=cam.k,obj=layer(f),small=k<.045;
+  const k=cam.k,obj=wardLayer(f),small=k<.045;
   const water=f.block==='Scene_Crossing';
   const slab=water?['#6a9999','#244a4b','#517c7e','#2e5959']:palette.slab;
   const ctx=base;
@@ -366,6 +505,7 @@ window.WalkView=(()=>{
    for(let y=ty;y<bottom;y+=31){ctx.moveTo(left,y);ctx.lineTo(right,y)}
    ctx.strokeStyle='#63766d';ctx.lineWidth=.7/k;ctx.stroke();ctx.restore()
   }
+  if(f.ward&&f===level)wardSurface(f,ctx);
   // Floor contact and a consistent cast shadow, clipped to the level.
   for(const [v,delta,shade] of [[obj.wall,9,'#7a582633'],[obj.prop,16,'#604a2a30'],[obj.wall,31,'#593b1933']]){
    ctx.save();ctx.translate(delta*.51,delta);ctx.fillStyle=shade;ctx.fill(v.flat,'evenodd');ctx.restore()
@@ -379,6 +519,7 @@ window.WalkView=(()=>{
    prism(f,obj.prop,0,54,palette.prop)
   }
   prism(f,obj.wall,0,muted?70:108,palette.wall,!muted);
+  if(f.ward&&f===level)wardWall(f);
   if(f.ramps)stairs(f)
  }
  function levelLink(){
@@ -508,6 +649,7 @@ window.WalkView=(()=>{
  }
  let leaders=[];
  function roadIntersects(rect){
+  if(wardOpen()&&!stacked()&&flowRuns.at(-1)?.some(([a,b])=>hitsBox(a,b,rect,5)))return true;
   const [x,y,w,h]=rect;
   return projected.some(({p:a,q:b})=>{
    const [x0,y0]=a,dx=b[0]-x0,dy=b[1]-y0;
@@ -689,7 +831,7 @@ window.WalkView=(()=>{
   }
   blocks.push(...deck.paint(ink,q=>project(q.pt),W,H,cam.k,{minimal:stacked(),path:nearRoute}));
   if(foes)blocks.push(...foes.paint(ink,q=>project(q.pt),cam.yaw,cam.tilt,cam.k,W,H,stacked()));
-  latches(blocks);compass(blocks);floorTabs(blocks);if(vertical)landing(vertical,blocks);routeLabels(blocks);
+  wardOverlay(blocks);latches(blocks);compass(blocks);floorTabs(blocks);if(vertical)landing(vertical,blocks);routeLabels(blocks);
   if(!deck.selected&&!foes?.selected)activePin=null;
   belt?.update(W,H,dpr,flowRuns,blocks)
  }
@@ -740,13 +882,15 @@ window.WalkView=(()=>{
  }
  function bookmark(){
   const t=current();
-  if(t)FloorTour.bookmark(route.key,foes?.selected?foes.link:deck.selected?{pin:deck.selected.id}:t)
+  if(!t)return;
+  const here=foes?.selected?foes.link:deck.selected?{pin:deck.selected.id}:wardStage?{}:t;
+  FloorTour.bookmark(route.key,wardStage?{...here,ward:wardStage}:here)
  }
  function controls(){
   if(!inked())return;
   for(const k of ['Trail','Near','Floor','Stack'])pressed('walk'+k,view===k.toLowerCase());
   $('walkStack').hidden=layers().length<2;
-  $('walkGold').textContent=stacked()?'换层':'通行点';
+  $('walkGold').textContent=stacked()?'换层':wardOpen()?'补给支路':'通行点';
   pressed('walkNames',names);pressed('walkTop',top);pressed('walkPan',pan);pressed('walkAuto',chain);
   $('walkNames').hidden=!level.labels.length||stacked();
   $('walkGesture').textContent=pan?'拖动平移　滚轮或双指缩放':'拖动旋转　滚轮或双指缩放';
@@ -801,6 +945,11 @@ window.WalkView=(()=>{
   $('walkCurrent').textContent=t.label;
   const note=(route.note&&route.note!==hint?'<small>'+esc(route.note)+'</small>':'');
   $('walkHint').innerHTML=prefixNote+esc(hint.replace(/\{(\w+)\}/g,(_,k)=>answer(k)))+note;
+  if(wardStage){
+   const [title,tip]=roomHints[wardStage-1];
+   $('walkHint').textContent=tip;
+   $('walkStatus').textContent='隔间预览　·　'+title
+  }
   $('walkHint').scrollTop=0;
   const box=$('walkSteps'),spot=box.children[step];
   for(const b of box.children){
@@ -815,6 +964,7 @@ window.WalkView=(()=>{
   bookmark();controls()
  }
  function setProgress(s,forced){
+  if(wardStage&&s<route.total-.0001)closeWard();
   progress=clamp(s,0,route.total);
   if(route.p.foeSections?.length){
    let vertex=0;
@@ -842,6 +992,7 @@ window.WalkView=(()=>{
    else setProgress(i<0?0:route.total);
    return
   }
+  if(route.key==='54'&&i===steps.length-1){openWard(1);return}
   setProgress(steps[i].at,i);
   if(view!=='near'){
    const [x,y]=project(pose(progress).at,level,33);
@@ -862,7 +1013,10 @@ window.WalkView=(()=>{
   const all=level.pins.map(([id,x,y,z,place])=>{
    const q=BOOK.points[id];
    if(q.cubePhoto&&route.key!=='100-1'||q.cemetery&&route.key!=='102')return null;
-   return {id,pt:[x,y,z],room:level.name,detail:place===level.name?'':place}
+   const east=level.ward?.east.includes(id),sealed=east&&!wardOpen();
+   return {id,pt:[x,y,z],room:level.name,detail:sealed?'I7 撞墙后':place===level.name?'':place,
+    reveal:sealed?wardInventory:null,note:east?'等首领撞开东墙，从北段缺口进入。':''
+   }
   }).filter(Boolean);
   deck.update(all,level.name+' · 物资与收藏')
  }
@@ -871,13 +1025,14 @@ window.WalkView=(()=>{
   const raw=model.sections.find(s=>s.key===key)||model.sections[0];
   index=area().indexOf(raw);route=compile(raw);level=floorOf(raw);steps=route.events;
   body.dataset.route=raw.key;
+  wardStage=raw.key==='54'&&[1,2,3].includes(where?.ward)?where.ward:0;
+  if(wardStage)view='near';
   cam={yaw:-.4,tilt:.91,cx:0,cy:0,cz:0,x:0,y:0,k:1,base:1};
   if(stacked()&&layers().length<2)view='trail';
   if(!run)stage.focus({preventScroll:true});
-  deck.visible(false);points();header();
-  foes.bind(route.p,level.name+' · 敌情',route.key,level.actors||[]);
+  deck.visible(false);header();levelChanged();
   let j=where?.end?steps.length-1:steps.findIndex(t=>where?.step!=null?t.step===where.step:where?.stop!=null?t.stop===where.stop:false);
-  j=Math.max(0,j);
+  j=wardStage?steps.length-1:Math.max(0,j);
   step=j;resize(true);step=-1;
   if(where?.fraction>0)setProgress(route.total*where.fraction);else setProgress(where?.end?route.total:steps[j].at,j);
   if(where?.foe>=0)foes.focusById(where.foe,where.slot);
@@ -959,7 +1114,7 @@ window.WalkView=(()=>{
   if(e.type!=='pointerup'||a.moved||!inked())return;
   const [x,y]=xy(e),touch=e.pointerType!=='mouse';
   const label=hits.find(t=>!t.anchor&&contains(t.rect,x,y,touch?3:0));
-  if(label){jump(label.index);return}
+  if(label){if(label.ward)openWard(label.ward);else jump(label.index);return}
   const level=floorHits.find(t=>contains(t.rect,x,y,2));
   if(level){if(level.key)load(level.key);else selectFloor(level.f);return}
   if(foes?.tap(x,y,touch)||deck.tap(x,y,touch))return;
@@ -990,7 +1145,11 @@ window.WalkView=(()=>{
  $('walkRoute').onchange=e=>load(e.target.value);
  for(const [id,n]of [['walkBefore',-1],['walkAfter',1]])$(id).onclick=()=>{const q=neighbour(n);if(q)load(q.key)};
  $('walkSteps').onclick=e=>{const q=e.target.closest('[data-event]');if(q)jump(+q.dataset.event)};
- $('walkEnd').onclick=e=>{const q=e.target.closest('[data-goto]');if(q)load(q.dataset.goto)};
+ $('walkEnd').onclick=e=>{
+  const state=e.target.closest('[data-ward]');
+  if(state){openWard(+state.dataset.ward);return}
+  const q=e.target.closest('[data-goto]');if(q)load(q.dataset.goto)
+ };
  for(const k of ['Trail','Near','Floor','Stack'])$('walk'+k).onclick=()=>fitMode(k.toLowerCase());
  $('walkReset').onclick=()=>fitMode('trail',true);
  $('walkIn').onclick=()=>zoom(cam.k*1.26);

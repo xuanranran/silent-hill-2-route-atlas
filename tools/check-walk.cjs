@@ -7,7 +7,7 @@ for(const file of ['data','routes','flow','rooms'])vm.runInContext(get(file+'.js
 const script=get('walk.js');
 for(const file of ['app','south','building','pins3d','walk'])new vm.Script(get(file+'.js'));
 const html=get('index.html');
-assert(html.includes('id="walkOpen"')&&html.includes('id="walkBody"')&&html.includes('app.js?v=580'));
+assert(html.includes('id="walkOpen"')&&html.includes('id="walkBody"')&&html.includes('app.js?v=581'));
 assert(!/<script [^>]*src="(walk|pins3d|assets\/3d)/.test(html));
 assert(get('app.js').includes('assets/3d/'));assert(get('walk.css').includes('touch-action:none'));
 const {BOOK,PLATES,ROOMS,WALK_FLOORS}=box.window;
@@ -97,3 +97,21 @@ for(const n of [93,94,95,96,97,98,99]){
 for(const k of ['89','92','92-1','100','100-1','101','126','130-6'])assert.equal(sections.get(k).link,'scene');
 for(const k of ['92-b1','100-b2','100-b3'])assert(sections.get(k).branch);
 console.log({areas:Object.keys(ranges).length,levels,entries:sections.size,sourceSteps,stops,lines,events,placements:seenPins.size+local.length});
+
+// The hidden bay opens only when the northern impact actually occurred.
+{
+ const {floors,sections}=WALK_FLOORS.hospital,f=floors.Hospital_FW_3F,a=f.ward;
+ const {east,west,panels,path,impact:[x,north,south]}=a;
+ const pins=new Map(f.pins.map(([i,x,y])=>[i,[x,y]]));
+ assert.equal(east.length,6);assert.equal(west.length,6);
+ assert.equal(new Set([...east,...west]).size,12);
+ assert.deepEqual([...east].map(i=>BOOK.points[i].category).sort(),['drink','handgun','handgun','shotgun','shotgun','shotgun']);
+ for(const j of east)assert(pins.get(j)[0]>x&&BOOK.points[j].supplyRule==='血肉之唇 · 二阶段');
+ for(const j of west)assert(pins.get(j)[0]<x);
+ assert.equal(panels.length,2);assert(panels[0][1]<north&&north<panels[0][5]&&south>panels[1][1]&&south<panels[1][5]);
+ assert.equal(panels[0][5],panels[1][1]);
+ assert.deepEqual([...path[0]],[...sections.find(v=>v.key==='54').nodes.at(-1)].slice(0,2));
+ assert(path.some(([u,v])=>u===x&&v===north)&&path.at(-1)[0]>x);
+ assert(get('index.html').includes('id="wardShortcut"'));
+ console.log('I7 corridor side first, two breakable panels, six conditional pickups')
+}

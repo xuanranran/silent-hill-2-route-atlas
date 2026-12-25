@@ -1140,13 +1140,14 @@ const FloorTour=(()=>{
  }
  function controls(){
   const visible=!!target();
-  if(button.hidden===visible)button.hidden=!visible
+  if(button.hidden===visible)button.hidden=!visible;
+  $('wardShortcut').hidden=!(visible&&isRoute()&&state.i===53&&sheet().mid==='Hospital_FW_3F')
  }
  function asset(name){
   if(cache.has(name))return cache.get(name);
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
-   const url=name+'?v=580';
+   const url=name+'?v=581';
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
    node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};
@@ -1157,7 +1158,8 @@ const FloorTour=(()=>{
  function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','enemy3d.js','belt3d.js'].map(asset))}
  function bookmark(key,spot){
   const extra=spot?.foe>=0?'-foe-'+(spot.foe+1)+(spot.slot!=null?'-at-'+spot.slot:''):spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.step>0?'-step-'+(spot.step+1):'';
-  const hash='#walk-'+key+extra;
+  const detail=key==='54'&&spot?.ward?'-ward-'+spot.ward:'';
+  const hash='#walk-'+key+detail+extra;
   // Keep rapid scrubbing and the fastest continuous playback within
   // mobile browsers' history update limits. Always retain the last stop.
   clearTimeout(bookmarkTimer);
@@ -1238,7 +1240,9 @@ const FloorTour=(()=>{
  }
  function follow(){
   if(opened())leave(false);
-  const m=/^#walk-(\d+)(?:-(\d+|r|b[123]))?(?:-(step|stop|pin|foe)-(\d+)(?:-at-(\d+))?)?$/.exec(location.hash);
+  const ward=/^#walk-54-ward-([123])(?=-|$)/.exec(location.hash);
+  const path=ward?location.hash.replace(ward[0],'#walk-54'):location.hash;
+  const m=/^#walk-(\d+)(?:-(\d+|r|b[123]))?(?:-(step|stop|pin|foe)-(\d+)(?:-at-(\d+))?)?$/.exec(path);
   if(!m||!chapters.has(+m[1]))return false;
   const i=+m[1]-1,branch=sources.includes(m[1]+'-'+m[2]),roof=i===52&&m[2]==='r';
   const part=branch?1:Math.max(0,+m[2]||0);
@@ -1246,9 +1250,11 @@ const FloorTour=(()=>{
   if(RoomGuide.opened())RoomGuide.leave(false);
   go(i,part);
   const key=branch||roof?m[1]+'-'+m[2]:code(i,state.part);
-  open(key,m[3]&&+m[4]>0?{[m[3]]:+m[4]-1,slot:m[5]==null?null:+m[5]}:null);
+  const where=m[3]&&+m[4]>0?{[m[3]]:+m[4]-1,slot:m[5]==null?null:+m[5]}:null;
+  open(key,ward?{...where,ward:+ward[1]}:where);
   return true
  }
+ $('wardShortcut').onclick=()=>open('54',{ward:2});
  button.onclick=()=>{const d=target();if(d)open(d.key,d.where)};
  frame.addEventListener('cancel',e=>{e.preventDefault();if(!window.WalkView?.dismiss())leave()});
  return {opened,controls,follow,modules,leave,flat,bookmark}
