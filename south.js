@@ -313,7 +313,7 @@ const Building=(()=>{
   if(pending)return pending;
   pending=new Promise(resolve=>{
    const node=document.createElement('script');
-   node.src='building.js?v=560';node.async=true;
+   node.src='building.js?v=570';node.async=true;
    node.onerror=()=>{node.remove();resolve(false)};
    node.onload=()=>resolve(!!window.BuildingView);
    document.head.append(node)
@@ -340,9 +340,9 @@ const Building=(()=>{
   for(const k of ['modelCount','modelCurrent','modelHint','modelList','buildingLevels'])$(k).replaceChildren();
   if(!dialog.open)dialog.showModal();
   $('buildingScene').focus({preventScroll:true});
-  const [ready,plans]=await Promise.all([script(),AtlasDetails.need('plans')]);
+  const [ready,plans,pins]=await Promise.all([script(),AtlasDetails.need('plans'),FloorTour.modules().catch(()=>false)]);
   if(num!==generation||!opened())return;
-  if(!plans||!ready){
+  if(!plans||!ready||!pins){
    loader.textContent='立体图载入失败。';
    const retry=document.createElement('button');retry.textContent='重新载入';retry.onclick=()=>open(id,where);
    loader.append(retry);return
@@ -374,7 +374,7 @@ const Building=(()=>{
    open(k,location?.b.id===k?location:0)
   };
   $('buildingClose').onclick=()=>leave();
-  $('building').addEventListener('cancel',e=>{e.preventDefault();leave()});
+  $('building').addEventListener('cancel',e=>{e.preventDefault();if(!window.BuildingView?.dismiss())leave()});
   $('buildingFlat').onclick=()=>{
    const target=site,spot=window.BuildingView?.current();
    leave();

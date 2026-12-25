@@ -66,7 +66,8 @@ function drawBase(force=false){
  const objectives=(isRoute()||MapIcons.full())&&state.goals===true;
  // Preserve the decoded paper, measured text and all native annotations
  // between neighbouring steps, unless a passage, visit or setting changes.
- const pass=[...blockades.skip].join(',');
+ const stagedLocks=!original&&isRoute()?sheet().releases:null;
+ const pass=[...blockades.skip,...(stagedLocks||[]).map(q=>q.mark)].join(',');
  const key=[mi?.id,showInk,original,state.hints,objectives,MapIcons.visit(mi)?.title,pass].join('|');
  if(!force&&key===printedKey)return;
  printedKey=key;baseInk=null;MapIcons.resetPrint();
@@ -74,7 +75,7 @@ function drawBase(force=false){
  if(!mi)return;
  const printedHints=[];
  if(showInk||objectives)for(const q of mi.marks||[]){
-  if(!MapIcons.showInk(mi,q))continue;
+  if(!MapIcons.showInk(mi,q)||stagedLocks?.some(a=>a.mark===q.name))continue;
   if(q.objective?!objectives:!showInk)continue;
   if(['Hint','Other'].includes(q.group)&&!objectives)continue;
   if(q.inactiveSave&&!original&&state.hints!=='full')continue;
@@ -278,7 +279,7 @@ function drawFrame(live){
   EncounterLayer.controls();RouteStops.controls();MapIcons.synchronize();
   RoomGuide.sync()
  }else MapIcons.beginFrame();
- ParkPaths.controls();South.controls();Building.controls();
+ ParkPaths.controls();South.controls();Building.controls();FloorTour.controls();
  if(RoomNav.picking()){RoomNav.drawAreas();return}
  if(original){
   $('subtitle').textContent=$('subtitle').dataset.mapTitle||$('subtitle').textContent;
@@ -421,7 +422,7 @@ function dropFlow(){
 function resetFlow(){
  flowPaused=false;travel=0;flowTime=0;
 }
-const flowHidden=()=>document.hidden||Building.opened()||$('inside').open||$('dialog').open;
+const flowHidden=()=>document.hidden||FloorTour.opened()||Building.opened()||$('inside').open||$('dialog').open;
 function resumeFlow(){
  if(!conveyor||flowFrame||flowPaused||reduced.matches||flowHidden())return;
  flowTime=0;flowFrame=requestAnimationFrame(flowTick)
@@ -527,7 +528,7 @@ function plotGates(indoor){
   }
   layoutState.gates.push(target);
   const pose=RouteFlow.pose(segments,target);
-  if((indoor||South.allowsVertex(pose.edge.source))&&(!indoor||progress>=arc[indoor.from]-.001&&progress<=arc[indoor.to]+.001)&&plotted.every(p=>dist(p,xy)>16)){
+  if(gate.source!=='开锁站位'&&(indoor||South.allowsVertex(pose.edge.source))&&(!indoor||progress>=arc[indoor.from]-.001&&progress<=arc[indoor.to]+.001)&&plotted.every(p=>dist(p,xy)>16)){
    plotted.push(xy);
    const yOff=pose.edge.pair?9:5;
    const g=el('g',{transform:'translate('+xy.join(' ')+') rotate('+pose.angle+')','data-crossing':gate.kind},$('symbols'));
@@ -537,6 +538,31 @@ function plotGates(indoor){
   }
   return {...gate,f:target/finish,number:i+1}
  })
+}
+// Unlocking takes place next to a closed door. Keep the padlock at
+// the threshold and the numbered step on the actual interaction side.
+function drawReleases(s,project){
+ if(!s.releases)return;
+ const finish=segments.at(-1).start+segments.at(-1).len;
+ conveyor.latches=s.releases.map(q=>{
+  const [x,y]=project(q.at),edge=segments.find(t=>t.source>q.i);
+  const group=el('g',{transform:'translate('+x+' '+y+')','data-latch':q.mark,'pointer-events':'none'},$('symbols'));
+  el('title',{},group).textContent=q.action;
+  el('path',{d:q.horizontal?'M-10 0h20':'M0 -10v20',stroke:'#432605','stroke-width':4,'stroke-linecap':'round'},group);
+  const fill=el('rect',{x:-7,y:-7,width:14,height:15,rx:3,stroke:'#fff1cc','stroke-width':1.1},group);
+  const shape=el('path',{fill:'none',stroke:'#fff0c9','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round'},group);
+  obstacles.push([x-8,y-10,16,20,6]);
+  return {at:edge?edge.start/finish:1,group,fill,shape}
+ })
+}
+function syncReleases(){
+ for(const v of conveyor.latches||[]){
+  const opened=fraction>=v.at-.000001;
+  if(v.open===opened)continue;
+  v.open=opened;v.group.dataset.unlocked=String(opened);
+  v.fill.setAttribute('fill',opened?'#28654c':'#87421b');
+  v.shape.setAttribute('d',opened?'M-4 0l3 3 5-6':'M-2.5 0v-2.5a2.5 2.5 0 0 1 5 0V0M-3 0h6v4h-6z')
+ }
 }
 function gateNotice(){
  const btn=$('portals'),gates=conveyor?.gates;
@@ -575,7 +601,7 @@ $('portals').onclick=()=>{
 // A step is a portion of the fixed route, never a new starting point.
 let leg=null;
 function syncLink(){
- if(Building.opened()||RoomGuide.opened()||!isRoute()||!plates[state.i])return;
+ if(FloorTour.opened()||Building.opened()||RoomGuide.opened()||!isRoute()||!plates[state.i])return;
  const desired='#route-'+(state.i+1)+(garageMode?'-garage':state.part?'-'+state.part:'')+(leg===null?ParkPaths.suffix():'-step-'+(leg+1));
  // replaceState keeps Back usable even when auto-play traverses many floors.
  if(location.hash!==desired)try{history.replaceState(history.state,'',desired)}catch{}
@@ -756,7 +782,7 @@ function routeMap(){
  segments=fullPath.active;conveyor=paintTrack($('route'),route,small);
  conveyor.indoor=indoor;
  conveyor.section=EncounterLayer.section();
- sceneDetail(s,project);plotGates(indoor);RouteStops.layout(s,project);
+ sceneDetail(s,project);plotGates(indoor);drawReleases(s,project);RouteStops.layout(s,project);
  plotMarkers(s,nodes,route,small,indoor);
  if(!indoor)EncounterLayer.route();
  const size=small?19:22;
@@ -782,7 +808,7 @@ function position(redrawn=false){
   const j=sheet().tags[leg].i;
   const node=sheet().path[j];pose.point=screen(node.slice(0,2).map(v=>v*units))
  }
- conveyor.cursor=pose.point;gateNotice();
+ conveyor.cursor=pose.point;if(conveyor.latches)syncReleases();gateNotice();
  const heading=$('subtitle');
  const next=sheet().tags.findIndex(t=>t.i>=pose.edge.source);
  const j=leg??(next<0?sheet().tags.length-1:next);
@@ -1071,13 +1097,161 @@ $('in').onclick=()=>zoomTo(1.28);$('out').onclick=()=>zoomTo(1/1.28);
 const map=$('map');
 const mainMotion=ViewMotion.bind(map,()=>({center,zoom,scale,maxZoom:South.zoomMax()}),gestureView,d=>d>0?.87:1.15);
 const resetGesture=mainMotion.reset;
-window.onkeydown=e=>{if(Building.opened()||$('dialog').open||RoomGuide.opened())return;if(e.key==='Escape'&&South.get()&&!RoomNav.picking()&&!original){South.follow();return}if(e.key==='Escape'&&ParkPaths.active()&&!RoomNav.picking()&&!original){ParkPaths.restore();return}if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
+// Large maps keep their normal 2D reader. Fetch the cutaway and the active
+// chapter only on demand. Use scripts rather than fetch so file:// works.
+const FloorTour=(()=>{
+ const catalog=[
+  [12,24,'woodside'],[25,33,'bluecreek'],[38,54,'hospital'],[55,68,'hospital-ow'],
+  [73,73,'history'],[74,87,'prison'],[88,102,'labyrinth'],[103,103,'lake'],
+  [104,125,'hotel'],[126,129,'hotel-ow'],[130,130,'final']
+ ];
+ const chapters=new Map(),levels=new Map(),cache=new Map();
+ for(const [a,b,group] of catalog)for(let n=a;n<=b;n++)chapters.set(n,group);
+ const frame=$('walk'),button=$('walkOpen'),load=$('walkLoad');
+ const code=(i,j)=>String(i+1)+(j?'-'+j:'');
+ for(const {page,i,part} of entries)if(chapters.has(i+1)&&!levels.has(page.mid))levels.set(page.mid,code(i,part));
+ levels.set('Hospital_FW_RF','53-r');
+ const sources=[null,'92-b1','100-b2','100-b3'];
+ let source='',opener=null,serial=0,bookmarkTimer=0,written=-Infinity;
+ const opened=()=>frame.open;
+ function target(){
+  if(!mi||original||RoomNav.picking())return null;
+  const group=chapters.get(state.i+1);
+  if(isRoute()){
+   if(!group)return null;
+   const at=RouteStops.active();
+   const where=at!=null?{stop:at}:leg!=null?{step:leg}:fraction>0?{fraction}:null;
+   return {key:code(state.i,state.part),where}
+  }
+  let key=group&&mi.id===sheet().mid?code(state.i,state.part):levels.get(mi.id);
+  if(!key)return null;
+  if(!MapIcons.full()&&selected&&selected.map===mi.id){
+   if(selected.cubeBranch)key=sources[selected.cubeBranch];
+   if(selected.cubePhoto)key='100-1';
+   if(selected.cemetery)key='102';
+   if(selected.item==='LhOW_CleanUpNote')key='121';
+   return {key,where:{pin:D.points.indexOf(selected)}}
+  }
+  return {key}
+ }
+ function controls(){
+  const visible=!!target();
+  if(button.hidden===visible)button.hidden=!visible
+ }
+ function asset(name){
+  if(cache.has(name))return cache.get(name);
+  const task=new Promise((resolve,reject)=>{
+   const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
+   const url=name+'?v=570';
+   if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
+   node.onload=()=>resolve(true);
+   node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};
+   document.head.append(node)
+  });
+  cache.set(name,task);return task
+ }
+ function modules(){return Promise.all([asset('pins3d.js'),asset('walk.css')])}
+ function bookmark(key,spot){
+  const extra=spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.step>0?'-step-'+(spot.step+1):'';
+  const hash='#walk-'+key+extra;
+  // Keep rapid scrubbing and the fastest continuous playback within
+  // mobile browsers' history update limits. Always retain the last stop.
+  clearTimeout(bookmarkTimer);
+  frame.dataset.anchor=hash;
+  if(hash===location.hash)return;
+  const before=location.hash,ticket=serial;
+  function commit(){
+   if(!opened()||ticket!==serial||location.hash!==before)return;
+   try{history.replaceState(history.state,'',hash);written=performance.now()}catch{}
+  }
+  const wait=440-(performance.now()-written);
+  if(wait<=0)commit();else bookmarkTimer=setTimeout(commit,wait)
+ }
+ function leave(restore=true){
+  if(!opened())return;
+  serial++;clearTimeout(bookmarkTimer);window.WalkView?.close();frame.close();delete frame.dataset.anchor;
+  if(restore)try{history.replaceState(history.state,'',source||location.pathname+location.search)}catch{}
+  if(opener?.isConnected)opener.focus({preventScroll:true});
+  opener=null;source='';resumeFlow()
+ }
+ function flat(k,spot,pin){
+  const item=pin?.p;
+  leave(false);
+  if(item&&!item.cubeBranch){
+   const isCollection=['photo','glimpse','memo'].includes(item.category);
+   const n=Number(k.split('-')[0]);
+   state.i=n-1;state.part=Number(k.split('-')[1])||0;
+   if(!isCollection)state.extra=item.category;
+   state.history[item.category]=item.id;
+   const url=location.pathname+location.search;
+   try{history.replaceState(history.state,'',url)}catch{}
+   mode(isCollection?item.category:'supply');
+   if(selected!==item)chooseItem(item);
+   return
+  }
+  if(k==='53-r'){MapIcons.setMap('Hospital_FW_RF');return}
+  if(sources.includes(k)){
+   const j=sources.indexOf(k)-1;
+   go(j?99:91,1);
+   RoomGuide.enter({b:D.cubeRooms,i:j,j:0,point:item?.id});return
+  }
+  const [n,part=0]=k.split('-').map(Number);
+  go(n-1,part);
+  if(spot?.stop>=0)RouteStops.jump(n-1,part,spot.stop);
+  else if(spot?.step>=0)zoomLeg(spot.step)
+ }
+ async function open(key,where){
+  const [n]=key.split('-').map(Number),name=chapters.get(n);if(!name)return;
+  const ticket=++serial;
+  stop();resetGesture();RoomNav.cancel(false);
+  if(!opened()){
+   source=location.hash;opener=document.activeElement;
+   if($('dialog').open)$('dialog').close();
+   frame.showModal()
+  }else window.WalkView?.close();
+  written=-Infinity;
+  load.hidden=false;load.textContent='正在载入立体走线…';
+  $('walkBody').hidden=true;bookmark(key,where);
+  window.WALK_FLOORS??=Object.create(null);
+  try{
+   await Promise.all([modules(),asset('walk.js'),asset('assets/3d/'+name+'.js')]);
+   if(ticket!==serial||!opened())return;
+   load.hidden=true;$('walkBody').hidden=false;
+   window.WalkView.open(window.WALK_FLOORS[name],key,where)
+  }catch(e){
+   if(ticket!==serial||!opened())return;
+   console.error(e);$('walkBody').hidden=true;load.hidden=false;
+   load.textContent='立体图未能载入。';
+   for(const [title,fn]of [['重试',()=>open(key,where)],['返回平面',()=>leave()]]){
+    const b=document.createElement('button');b.textContent=title;b.onclick=fn;load.append(b)
+   }
+  }
+ }
+ function follow(){
+  if(opened())leave(false);
+  const m=/^#walk-(\d+)(?:-(\d+|r|b[123]))?(?:-(step|stop|pin)-(\d+))?$/.exec(location.hash);
+  if(!m||!chapters.has(+m[1]))return false;
+  const i=+m[1]-1,branch=sources.includes(m[1]+'-'+m[2]),roof=i===52&&m[2]==='r';
+  const part=branch?1:Math.max(0,+m[2]||0);
+  if(Building.opened())Building.leave(false);
+  if(RoomGuide.opened())RoomGuide.leave(false);
+  go(i,part);
+  const key=branch||roof?m[1]+'-'+m[2]:code(i,state.part);
+  open(key,m[3]&&+m[4]>0?{[m[3]]:+m[4]-1}:null);
+  return true
+ }
+ button.onclick=()=>{const d=target();if(d)open(d.key,d.where)};
+ frame.addEventListener('cancel',e=>{e.preventDefault();if(!window.WalkView?.dismiss())leave()});
+ return {opened,controls,follow,modules,leave,flat,bookmark}
+})();
+
+window.onkeydown=e=>{if(FloorTour.opened()||Building.opened()||$('dialog').open||RoomGuide.opened())return;if(e.key==='Escape'&&South.get()&&!RoomNav.picking()&&!original){South.follow();return}if(e.key==='Escape'&&ParkPaths.active()&&!RoomNav.picking()&&!original){ParkPaths.restore();return}if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
 if(!state.edition&&state.i>=38)state.i++;
 state.edition='5.0';
 function openSheetLink(){
- if(Building.follow())return true;
+ if(FloorTour.follow()||Building.follow())return true;
  if(RoomGuide.returning())return true;
  if(RoomGuide.opened())RoomGuide.leave(false);
  if(RoomGuide.follow(location.hash))return true;

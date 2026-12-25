@@ -1,0 +1,218 @@
+/* Loaded together with the first cutaway. Keep the reader usable on file://. */
+#walkBody{height:100%;display:flex;flex-direction:column}
+#walk :is(button,select),#building #buildingPins{font-size:13px;min-height:35px;border:1px solid #527369;padding:5px 11px}
+#walk button:not(:disabled):hover,#building #buildingPins:hover{background:#2d5249}
+#walk button[aria-pressed=true],#walk #walkPlay,#walk #walkPins[aria-expanded=true],#building #buildingPins[aria-expanded=true]{color:#11372c;font-weight:700;background:#9ceece;border-color:#a1f4d5}
+.walkHead,.walkNav,.walkActions,.walkViews,.walkTools,.walkLegend,.walkFooter,.walkContinue,.walkExtra{display:flex;align-items:center}
+#walk .walkHead{flex:none;flex-wrap:nowrap;background:#1b302b;border-bottom:1px solid #49665a;padding:12px 18px;height:auto;justify-content:initial;gap:14px}
+.walkHead .modelIcon{flex:none}.walkHead .modelIcon svg{width:26px;height:26px}
+.walkTitle{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.walkTitle small{color:#afd6c9;font:12px/1.4 Body,sans-serif;letter-spacing:.07em}
+.walkTitle h2{font:700 clamp(17px,1.5vw,22px)/1.35 Body,sans-serif;letter-spacing:.035em}
+.walkTitle>*{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.walkNav{gap:2px;border:1px solid #517368;border-radius:8px;background:#122821;padding:2px}
+#walk .walkNav button{border:0;min-height:32px;font-size:21px;padding:2px 11px;line-height:1}
+.walkSwitch{position:relative;padding:0 28px 0 11px;border-inline:1px solid #547268;min-width:114px;text-align:center;color:#c5e7d9;cursor:pointer;font:13px/1.85 Body,sans-serif;font-variant-numeric:tabular-nums}
+.walkSwitch:after{content:"";position:absolute;top:calc(50% - 5px);right:11px;width:6px;height:6px;transform:rotate(45deg);border-bottom:1.5px solid currentColor;border-right:1.5px solid currentColor}
+#walk #walkRoute{position:absolute;inset:-3px 0;opacity:0;width:100%;height:calc(100% + 6px);min-height:0;z-index:1}
+.walkSwitch:focus-within{outline:2px solid #9beed1}
+.walkActions{gap:8px}
+#walk #walkClose{font-size:19px;line-height:1.1;min-height:36px}
+#walkClose span{font-size:13px;vertical-align:2px;margin-right:4px}
+.walkGrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(294px,24%,390px);flex:auto;min-height:0}
+.walkStage{position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 48% 44%,#2e5048 0,#1c3631 54%,#10231f 100%)}
+#walkScene,#walkScene canvas{width:100%;height:100%;position:absolute;inset:0}
+#walkScene{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:grab;outline:none}
+#walkScene:active{cursor:grabbing}
+#walkScene:focus-visible{outline:1px solid #a2d4bb8c;outline-offset:-2px}
+#walkScene canvas{pointer-events:none}
+.walkViews,.walkFilter,.walkZoom,.walkTools,.walkLegend{position:absolute;z-index:1}
+.walkViews,.walkFilter,.walkZoom{top:14px}
+.walkViews{left:15px;gap:2px;background:#0b211eea;border:1px solid #59786cc7;padding:3px;border-radius:9px}
+#walk .walkViews button{border:none;min-height:30px;padding:4px 14px}
+.walkFilter{right:77px}
+#walk #walkPins,.walkTools button,.walkZoom button{background:#102721ed}
+#walk #walkPins,#building #buildingPins{min-height:37px;color:#c7eadb}
+#walkPins b,#buildingPins b{color:#92e5cf;margin-left:3px;font:700 12px/1.1 Body,sans-serif;font-variant-numeric:tabular-nums}
+:is(#walkPins,#buildingPins)[aria-expanded=true] b{color:#163a32}
+.walkZoom{display:grid;gap:6px;right:15px}
+#walk .walkZoom button{width:45px;padding:4px 2px}
+#walk .walkZoom button:not(#walkReset){font:21px/1.3 Body,sans-serif}
+.walkTools{bottom:14px;left:15px;gap:6px}
+#walkGesture{font-size:12px;color:#aec7b9;margin-left:6px}
+.walkLegend{bottom:18px;right:17px;color:#e3e5d5;gap:6px;pointer-events:none;font:12px/1.5 Body,sans-serif;background:#112520b5;padding:5px 10px;border-radius:6px}
+.walkLegend i{display:inline-block;background:#62f3c7;border-radius:4px;width:18px;height:4px}
+.walkLegend i+i{background:#75bbff;margin-left:6px}.walkLegend i+i+i{background:#ffca71}
+#walk .walkSide{border-radius:0;display:flex;flex-direction:column;border:0;border-left:1px solid #496156;min-height:0;min-width:0;height:auto;background:#182925}
+.walkCard{flex:none;background:#243e36;padding:17px 20px 16px;border-bottom:1px solid #4c675c}
+#walkStatus{font:700 12px/1.5 Body,sans-serif;letter-spacing:.06em;color:#95edca}
+#walkCurrent{margin:2px 0 6px;font:700 19px/1.45 Body,sans-serif;overflow-wrap:anywhere;color:#fff5df}
+#walkHint{line-height:1.7;color:#dae9df;font-size:13.5px;max-height:22dvh;overflow:auto;overscroll-behavior:contain}
+#walkHint small{display:block;margin-top:7px;color:#f5d395;font-size:12px}
+#walkSteps{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#517266 transparent;overscroll-behavior:contain;padding:8px}
+#walk #walkSteps button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;white-space:normal;min-height:46px;border:none;padding:9px 13px;font:14px/1.5 Body,sans-serif;color:#dee6da}
+#walkSteps i{font:13px/1.5 ui-monospace,monospace;color:#95aea3;width:1.7em;flex:none;text-align:center}
+#walkSteps small{margin-left:auto;color:#9dbed9;white-space:nowrap}
+#walkSteps button+button{box-shadow:0 -1px #78998a22}
+#walkSteps [data-tone=save] :is(i,small){color:#feb69a}
+#walkSteps [data-tone=wait] :is(i,small){color:#ffd180}
+#walkSteps [data-tone=back] i{color:#a1c8ec}
+#walk #walkSteps [aria-current=step]{background:#2a4b3f;box-shadow:inset 3px 0 #94f4ce;font-weight:700;color:#abf5d6}
+#walk #walkSteps :is([data-tone=save],[data-tone=wait])[aria-current=step]{background:#47332b;color:#ffd1b9;box-shadow:inset 3px 0 #ffa486}
+#walkEnd{flex:none;border-top:1px solid #446459;padding:11px}
+#walk .walkContinue{display:flex;width:100%;gap:9px;color:#d3e5d9;text-align:left;padding:8px 10px}
+.walkContinue b{color:#f9d596;font-weight:normal}
+.walkContinue span{flex:1;text-overflow:ellipsis;overflow:hidden}
+.walkExtra{gap:4px;margin-bottom:7px}
+#walk .walkExtra button{flex:1;color:#f2cf9a;padding-inline:6px}
+.walkFinish{color:#99b8a7;text-align:center;font-size:13px}
+.walkFooter{padding:12px 17px;gap:9px;background:#172d26;flex:none;border-top:1px solid #466557}
+#walk #walkPrev,#walk #walkNext{font-size:22px;width:42px;padding:1px;line-height:1.1}
+#walkPlay{min-width:96px}
+#walkSeek{flex:1;min-width:0;height:26px;accent-color:#98eece;cursor:pointer}
+#walk #walkSpeed{padding-inline:8px;min-width:66px;background:#10221d}
+#walk #walkAuto[aria-pressed=true]{background:#274a3d;color:#a8f6d1;border-color:#739c87}
+
+/* Floor inventory is a sheet over the 3D stage. Marker hit testing is on
+   the canvas so dragging over an item never grabs a floating image. */
+.pinDrawer,.pinDetail{position:absolute;z-index:4;border-radius:12px;background:#152923fb;color:#f7f3e7;border:1px solid #7c9f8d99;box-shadow:0 16px 48px #050e0977;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#648476 transparent}
+.pinDrawer{right:75px;top:59px;max-height:calc(100% - 70px);width:min(390px,calc(100% - 94px));padding:0 14px 13px}
+#building .pinDrawer{right:10px;top:10px;max-height:calc(100% - 20px);width:min(390px,calc(100% - 20px))}
+.pinHeading,.pinGroup,.pinGroup div,.pinEntry,.pinDetail>div{display:flex;align-items:center;gap:6px}
+.pinHeading{padding-block:11px 8px;position:sticky;z-index:1;top:0;background:#152923;box-shadow:0 1px #38594e}
+.pinHeading b{font-size:14px;font-weight:700;flex:1}
+:is(#walk,#building) :is(.pinDrawer,.pinDetail) button{min-height:30px;font:12px/1.35 Body,sans-serif;padding:5px 7px}
+:is(#walk,#building) .pinHeading [data-hide],:is(#walk,#building) .pinDetail [aria-label]{padding:0 8px;font-size:19px}
+.pinGroup{padding-top:10px;border-bottom:1px solid #9fc9ac28;padding-bottom:9px}
+.pinGroup>div{flex-wrap:wrap;gap:5px}
+.pinGroup [data-batch]{width:46px;flex:none;font-weight:bold}
+:is(#walk,#building) .pinDrawer [data-show]{display:inline-flex;align-items:center;gap:3px}
+:is(#walk,#building) .pinDrawer [data-show][aria-pressed=true]{color:#fffbeb;background:#284a3d;font-weight:400;border-color:#6cb991}
+:is(#walk,#building) .pinDrawer [data-batch][aria-pressed=mixed]{box-shadow:inset 3px 0 #91e6c5;background:#244336}
+.pinGroup img,.pinEntry img{width:16px;height:16px;object-fit:contain}
+.pinGroup small{color:#afcebf;font-size:11px;font-variant-numeric:tabular-nums}
+.pinTotal,.pinEmpty{font:12px/1.6 Body,sans-serif;color:#b8cdc0;padding-block:10px}
+:is(#walk,#building) .pinDrawer button.pinEntry{border:none;width:100%;text-align:left;min-height:35px;font-size:13px}
+.pinEntry span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pinEntry small{font-size:11px;color:#a4cfbb}
+.pinDetail{left:0;top:0;width:min(255px,calc(100% - 20px));padding:10px 12px 11px;pointer-events:none;max-height:calc(100% - 12px);font-size:13px;line-height:1.5}
+.pinDetail.locked{pointer-events:auto}
+.pinDetail img{width:29px;height:29px;object-fit:contain}
+.pinDetail b{color:#fff1cb;flex:1}
+.pinDetail small{color:#94e6c9}
+.pinDetail p{margin-top:4px;color:#d6e4da;font-size:12px}
+.pinDetail [data-next]{margin-top:6px;color:#abefd4}
+@media(max-width:1120px){#walkGesture{display:none}.walkGrid{grid-template-columns:minmax(0,1fr) 277px}.walkCard{padding:14px}.walkLegend{padding:5px;right:11px;font-size:11px}#walk .walkViews button{padding-inline:10px}.walkTools button{padding-inline:8px}#walkPins span{display:none}}
+@media(max-width:880px),(max-height:550px){
+ #walk .walkHead{padding:calc(8px + env(safe-area-inset-top)) 11px 8px;gap:9px}
+ .walkTitle{gap:2px}.walkTitle h2{font-size:16px}.walkTitle small{font-size:10px;letter-spacing:.02em}
+ .walkHead .modelIcon{display:none}
+ .walkActions{gap:6px}
+ #walk :is(button,select),#building #buildingPins{font-size:12px;padding:4px 8px;min-height:33px}
+ .walkNav{padding:1px}#walk .walkNav button{padding-inline:8px;min-height:30px}
+ .walkSwitch{min-width:90px;font-size:12px;padding-left:5px;padding-right:20px}
+ .walkSwitch:after{right:7px}
+ #walk #walkClose{min-height:33px;width:33px;padding:3px}
+ #walkClose span,#walkFlat span,#buildingPins span{display:none}
+ .walkFooter{padding:8px 10px calc(9px + env(safe-area-inset-bottom));gap:6px}
+ #walk #walkSpeed{min-width:0;padding-inline:3px}
+ #walk #walkPrev,#walk #walkNext{width:35px}
+ #walkPlay{min-width:69px}
+ .walkViews,.walkZoom,.walkFilter{top:9px}.walkViews{left:9px}.walkFilter{right:55px}
+ .walkZoom{right:9px}#walk .walkZoom button{width:37px;font-size:12px}
+ #walk #walkPins{min-height:35px}
+ #walk .walkViews button{padding-inline:8px}
+ .walkTools{bottom:9px;left:9px;gap:4px}
+ .walkLegend{bottom:11px;right:9px;gap:4px}
+ .walkLegend i{width:13px}.walkLegend i+i{margin-left:3px}
+ .walkGrid{grid-template-columns:minmax(0,1fr) 244px}
+ #walk #walkSteps button{font-size:13px;gap:6px;padding:8px;min-height:38px}
+ #walkStatus{font-size:11px}
+ #walkCurrent{font-size:16px;margin:1px 0 4px}
+ #walkHint{font-size:12px;line-height:1.55}
+ .walkCard{padding:10px 12px}
+ .pinDrawer{top:51px;right:53px;max-height:calc(100% - 61px);width:min(380px,calc(100% - 63px))}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:700px) and (min-height:550px){
+ .walkGrid{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto}
+ #walk .walkSide{border:none;border-top:1px solid var(--edge)}
+ .walkCard{padding:8px 12px;position:relative}
+ #walkCurrent{margin:0 0 3px;line-height:1.55;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:calc(100% - 135px)}
+ #walkStatus{position:absolute;right:11px;top:13px;max-width:122px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #walkHint{max-height:3.12em;min-height:3.12em;scrollbar-width:thin}
+ #walkSteps{display:flex;gap:6px;padding:6px 9px;flex:none;scrollbar-width:none}
+ #walk #walkSteps button{width:auto;flex:none;padding:6px 8px;min-height:35px;border:1px solid #537266}
+ #walkSteps i{width:1.3em}
+ #walkEnd{padding:5px 9px;display:flex;align-items:center;gap:5px}
+ #walk .walkContinue{padding:3px 8px;min-width:0;min-height:30px}
+ .walkExtra{margin:0}
+ #walk .walkExtra button{min-height:30px;font-size:11px;padding:3px 5px}
+ .walkFinish{width:100%;font-size:11px}
+}
+@media(max-width:600px){
+ #walk .walkHead{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;padding:calc(7px + env(safe-area-inset-top)) 10px 7px;row-gap:5px}
+ .walkNav{grid-row:2;height:31px;grid-column:1;justify-self:start}
+ .walkTitle{grid-column:1/-1}
+ .walkTitle h2{font-size:15px}
+ #walk .walkActions button{min-height:31px}
+ .walkActions{justify-self:end}
+ #walk .walkViews button{font-size:12px;padding:3px 7px;min-height:29px}
+ .walkTools{gap:4px}#walk .walkTools button{padding-inline:7px}
+ #walkNames span{display:none}
+ #walk #walkPins{padding:5px 7px}
+ #building #buildingPins{padding-inline:7px}
+ #building .modelHeader{min-width:0}
+ #building .modelHeader>div:nth-child(2){min-width:0}
+ #buildingTitle{font-size:14px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+ #building .modelIcon{display:none}
+ .pinDrawer{right:7px;width:calc(100% - 14px);padding-inline:9px}
+}
+@media(max-width:380px){.walkTools button{font-size:11px}.walkLegend{gap:3px;padding:4px;font-size:10px}.walkLegend i{width:9px}#walk .walkViews button{padding-inline:5px}.walkFooter{gap:4px;padding-inline:6px}#walk #walkPrev,#walk #walkNext{width:29px}#walk #walkSpeed{width:51px}.walkSwitch{min-width:76px}.pinEntry small{max-width:92px;overflow:hidden;text-overflow:ellipsis}}
+@media(max-height:550px){
+ #walk .walkHead{padding-block:6px;gap:7px}
+ .walkGrid{grid-template-columns:minmax(0,1fr) clamp(200px,28vw,250px)}
+ .walkTitle h2{font-size:14px}
+ .walkTitle small{font-size:10px}
+ .walkViews,.walkFilter,.walkZoom{top:6px}
+ #walk .walkViews button{min-height:24px}
+ #walk .walkZoom button{min-height:29px;font-size:14px}
+ .walkTools{bottom:5px}.walkLegend{bottom:6px}
+ .walkFooter{padding:5px 9px max(6px,env(safe-area-inset-bottom))}
+ .walkCard{padding:7px 10px}
+ #walkHint{max-height:18dvh;font-size:12px}
+ #walkEnd{padding:6px}
+ #walkSteps{padding:5px}
+ #walkCurrent{font-size:14px;line-height:1.3}
+ .walkExtra{margin-bottom:3px}
+ #walk .walkExtra button{font-size:11px}
+ .pinDrawer{top:44px;max-height:calc(100% - 49px)}
+}
+
+/* A modal owns the gestures in its own viewport. No scrollbar may cover
+   right-edge controls when desktop touch emulation uses classic scrollbars. */
+html:has(#walk[open]),html:has(#building[open]){overflow:hidden}
+#walk button[aria-pressed=true]:not(:disabled):hover,#walk #walkPins[aria-expanded=true]:hover,#walk #walkPlay:hover{background:#b7f9df;color:#11372c}
+#walk #walkAuto[aria-pressed=true]:hover{background:#316253;color:#b4f2d9}
+#walkGesture{color:#dbecdf;border-radius:6px;background:#0d241ee0;padding:5px 8px}
+.walkLegend{background:#0d241eed}
+.pinGroup button img,.pinEntry img{background:#f2eedf;border-radius:4px;padding:1px}
+#walkStatus{letter-spacing:.02em}
+.pinEntry small{max-width:43%;text-overflow:ellipsis;overflow:hidden}
+#walkSteps [data-tone=save] span{color:#ffdac8}
+#walkSteps [data-tone=wait] span{color:#ffe2b6}
+#walk #walkStack[aria-pressed=true]{background:#9ceece;color:#11372c}
+#walkHint{scrollbar-color:#779b8d transparent;scrollbar-width:thin}
+@media(max-width:430px){
+ #walkStatus{font-size:10px;max-width:130px}
+ #walkSteps small{display:none}
+ #building #buildingTitle{font-size:13px}
+ #building .modelTopActions{flex:none}
+}
+@media(max-width:360px){
+ #walk .walkViews{gap:0;padding:2px;left:6px}#walk .walkViews button{padding-inline:5px;font-size:11px}
+ #walk #walkPins{font-size:11px;padding-inline:6px}
+ .walkLegend{gap:3px;right:5px;padding:4px}
+ #walk .walkTools button{font-size:11px;padding-inline:5px}
+}
+
+#walkHint b{color:#f6d69f;font-weight:500}

@@ -22,6 +22,7 @@ window.BuildingView=(()=>{
  };
  let scene,cam,W=0,H=0,dpr=1,frame=0,dirty=true,last=0,playing=false,progress=0,step=0,single=-1,top=false,pan=false;
  let hits=[],contacts=new Map(),pointer=null,baseDist=0;
+ let deck=null,pinLevel=null;
  const compiled=new Map();
  const ringPath=(ring)=>{const p=new Path2D();p.moveTo(...ring[0]);for(let i=1;i<ring.length;i++)p.lineTo(...ring[i]);p.closePath();return p};
  function readRings(d,origin){
@@ -112,7 +113,10 @@ window.BuildingView=(()=>{
   }
   for(const e of events){e.pos=lengths[e.at]/total;e.point=nodes[e.at]}
   const marks=spec.marks.map(([prefix,name])=>({name,index:events.findIndex(e=>e.name.startsWith(prefix))})).filter(v=>v.index>=0);
-  const model={id,b,spec,layers,nodes,segments,events,links,total,marks};
+  const pins=spec.paint.flatMap(j=>Object.entries(b.floors[j].items).map(([id,item])=>({
+   id,pt:toWorld(j,item.xy),room:(spec.levels[j]+1)+'F · '+spec.names[spec.levels[j]],note:item.note
+  })));
+  const model={id,b,spec,layers,nodes,segments,events,links,total,marks,pins};
   compiled.set(id,model);return model
  }
  const tones={
@@ -377,6 +381,7 @@ window.BuildingView=(()=>{
    zones.push(rect);hits.push({r:rect,floor:layer.k})
   }
   if(single<0||Math.abs(walk.point[2]-single)<.001)zones.push([here[0]-10,here[1]-10,20,20]);
+  if(deck)zones.push(...deck.paint(ui,q=>project(q.pt,55),W,H,cam.zoom));
   const key=[{name:current.name,index:step},...scene.marks.filter(v=>v.index!==step)];
   for(const v of key){
    const obj=scene.events[v.index];
@@ -461,7 +466,21 @@ window.BuildingView=(()=>{
   const ratio=target/cam.zoom;
   cam.x=x+(cam.x-x)*ratio;cam.y=y+(cam.y-y)*ratio;cam.zoom=target;queue()
  }
+ function items(){
+  if(!scene||!deck||pinLevel===single)return;
+  pinLevel=single;
+  deck.update(scene.pins.filter(q=>single===-1||single===q.pt[2]),single===-1?'整栋 · 物资与收藏':(single+1)+'F · '+scene.spec.names[single])
+ }
+ function focusItem(q){
+  pause();single=q.pt[2];top=false;cam.pitch=Math.max(.81,cam.pitch);camera(true);
+  const level=single;
+  items();buttons();
+  cam.zoom=Math.min(cam.base*5,Math.max(cam.base*1.5,.46));
+  const [x,y]=project(q.pt,55);cam.x+=W*.5-x;cam.y+=H*.5-y;queue();
+  if(!deck.selected&&single===level)deck.focus(q.id)
+ }
  function buttons(){
+  items();
   $('modelPlay').textContent=playing?'Ⅱ　暂停':progress>=1?'▶　重播':progress>0?'▶　继续':'▶　播放';
   $('modelPlay').setAttribute('aria-pressed',String(playing));
   $('modelPrev').disabled=step===0;$('modelNext').disabled=step===scene.events.length-1;
@@ -517,7 +536,7 @@ window.BuildingView=(()=>{
  }
  function jump(k){
   if(!scene)return;
-  pause();
+  pause();deck?.clear();
   k=clamp(k,0,scene.events.length-1);
   const v=scene.events[k];moveTo(k===0?0:v.pos,k);
   const xy=project(v.point,59);
@@ -532,7 +551,9 @@ window.BuildingView=(()=>{
   playing=true;last=0;buttons();queue(false)
  }
  function open(id,where){
-  scene=compile(id);
+  scene=compile(id);pinLevel=null;
+  $('buildingPins').hidden=false;
+  deck=PinDeck.deck(stage,$('buildingPins'),()=>queue(false),focusItem);
   $('buildingLoad').hidden=true;
   $('buildingTitle').textContent=scene.b.name+' · 整栋路线';
   $('buildingDistrict').textContent=(id==='saul'?'南谷东部':'南谷西部')+'　/　3D　·　'+scene.layers.length+' 层';
@@ -546,6 +567,7 @@ window.BuildingView=(()=>{
  }
  function close(){
   pause();clearInput();cancelAnimationFrame(frame);frame=0;
+  deck?.close();deck=null;pinLevel=null;$('buildingPins').hidden=true;
   scene=null;W=H=0;hits=[];
   for(const c of [solid,way]){c.width=1;c.height=1}
  }
@@ -567,7 +589,9 @@ window.BuildingView=(()=>{
   bindAnchor()
  });
  stage.addEventListener('pointermove',e=>{
-  const t=contacts.get(e.pointerId);if(!t||!pointer||!scene)return;
+  const t=contacts.get(e.pointerId);
+  if(!t&&!contacts.size&&scene&&e.pointerType==='mouse')deck?.point(...localPoint(e));
+  if(!t||!pointer||!scene)return;
   const xy=localPoint(e);t.xy=xy;
   if(!t.moved&&delta(t.start,xy)<3)return;
   t.moved=true;
@@ -587,6 +611,7 @@ window.BuildingView=(()=>{
   contacts.delete(e.pointerId);bindAnchor();
   if(e.type!=='pointerup'||t.moved||!scene)return;
   const [x,y]=localPoint(e);
+  if(deck?.tap(x,y,e.pointerType!=='mouse'))return;
   for(const {r:[l,u,w,h],index,floor}of hits)if(x>=l-2&&y>=u-2&&x<=l+w+2&&y<=u+h+2){
    if(index!=null)jump(index);else if(floor!=null)choose(single===floor?-1:floor);break
   }
@@ -624,8 +649,9 @@ window.BuildingView=(()=>{
  $('modelList').onclick=e=>{const t=e.target.closest('[data-model-spot]');if(t)jump(+t.dataset.modelSpot)};
  $('modelPrev').onclick=()=>jump(step-1);$('modelNext').onclick=()=>jump(step+1);$('modelPlay').onclick=play;
  $('modelSeek').oninput=e=>{if(!scene)return;pause();moveTo(+e.target.value/10000);queue(false)};
+ stage.addEventListener('pointerleave',()=>deck?.point(-999,-999));
  window.addEventListener('blur',clearInput);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();pause()}});
  new ResizeObserver(()=>resize()).observe(stage);
- return {open,close,current:()=>scene?scene.events[step]:null}
+ return {open,close,dismiss:()=>deck?.dismiss(),current:()=>scene?scene.events[step]:null}
 })();

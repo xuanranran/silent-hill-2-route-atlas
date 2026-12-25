@@ -15,7 +15,7 @@
  let saved;
  try{saved=JSON.parse(localStorage.getItem('sh2-book-v4'))}catch{}
  const {pages,paths,visits}=startMaps;
- const hash=location.hash.replace(/~(park|moon|garage|katz|jack)$/,'').replace(/^#building-(saul|motel|theater)(?:-step-\d+)?$/,
+ const hash=location.hash.replace(/^#walk-/,'#route-').replace(/~(park|moon|garage|katz|jack)$/,'').replace(/^#building-(saul|motel|theater)(?:-step-\d+)?$/,
   (_,id)=>'#route-'+({saul:9,motel:35,theater:37})[id]);
  const route=/^#route-(\d+)(?:-(\d+))?/.exec(hash),atlas=/^#atlas-([A-Za-z_0-9-]+)$/.exec(hash);
  if(!route&&!atlas&&(hash.startsWith('#room-')||saved?.mode&&!['route','atlas'].includes(saved.mode)))return;
@@ -35,7 +35,7 @@
  }
 })();
 </script>
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=560">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=570">
 <link rel="stylesheet" href="inside.css?v=530">
 </head>
 <body>
@@ -46,7 +46,7 @@
 </header>
 <main>
 <section class="atlas">
- <div class="title"><strong id="number"></strong><div><div id="subtitle"></div><h2 id="title"></h2></div><button id="insideOpen" aria-haspopup="dialog" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2H2v16h16V2h-6M9 18v-6m0-4V2M9 9h5m2 0h2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>室内图</button><button id="mapReturn" hidden>回走线</button><button id="filterJump" hidden>筛选</button><button id="locate">定位</button><button id="fit">全图</button><button id="expand" title="展开地图" aria-label="展开地图">⛶</button></div>
+ <div class="title"><strong id="number"></strong><div><div id="subtitle"></div><h2 id="title"></h2></div><button id="walkOpen" type="button" aria-haspopup="dialog" aria-label="打开 3D 立体走线图" title="打开 3D 立体走线图" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2 21 7l-10 5L1 7zM1 11l10 5 10-5M1 15l10 5 10-5" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"/></svg>3D<span>走线</span></button><button id="insideOpen" aria-haspopup="dialog" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2H2v16h16V2h-6M9 18v-6m0-4V2M9 9h5m2 0h2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>室内图</button><button id="mapReturn" hidden>回走线</button><button id="filterJump" hidden>筛选</button><button id="locate">定位</button><button id="fit">全图</button><button id="expand" title="展开地图" aria-label="展开地图">⛶</button></div>
  <div class="paper" id="paper">
   <svg id="map" role="group" aria-label="简体中文游戏地图。点地名或步骤右侧小门进室内图，单指拖动，双指缩放" xmlns="http://www.w3.org/2000/svg">
    <defs><clipPath id="crop"><rect id="clip" width="2048" height="1520"/></clipPath></defs>
@@ -143,11 +143,13 @@
   </section>
  </div>
 </dialog>
+<dialog id="walk" aria-label="3D 立体走线图"><div id="walkLoad" role="status"></div><div id="walkBody" hidden></div></dialog>
 <dialog id="building" aria-labelledby="buildingTitle">
  <header class="modelHeader">
   <div class="modelIcon" aria-hidden="true"><svg width="28" height="29" viewBox="0 0 28 29" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 8 14 2l12 6-12 6zM2 14l12 6 12-6M2 20l12 6 12-6"/></svg></div>
   <div><small id="buildingDistrict"></small><h2 id="buildingTitle">整栋路线</h2></div>
   <div class="modelTopActions">
+   <button type="button" id="buildingPins" aria-expanded="false" hidden>物资与收藏</button>
    <button id="buildingFlat" type="button">平面详图</button>
    <button id="buildingClose" type="button" aria-label="关闭立体路线"><span>返回</span> ×</button>
   </div>
@@ -182,5 +184,5 @@
   <select id="modelSpeed" aria-label="立体路线播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
  </div>
 </dialog>
-<script src="data.js?v=560"></script><script src="routes.js?v=560"></script><script src="flow.js?v=560"></script><script src="threats.js?v=560"></script><script src="stops.js?v=530"></script><script src="details.js?v=530"></script><script src="field.js?v=530"></script><script src="blockades.js?v=540"></script><script src="map-icons.js?v=560"></script><script src="gestures.js?v=560"></script><script src="room-nav.js?v=560"></script><script src="inside.js?v=560"></script><script src="parkpaths.js?v=560"></script><script src="south.js?v=560"></script><script src="app.js?v=560"></script>
+<script src="data.js?v=560"></script><script src="routes.js?v=570"></script><script src="flow.js?v=560"></script><script src="threats.js?v=560"></script><script src="stops.js?v=530"></script><script src="details.js?v=530"></script><script src="field.js?v=530"></script><script src="blockades.js?v=540"></script><script src="map-icons.js?v=560"></script><script src="gestures.js?v=560"></script><script src="room-nav.js?v=560"></script><script src="inside.js?v=560"></script><script src="parkpaths.js?v=560"></script><script src="south.js?v=570"></script><script src="app.js?v=570"></script>
 </body></html>

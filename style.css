@@ -584,3 +584,16 @@ body .paper:not(.schema){background:linear-gradient(130deg,#b4ac9f,#958e81 76%,#
  #building .modelTopActions button{font-size:12px}
  #building .modelTopActions #buildingClose{font-size:18px}
 }
+
+
+/* Cutaway entry. Floor models are requested only after opening the viewer. */
+.title #walkOpen{background:#173d34;border-color:#79baa6;color:#a2f4d6;display:inline-flex;align-items:center;font-weight:bold;white-space:nowrap}
+.title #walkOpen:hover{background:#2a5446}
+#walkOpen svg{width:17px;height:17px;margin-right:6px}
+#walkOpen span{margin-left:.32em}
+#walk{background:#142722;color:var(--paper);padding:0;border:1px solid #48635b;max-width:none;max-height:none;width:min(96vw,2048px);height:94vh;height:94dvh;border-radius:16px;overflow:hidden}
+#walk::backdrop{background:#081712ef;backdrop-filter:blur(6px)}
+#walkLoad{height:100%;display:flex;align-items:center;justify-content:center;gap:9px}
+@media(max-width:1120px){#walkOpen svg{display:none}}
+@media(max-width:880px),(max-height:550px){#walk{width:100vw;height:100vh;height:100dvh;border:none;border-radius:0}}
+@media(max-width:620px){.title #walkOpen{padding-inline:8px}#walkOpen span{display:none}.title:has(#walkOpen:not([hidden])){gap:4px}.title:has(#walkOpen:not([hidden])) #number{display:none}}
