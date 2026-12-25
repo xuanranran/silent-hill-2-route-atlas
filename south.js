@@ -313,7 +313,7 @@ const Building=(()=>{
   if(pending)return pending;
   pending=new Promise(resolve=>{
    const node=document.createElement('script');
-   node.src='building.js?v=570';node.async=true;
+   node.src='building.js?v=580';node.async=true;
    node.onerror=()=>{node.remove();resolve(false)};
    node.onload=()=>resolve(!!window.BuildingView);
    document.head.append(node)
@@ -376,12 +376,13 @@ const Building=(()=>{
   $('buildingClose').onclick=()=>leave();
   $('building').addEventListener('cancel',e=>{e.preventDefault();if(!window.BuildingView?.dismiss())leave()});
   $('buildingFlat').onclick=()=>{
-   const target=site,spot=window.BuildingView?.current();
+   const target=site,spot=window.BuildingView?.current(),foe=window.BuildingView?.enemy();
    leave();
    if(!RoomGuide.opened()){
     const b=window.ROOMS.find(t=>t.id===target);
-    if(b)RoomGuide.enter({b,i:spot?.part||0,j:spot?.slot||0})
+    if(b)RoomGuide.enter(foe?{b,i:foe.part,j:null}:{b,i:spot?.part||0,j:spot?.slot||0})
    }
+   if(foe)RoomGuide.focusActor(target,foe.part,foe.uid)
   }
  }
  return {supports,controls,open,opened,leave,follow,bookmark,bind}

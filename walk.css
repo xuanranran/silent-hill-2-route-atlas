@@ -216,3 +216,116 @@ html:has(#walk[open]),html:has(#building[open]){overflow:hidden}
 }
 
 #walkHint b{color:#f6d69f;font-weight:500}
+
+@media(max-width:980px){#walkFoes b span,#buildingFoes b span{display:none}}
+/* The moving chevrons share the exact projected route with the cursor.
+   They never capture input, including while pinching or turning a model. */
+#walkScene canvas.flow3d,#buildingScene canvas.flow3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.walkFilter{display:flex;gap:7px}
+#walk #walkFoes,#building #buildingFoes{min-height:37px;color:#ffcfb2;border-color:#a3725e;background:#34261f}
+#walkFoes b,#buildingFoes b{font:700 12px/1.1 Body,sans-serif;margin-left:3px;font-variant-numeric:tabular-nums}
+#walk #walkFoes[aria-expanded=true],#building #buildingFoes[aria-expanded=true]{background:#ffd2b2;font-weight:bold;color:#532918}
+.foeDrawer3d,.foeDetail3d{position:absolute;z-index:5;border-radius:12px;background:#152823fc;color:#f5efdf;border:1px solid #789687a3;box-shadow:0 18px 42px #040c0870;overscroll-behavior:contain;overflow:auto;scrollbar-color:#587668 transparent;scrollbar-width:thin}
+.foeDrawer3d{right:76px;top:59px;width:min(398px,calc(100% - 92px));padding:0 14px 14px;max-height:calc(100% - 73px)}
+#building .foeDrawer3d{right:10px;top:9px;width:min(398px,calc(100% - 20px));max-height:calc(100% - 19px)}
+.foeHeader3d,.foeSizes3d,.foeScope3d,.foeTypes3d,.foePhases3d,.foeSources3d,.foeHead3d,.foeFoot3d{display:flex;align-items:center;gap:6px}
+.foeHeader3d{position:sticky;z-index:2;top:0;padding:10px 0;border-bottom:1px solid #416354;background:#152823;font-size:15px}
+.foeHeader3d b,.foeHead3d b{flex:1}
+:is(#walk,#building) :is(.foeDrawer3d,.foeDetail3d) button{font-size:12px;padding:4px 8px;min-height:31px;line-height:1.45}
+:is(#walk,#building) :is(.foeDrawer3d,.foeDetail3d) [data-close]{min-width:30px;font-size:18px;line-height:1.2}
+:is(#walk,#building) .foeScope3d button{flex:1}
+.foeScope3d,.foePhases3d,.foeSizes3d,.foeSources3d{margin:10px 0}
+.foeTypes3d,.foePhases3d{flex-wrap:wrap}
+.foeSizes3d span,.foeSources3d span{font:12px/1.4 Body,sans-serif;color:#cbd8ce;margin-right:6px}
+:is(#walk,#building) .foeTypes3d button{display:flex;align-items:center;gap:6px;font-weight:normal}
+:is(#walk,#building) .foeTypes3d button[aria-pressed=true]{background:#52382a;color:#ffe3c8;border-color:#c2875b}
+.foeTypes3d img{height:19px;width:15px;object-fit:contain}
+.foeTypes3d b{font-size:11px;font-weight:500}
+.foeSources3d{padding-top:11px;border-top:1px solid #405749;flex-wrap:wrap}
+:is(#walk,#building) .foeSources3d [data-import]{color:#a9f0d1;margin-left:auto}
+.foeCount3d{padding-top:10px;font:700 13px/1.6 Body,sans-serif;color:#ffccaa;border-top:1px solid #425c51}
+.foeDrawer3d p,.foeDetail3d p{font-size:12px;line-height:1.55;color:#bdcfc1;padding:3px 0 6px}
+.foeDrawer3d .foeEmpty3d{color:#f2dfa4}
+:is(#walk,#building) .foeDrawer3d .foeLine3d{width:100%;display:flex;align-items:center;gap:9px;min-height:56px;padding:4px 5px;border:0;text-align:left;white-space:normal}
+.foeLine3d+.foeLine3d{box-shadow:0 -1px #5d83723b}
+.foeLine3d canvas{width:39px;height:38px}
+.foeLine3d b{font:600 14px/1.45 Body,sans-serif}
+.foeLine3d span:first-child{color:#98ab9f;font-family:ui-monospace,monospace}
+.foeLine3d small{display:block;color:#b0c6b9;font:12px/1.5 Body,sans-serif}
+.foeLine3d i{font:21px/1 Body,sans-serif;color:#9dcbba;margin-left:auto}
+.foeDetail3d{left:0;top:0;width:min(245px,calc(100% - 18px));padding:10px 12px 8px;pointer-events:none;max-height:calc(100% - 12px);font-size:13px}
+.foeDetail3d.locked{width:min(275px,calc(100% - 14px));pointer-events:auto;padding:8px 12px 11px}
+.foeHead3d b{font-size:16px;color:#ffddbc}
+.foeHead3d span{color:#b9cbbc;font-size:11.5px}
+.foeSpot3d{font-size:12px;line-height:1.5;color:#a0eace;margin-top:4px}
+.foeDetail3d canvas{display:block;width:100%;height:clamp(90px,21dvh,175px);object-fit:contain;background:radial-gradient(ellipse at 50% 45%,#42544c 0,#213831 63%,#152a24 100%);border-radius:8px;margin:6px 0 9px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+.foeDetail3d canvas:active{cursor:grabbing}
+.foeFoot3d{justify-content:flex-end}
+.foeDetail3d p{color:#e4e9df}
+@media(max-width:1220px){#walkGesture,#modelGuide{display:none}}
+@media(max-width:880px),(max-height:550px){
+ .walkFilter{gap:5px}
+ #walk #walkFoes{min-height:35px}
+ #building #buildingFoes,#building #buildingPins{min-height:33px}
+ .foeDrawer3d{right:53px;top:51px;width:min(382px,calc(100% - 62px));max-height:calc(100% - 61px)}
+ #building .modelHeader>div:nth-child(2){min-width:0}
+ #buildingTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #building .modelTopActions{flex:none}
+ .walkTools,.modelDock{gap:4px}
+}
+@media(max-width:600px){
+ .foeDrawer3d{width:calc(100% - 14px);right:7px;padding-inline:10px}
+ .walkLegend{font-size:10px;gap:3px;padding:4px}
+ #walk .walkTools button,#building .modelDock button{padding-inline:6px;font-size:11.5px}
+ #walk #walkFoes,#walk #walkPins{padding-inline:6px;min-width:50px}
+ #walkPins b,#walkFoes b{margin-left:1px}
+ #building #buildingFoes,#building #buildingPins{padding:3px 6px;font-size:11px}
+ #building .modelTopActions{gap:4px}
+ .foeDetail3d.locked{width:calc(100% - 18px);padding:6px 11px 9px;max-height:min(48%,211px);display:grid;grid-template-columns:minmax(80px,34%) minmax(0,1fr);grid-template-rows:auto auto minmax(auto,1fr) auto;column-gap:10px;align-items:center}
+ .foeDetail3d.locked canvas{grid-row:1/5;grid-column:1;margin:0;height:clamp(79px,15dvh,129px)}
+ .foeHead3d b{font-size:14px}
+ .foeDetail3d.locked :is(.foeHead3d,.foeSpot3d,.foeFoot3d,p){grid-column:2}
+ .foeDetail3d.locked p{font-size:11.5px;line-height:1.45}
+ #walk .walkViews button{padding-inline:6px}
+ #walk .foeSources3d button,#building .foeSources3d button{padding-inline:6px}
+}
+@media(max-width:390px){
+ .walkLegend,.modelKey{gap:2px}
+ .walkLegend i{width:9px}.walkLegend i+i{margin-left:1px}
+ #walk .walkViews button{padding-inline:4px;font-size:11px}
+ #walk .walkTools button{padding-inline:4px}
+ #walk #walkFoes,#walk #walkPins{font-size:11px;min-width:46px;padding-inline:4px}
+ #buildingTitle{font-size:12px}#buildingDistrict{display:block;max-width:125px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #building .modelTopActions #buildingFlat{padding-inline:4px;font-size:11px}
+}
+@media(max-width:345px){
+ #walk .walkViews button{padding-inline:3px}
+ #walk .walkTools button{font-size:11px}
+ #walk .walkLegend,#building .modelKey{font-size:10px;gap:3px}
+ #building .modelKey i{width:12px}
+ #building .modelKey i+i{margin-left:1px}
+ #walk .walkFilter{right:51px;gap:3px}
+ #buildingDistrict{max-width:96px}
+ #building .modelTopActions #buildingPins,#building .modelTopActions #buildingFoes{padding-inline:4px}
+}
+@media(max-height:550px){.foeDrawer3d{top:44px;max-height:calc(100% - 49px)}.foeDetail3d canvas{height:75px}.foeDetail3d.locked{width:min(232px,44%);max-height:calc(100% - 54px)}}
+
+
+.foeFoot3d{flex-wrap:wrap;gap:5px}
+.foeFoot3d span{color:#abcabb;flex:1;font-size:12px}
+:is(#walk,#building) .foeFoot3d [data-expand]{background:#e0b991;color:#362919;border-color:#efd2af}
+.foeDetail3d.locked.large{width:min(635px,calc(100% - 24px));max-height:calc(100% - 20px);height:min(720px,calc(100% - 20px));left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:6px;padding:13px 15px;box-shadow:0 8px 32px #0b1712c9,0 0 0 300vmax #091c18a3;background:#132822}
+.foeDetail3d.locked.large>div,.foeDetail3d.locked.large>p{width:100%}
+.foeDetail3d.locked.large canvas{flex:1 1 0;min-height:69px;width:100%;height:0;margin:0;border:1px solid #91aa954d}
+.foeDetail3d canvas:focus-visible{outline:1.5px solid #adffde}
+.foeDetail3d.large .foeSpot3d{font-size:13px;color:#e6d2b3}
+.foeDetail3d.large p{padding:0;font-size:13px;line-height:1.5}
+@media(max-width:600px){:is(#walk,#building) .foeFoot3d button{font-size:11.5px;padding:4px 7px}
+ .foeDetail3d.locked.large{padding:7px 10px 10px;gap:5px}
+ .foeDetail3d.locked.large .foeSpot3d{font-size:12px}
+ .foeDetail3d.locked.large p{font-size:11px;max-height:3.3em;overflow-y:auto}}
+@media(max-height:550px){.foeDetail3d.locked.large{display:grid;width:calc(100% - 20px);grid-template-columns:48% auto;align-content:center;padding:8px 11px}
+ .foeDetail3d.locked.large canvas{grid-column:1;grid-row:1/5;height:100%;min-height:115px}
+ .foeDetail3d.locked.large>div,.foeDetail3d.locked.large>p{grid-column:2}
+ .foeDetail3d.locked.large p{font-size:11px;max-height:4.7em;overflow:auto}
+ .foeFoot3d span{display:none}}

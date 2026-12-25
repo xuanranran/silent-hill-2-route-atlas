@@ -735,5 +735,12 @@ const RoomGuide=(()=>{
   };
   new ResizeObserver(()=>{if(!b||!opened())return;release();cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}).observe(surface)
  }
- return {sync,show,enter,bind,opened,leave,follow,returning,here,miniPlan,inset}
+ function focusActor(roomId,part,id){
+  if(!opened()||activeVisit||b?.id!==roomId)return;
+  if(fi!==part)gotoFloor(part);
+  const f=floor(),actor=f.foes?.find(q=>q.id===id);
+  if(!actor)return;
+  enemyOverride=true;enemyListing(f);locate(actor.xy,2.4)
+ }
+ return {sync,show,enter,bind,opened,leave,follow,returning,here,miniPlan,inset,focusActor}
 })();

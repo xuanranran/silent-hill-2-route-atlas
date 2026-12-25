@@ -15,10 +15,10 @@ window.WalkView=(()=>{
   '<canvas id="walkSolid" aria-hidden="true"></canvas><canvas id="walkLine" aria-hidden="true"></canvas></div>'+
   '<div class="walkViews" role="group" aria-label="取景范围">'+btn('walkTrail','本段','查看当前路线')+btn('walkNear','分步','放大当前这一步')+btn('walkFloor','本层','查看整个楼层')+btn('walkStack','分层','分开展示各层与换层位置')+'</div>'+
   '<div class="walkZoom">'+btn('walkIn','＋','放大')+btn('walkOut','−','缩小')+btn('walkReset','复位','恢复初始视角')+'</div>'+
-  '<div class="walkTools">'+btn('walkPan','平移','切换旋转与平移')+btn('walkTop','俯视','切换正上方视角')+btn('walkNames','<span>房间</span>标注','显示或隐藏房间名称')+
+  '<div class="walkTools">'+btn('walkPan','平移','切换旋转与平移')+btn('walkTop','俯视','切换正上方视角')+btn('walkNames','<span>房间</span>标注','显示或隐藏房间名称')+btn('walkBelt','传送带','切换动态传送带')+
    '<span id="walkGesture">拖动旋转　滚轮或双指缩放</span></div>'+
   '<div class="walkLegend"><i></i>去程<i></i>折返<i></i><span id="walkGold">通行点</span></div>'+
-  '<div class="walkFilter">'+btn('walkPins','物资与收藏','物资与收藏')+'</div>'+
+  '<div class="walkFilter">'+btn('walkFoes','敌人','立体敌情')+btn('walkPins','物资与收藏','物资与收藏')+'</div>'+
   '</section><aside class="walkSide" aria-label="本段步骤">'+
   '<div class="walkCard"><small id="walkStatus"></small><h3 id="walkCurrent" aria-live="polite"></h3><p id="walkHint"></p></div>'+
   '<div id="walkSteps"></div><div id="walkEnd"></div></aside></div>'+
@@ -59,7 +59,7 @@ window.WalkView=(()=>{
   return {flat,edges}
  }
  function layer(f){
-  if(!f.render)f.render=Object.fromEntries(['base','wall','prop','steps','bridge'].map(k=>[k,shape(f[k])]));
+  if(!f.render)f.render=Object.fromEntries(['base','wall','prop','steps','bridge','perch','apron'].map(k=>[k,shape(f[k]||[])]));
   return f.render
  }
  function compile(raw){
@@ -115,7 +115,7 @@ window.WalkView=(()=>{
  }
  let model=null,route,level,index,steps,step=0,progress=0,W=0,H=0,dpr=1,raf=0,dirty=true,last=0,delay=0;
  let deck=null,playing=false,chain=true,view='trail',pan=false,top=false,names=true,cam,hits=[],floorHits=[],fitCache=[],shown=[],projected=[];
- let gesture=null,contacts=new Map(),activePin=null;
+ let gesture=null,contacts=new Map(),activePin=null,foes=null,belt=null,flowRuns=[];
  const area=()=>model.sections.filter(q=>!q.branch);
  const neighbour=n=>route.branch?model.sections.find(v=>v.key===(route.branch===1?'92-1':'100-1')):area()[index+n];
  const current=()=>steps[step];
@@ -249,9 +249,16 @@ window.WalkView=(()=>{
  }
  function focus(q){
   pause();activePin=q;
+  if(!q.uid)foes?.clear();
   if(stacked()){view='floor';arrange();fit(true)}
   cam.reframe=false;cam.lock=q.pt;cam.cx=q.pt[0];cam.cy=q.pt[1];cam.cz=q.pt[2];
   cam.x=W/2;cam.y=H*.5;cam.k=clamp(Math.max(cam.k,.26,Math.min(W,H)/1300),.15,1.3);
+  if(q.uid){
+   if(!top){cam.tilt=clamp(cam.tilt,.59,.86);axis()}
+   cam.k=clamp(Math.max(cam.k,Math.min(W,H)/690),.42,1.25);
+   if(W<500){cam.y=H*.31+(q.pose==='under'?-26:20)}
+   else cam.x=W>=680?W*.61:W*.69
+  }
   bookmark();controls();queue()
  }
  function grid(){
@@ -336,6 +343,8 @@ window.WalkView=(()=>{
   const slab=water?['#6a9999','#244a4b','#517c7e','#2e5959']:palette.slab;
   const ctx=base;
   ground(ctx,f,-73);ctx.fillStyle='#030e0c33';ctx.fill(obj.base.flat,'evenodd');
+  if(obj.apron.edges.length)prism(f,obj.apron,-45,-1,f.name==='庭院'?['#a3ad89','#76805e','#7c8760','#667052']:['#c1b294','#8a7552','#957f57','#826945'],false);
+  if(obj.perch.edges.length)prism(f,obj.perch,-56,108,palette.wall);
   prism(f,obj.base,-52,0,slab);
   ground(ctx,f);
   ctx.save();ctx.clip(obj.base.flat,'evenodd');
@@ -397,7 +406,7 @@ window.WalkView=(()=>{
    for(let j=0;j<=n;j++)line(ctx,[p(j/n,-g),p(j/n,g)],'#977448',1.7)
   }
   line(ctx,[a,b],'#563a17',5.3);line(ctx,[a,b],'#ffca67',3.1,[7,3]);
-  arrow(ctx,mix(a,b,.62),angle,'#5d4215',7);
+  flowRuns.push([[a,b,4,'cross']]);
   dot(ctx,ahead?b:a,5,'#ffcf76','#583918',1.7)
  }
  function landing(c,boxes){
@@ -432,8 +441,8 @@ window.WalkView=(()=>{
   if(pts.length>1){
    line(ink,pts,'#172e26cf',4.2);
    line(ink,pts,'#ffcb7c',2.35,[5,3]);
-   const a=pts.at(-2),b=pts.at(-1);
-   if(ahead)arrow(ink,b,Math.atan2(b[1]-a[1],b[0]-a[0]),'#ffce79',4)
+   if(!ahead)pts.reverse();
+   flowRuns.push(pts.slice(1).map((p,i)=>[pts[i],p,3.8,'cross']))
   }
  }
  function drawScene(){
@@ -458,8 +467,7 @@ window.WalkView=(()=>{
   const [l,r]=stepEnds(),focus=step>0||view==='near'||playing||progress>0;
   const width=clamp(cam.k*20+1.95,stacked()?2.9:3.65,H<385?5.2:7);
   ink.lineJoin='round';ink.lineCap='round';
-  const pieces=[],arrows=[];
-  let accum=0,lastAngle=null;
+  const pieces=[],strokes=[];
   for(const e of projected){
    const {p:a,q:b,d}=e;
    const here=focus&&e.start+e.len>l+.001&&e.start<r-.001;
@@ -469,14 +477,7 @@ window.WalkView=(()=>{
    const id=col+w.toFixed(2)+here;
    if(pieces.at(-1)?.id!==id)pieces.push({id,here,w,col,pair:e.pair,points:[a],fade:e.approach});
    pieces.at(-1).points.push(b);
-   const size=clamp(w*.92,3.5,6.2),u=Math.atan2(b[1]-a[1],b[0]-a[0]);
-   if(lastAngle!=null&&Math.cos(u-lastAngle)<.48)accum=Math.max(accum,7);
-   let s=(H<380?34:40)-accum;
-   for(;s<=d;s+=(H<380?34:40)){
-    const point=mix(a,b,s/d);
-    if(point[0]>0&&point[0]<W&&point[1]>0&&point[1]<H&&!arrows.some(t=>dist(point,t[0])<14))arrows.push([point,u,e.back?'#082f55':'#05362e',size])
-   }
-   accum=Math.max(0,d-s+(H<380?34:40));lastAngle=u
+   strokes.push([a,b,w,e.approach?'cross':e.back?'back':'go'])
   }
   const soft=view==='near';
   for(const v of pieces)if(v.here)line(ink,v.points,'#fff4bcbd',v.w+8);
@@ -487,7 +488,7 @@ window.WalkView=(()=>{
    line(ink,v.points,v.col,v.w,v.fade?[7,4]:[]);
    line(ink,v.points,'#fffde7',Math.max(1.2,v.w*.32))
   }
-  for(const v of arrows)arrow(ink,...v);
+  flowRuns.push(strokes);
   const nearRoute=(x,y,r)=>projected.some(v=>{
    if(Math.max(v.p[0],v.q[0])<x-r||Math.min(v.p[0],v.q[0])>x+r||Math.max(v.p[1],v.q[1])<y-r||Math.min(v.p[1],v.q[1])>y+r)return false;
    const t=clamp(((x-v.p[0])*(v.q[0]-v.p[0])+(y-v.p[1])*(v.q[1]-v.p[1]))/(v.d*v.d||1),0,1);
@@ -636,7 +637,7 @@ window.WalkView=(()=>{
     blocks.push(rect);ink.strokeStyle='#f7edd2e8';ink.lineWidth=2.8;ink.strokeText(t,x,y);ink.fillStyle='#544638';ink.fillText(t,x,y)
    }
   }
-  if(inside(point,-10)&&!(activePin&&deck.selected)){
+  if(inside(point,-10)&&!(activePin&&(deck.selected||foes?.selected))){
    const p=project(here.e.a,level,33),q=project(here.e.b,level,33);
    const angle=Math.atan2(q[1]-p[1],q[0]-p[0]);
    const r=tiny?9:11;
@@ -665,7 +666,7 @@ window.WalkView=(()=>{
   }
  }
  function overlayFrame(){
-  pixels(ink);ink.clearRect(0,0,W,H);hits=[];floorHits=[];leaders=[];
+  pixels(ink);ink.clearRect(0,0,W,H);hits=[];floorHits=[];leaders=[];flowRuns=[];
   const small=H<340;
   const blocks=[[0,0,W,small?39:55],[0,H-(small?42:56),W,56],[W-64,0,64,small?135:169]];
   const vertical=levelLink();
@@ -687,8 +688,10 @@ window.WalkView=(()=>{
    }
   }
   blocks.push(...deck.paint(ink,q=>project(q.pt),W,H,cam.k,{minimal:stacked(),path:nearRoute}));
+  if(foes)blocks.push(...foes.paint(ink,q=>project(q.pt),cam.yaw,cam.tilt,cam.k,W,H,stacked()));
   latches(blocks);compass(blocks);floorTabs(blocks);if(vertical)landing(vertical,blocks);routeLabels(blocks);
-  if(!deck.selected)activePin=null
+  if(!deck.selected&&!foes?.selected)activePin=null;
+  belt?.update(W,H,dpr,flowRuns,blocks)
  }
  function queue(repaint=true){
   if(!inked())return;
@@ -733,11 +736,11 @@ window.WalkView=(()=>{
    canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio)
   }
   arrange();fit(true);
-  if(deck.selected)focus(deck.selected)
+  if(foes?.selected)focus(foes.selected);else if(deck.selected)focus(deck.selected)
  }
  function bookmark(){
   const t=current();
-  if(t)FloorTour.bookmark(route.key,deck.selected?{pin:deck.selected.id}:t)
+  if(t)FloorTour.bookmark(route.key,foes?.selected?foes.link:deck.selected?{pin:deck.selected.id}:t)
  }
  function controls(){
   if(!inked())return;
@@ -761,7 +764,7 @@ window.WalkView=(()=>{
  }
  function fitMode(v,reset=false){
   if(!inked())return;
-  deck.clear();activePin=null;clear();cam.lock=null;view=v;
+  foes?.clear();deck.clear();activePin=null;clear();cam.lock=null;view=v;
   if(reset){pan=false;top=false}
   if(stacked())top=false;
   arrange();fit(true);controls();bookmark()
@@ -813,6 +816,11 @@ window.WalkView=(()=>{
  }
  function setProgress(s,forced){
   progress=clamp(s,0,route.total);
+  if(route.p.foeSections?.length){
+   let vertex=0;
+   for(const section of route.p.foeSections)if(progress+.0001>=route.marks[route.ix[section.start]])vertex=section.start;
+   foes?.at(vertex)
+  }
   const where=forced??steps.reduce((i,t,j)=>t.at<=progress+.0001?j:i,0);
   if(where!==step)setStep(where);
   const seek=$('walkSeek');seek.value=Math.round(progress/route.total*10000);
@@ -827,7 +835,7 @@ window.WalkView=(()=>{
   queue(false)
  }
  function jump(i){
-  pause();deck.clear();activePin=null;
+  pause();foes?.clear();deck.clear();activePin=null;
   if(i<0||i>=steps.length){
    const go=neighbour(i<0?-1:1);
    if(go)load(go.key,i<0&&!route.branch?{end:true}:null);
@@ -844,7 +852,8 @@ window.WalkView=(()=>{
  function play(){
   if(!inked())return;
   if(playing){pause();return}
-  if(deck.selected)fitMode('trail',true);
+  if(deck.selected||foes?.selected)fitMode('trail',true);
+  foes?.visible(false);foes?.clear();
   deck.visible(false);deck.clear();activePin=null;
   if(progress>=route.total-.001)jump(0);
   playing=true;delay=last=0;if(view==='near'){arrange();fit(true)}controls();queue(false)
@@ -866,11 +875,13 @@ window.WalkView=(()=>{
   if(stacked()&&layers().length<2)view='trail';
   if(!run)stage.focus({preventScroll:true});
   deck.visible(false);points();header();
+  foes.bind(route.p,level.name+' · 敌情',route.key,level.actors||[]);
   let j=where?.end?steps.length-1:steps.findIndex(t=>where?.step!=null?t.step===where.step:where?.stop!=null?t.stop===where.stop:false);
   j=Math.max(0,j);
   step=j;resize(true);step=-1;
   if(where?.fraction>0)setProgress(route.total*where.fraction);else setProgress(where?.end?route.total:steps[j].at,j);
-  if(where?.pin>=0)deck.focus(where.pin);
+  if(where?.foe>=0)foes.focusById(where.foe,where.slot);
+  else if(where?.pin>=0)deck.focus(where.pin);
   controls();bookmark();queue()
  }
  function open(data,key,where){
@@ -878,6 +889,16 @@ window.WalkView=(()=>{
   view=where?.step>0||where?.stop!=null?'near':'trail';
   $('walkSpeed').value=String(state.speed||1);if(!$('walkSpeed').value)$('walkSpeed').value='1';
   deck=PinDeck.deck(stage,$('walkPins'),()=>queue(false),focus,()=>{activePin=null;if(inked()&&current())bookmark()});
+  foes=FoeDeck.mount(stage,$('walkFoes'),{
+   redraw:()=>queue(false),pause,focus,home:()=>fitMode('trail',true),release:()=>{activePin=null;if(inked()&&current())bookmark()},
+   closePins:()=>{deck.visible(false);deck.clear()},
+   phase:section=>{
+    pause();foes.clear();deck.clear();foes.visible(false);
+    const at=route.marks[route.ix[section.start]];
+    fitMode('trail',true);setProgress(at);controls();bookmark()
+   }
+  });
+  belt=RouteBelt.create(stage,$('walkBelt'),$('walkSpeed'));
   const menu=arr=>arr.map(s=>'<option value="'+s.key+'">'+esc(number(s.key)+'　'+floorOf(s).name+'　'+page(s).name)+'</option>').join('');
   const extra=model.sections.filter(s=>s.branch);
   $('walkRoute').innerHTML=menu(area())+(extra.length?'<optgroup label="可选补给">'+menu(extra)+'</optgroup>':'');
@@ -885,6 +906,7 @@ window.WalkView=(()=>{
  }
  function close(){
   playing=false;last=0;clear();cancelAnimationFrame(raf);raf=0;
+  belt?.close();belt=null;foes?.close();foes=null;flowRuns=[];
   deck?.close();deck=null;model=route=level=null;fitCache=[];W=H=0;hits=[];floorHits=[];projected=[];shown=[];
   for(const c of [solid,overlay]){c.width=1;c.height=1}
  }
@@ -915,7 +937,9 @@ window.WalkView=(()=>{
  stage.addEventListener('pointermove',e=>{
   if(!inked())return;
   const v=contacts.get(e.pointerId),p=xy(e);
-  if(!v||!gesture){if(!contacts.size&&e.pointerType==='mouse')deck.point(...p);return}
+  if(!v||!gesture){if(!contacts.size&&e.pointerType==='mouse'){
+    if(foes?.point(...p))deck.point(-999,-999);else deck.point(...p)
+   }return}
   v.p=p;
   if(!v.moved&&dist(p,v.begin)<3)return;
   v.moved=true;
@@ -938,14 +962,14 @@ window.WalkView=(()=>{
   if(label){jump(label.index);return}
   const level=floorHits.find(t=>contains(t.rect,x,y,2));
   if(level){if(level.key)load(level.key);else selectFloor(level.f);return}
-  if(deck.tap(x,y,touch))return;
+  if(foes?.tap(x,y,touch)||deck.tap(x,y,touch))return;
   const stop=hits.find(t=>contains(t.rect,x,y,touch?5:2));
   if(stop)jump(stop.index);else bookmark()
  }
  for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,end);
  for(const event of ['contextmenu','gesturestart','gesturechange','touchmove'])stage.addEventListener(event,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
  stage.addEventListener('wheel',e=>{if(inked()){e.preventDefault();zoom(cam.k*Math.exp(-clamp(e.deltaY,-220,220)*.002),...xy(e))}},{passive:false});
- stage.addEventListener('pointerleave',()=>deck?.point(-999,-999));
+ stage.addEventListener('pointerleave',()=>{deck?.point(-999,-999);foes?.point(-999,-999)});
  root.addEventListener('keydown',e=>{
   if(!inked()||e.target.closest('button,select,input')||e.ctrlKey||e.metaKey)return;
   if(e.key==='ArrowLeft')orbit(cam.yaw-.14,cam.tilt);
@@ -961,7 +985,8 @@ window.WalkView=(()=>{
   e.preventDefault()
  });
  $('walkClose').onclick=()=>FloorTour.leave();
- $('walkFlat').onclick=()=>FloorTour.flat(route.key,current(),deck.selected);
+ $('walkFlat').onclick=()=>FloorTour.flat(route.key,current(),foes?.selected||deck.selected);
+ $('walkPins').addEventListener('click',()=>{foes?.visible(false);foes?.clear()});
  $('walkRoute').onchange=e=>load(e.target.value);
  for(const [id,n]of [['walkBefore',-1],['walkAfter',1]])$(id).onclick=()=>{const q=neighbour(n);if(q)load(q.key)};
  $('walkSteps').onclick=e=>{const q=e.target.closest('[data-event]');if(q)jump(+q.dataset.event)};
@@ -977,9 +1002,9 @@ window.WalkView=(()=>{
  $('walkPrev').onclick=()=>jump(step-1);
  $('walkNext').onclick=()=>jump(step+1);
  $('walkPlay').onclick=play;
- $('walkSeek').oninput=e=>{pause();deck.clear();setProgress(+e.target.value*route.total/10000);controls();bookmark()};
+ $('walkSeek').oninput=e=>{pause();foes?.clear();deck.clear();setProgress(+e.target.value*route.total/10000);controls();bookmark()};
  new ResizeObserver(()=>resize()).observe(stage);
  window.addEventListener('blur',clear);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();pause()}});
- return {open,close,dismiss:()=>deck?.dismiss()}
+ return {open,close,dismiss:()=>foes?.dismiss()||deck?.dismiss()}
 })();

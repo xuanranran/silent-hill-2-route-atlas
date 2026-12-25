@@ -1119,6 +1119,10 @@ const FloorTour=(()=>{
   const group=chapters.get(state.i+1);
   if(isRoute()){
    if(!group)return null;
+   if(EncounterLayer.focused()){
+    const pin=MapIcons.enc(EncounterLayer.focusID());
+    if(pin)return {key:code(state.i,state.part),where:{foe:D.points.indexOf(pin)}}
+   }
    const at=RouteStops.active();
    const where=at!=null?{stop:at}:leg!=null?{step:leg}:fraction>0?{fraction}:null;
    return {key:code(state.i,state.part),where}
@@ -1130,7 +1134,7 @@ const FloorTour=(()=>{
    if(selected.cubePhoto)key='100-1';
    if(selected.cemetery)key='102';
    if(selected.item==='LhOW_CleanUpNote')key='121';
-   return {key,where:{pin:D.points.indexOf(selected)}}
+   return {key,where:{[selected.enc?'foe':'pin']:D.points.indexOf(selected)}}
   }
   return {key}
  }
@@ -1142,7 +1146,7 @@ const FloorTour=(()=>{
   if(cache.has(name))return cache.get(name);
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
-   const url=name+'?v=570';
+   const url=name+'?v=580';
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
    node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};
@@ -1150,9 +1154,9 @@ const FloorTour=(()=>{
   });
   cache.set(name,task);return task
  }
- function modules(){return Promise.all([asset('pins3d.js'),asset('walk.css')])}
+ function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','enemy3d.js','belt3d.js'].map(asset))}
  function bookmark(key,spot){
-  const extra=spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.step>0?'-step-'+(spot.step+1):'';
+  const extra=spot?.foe>=0?'-foe-'+(spot.foe+1)+(spot.slot!=null?'-at-'+spot.slot:''):spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.step>0?'-step-'+(spot.step+1):'';
   const hash='#walk-'+key+extra;
   // Keep rapid scrubbing and the fastest continuous playback within
   // mobile browsers' history update limits. Always retain the last stop.
@@ -1177,6 +1181,11 @@ const FloorTour=(()=>{
  function flat(k,spot,pin){
   const item=pin?.p;
   leave(false);
+  if(item?.enc){
+   const [number,suffix]=k.split('-');
+   if(k==='53-r')MapIcons.setMap('Hospital_FW_RF');else go(+number-1,+suffix||0);
+   EncounterLayer.focus(item.enc);return
+  }
   if(item&&!item.cubeBranch){
    const isCollection=['photo','glimpse','memo'].includes(item.category);
    const n=Number(k.split('-')[0]);
@@ -1229,7 +1238,7 @@ const FloorTour=(()=>{
  }
  function follow(){
   if(opened())leave(false);
-  const m=/^#walk-(\d+)(?:-(\d+|r|b[123]))?(?:-(step|stop|pin)-(\d+))?$/.exec(location.hash);
+  const m=/^#walk-(\d+)(?:-(\d+|r|b[123]))?(?:-(step|stop|pin|foe)-(\d+)(?:-at-(\d+))?)?$/.exec(location.hash);
   if(!m||!chapters.has(+m[1]))return false;
   const i=+m[1]-1,branch=sources.includes(m[1]+'-'+m[2]),roof=i===52&&m[2]==='r';
   const part=branch?1:Math.max(0,+m[2]||0);
@@ -1237,7 +1246,7 @@ const FloorTour=(()=>{
   if(RoomGuide.opened())RoomGuide.leave(false);
   go(i,part);
   const key=branch||roof?m[1]+'-'+m[2]:code(i,state.part);
-  open(key,m[3]&&+m[4]>0?{[m[3]]:+m[4]-1}:null);
+  open(key,m[3]&&+m[4]>0?{[m[3]]:+m[4]-1,slot:m[5]==null?null:+m[5]}:null);
   return true
  }
  button.onclick=()=>{const d=target();if(d)open(d.key,d.where)};
