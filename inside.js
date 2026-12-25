@@ -37,6 +37,8 @@ const RoomGuide=(()=>{
   const p=roomsByPoint.get(selected?.id);
   if(!isRoute()&&!MapIcons.full())return p?.b.mid===mi?.id?{...p,point:selected.id}:null;
   const matches=rooms.filter(q=>q.mid===mi?.id&&eligible(q));
+  const garden=ParkPaths.site();
+  if(garden&&!RoomNav.picking()&&matches.includes(byId.get(garden)))return {b:byId.get(garden),i:0};
   if(!matches.length)return null;
   if(MapIcons.full()){
    const saved=atlasMemory.get(activeVisit?'night':mi.id);
@@ -142,8 +144,8 @@ const RoomGuide=(()=>{
   const stageNo=belongs?routeNo:atNight?72:byDay||q.stages[0];
   const v={b:q,i:index,point:pin,j:a[3]==='step'?Number(a[4])-1:null};
   stop();
-  if(saved?.origin?.startsWith('#atlas-')&&MapIcons.hasMap(saved.origin.slice(7))){
-   MapIcons.setMap(saved.origin.slice(7))
+  if(saved?.origin?.startsWith('#atlas-')&&MapIcons.hasMap(saved.origin.slice(7).replace(/~(park|moon)$/,''))){
+   MapIcons.setMap(saved.origin.slice(7).replace(/~(park|moon)$/,''))
   }else if(saved?.origin?.startsWith('#route-')&&plates[saved.i]){
    go(saved.i,saved.part);
    const stop=/\-stop\-(\d+)$/.exec(saved.origin);
@@ -152,6 +154,8 @@ const RoomGuide=(()=>{
    else if(Number.isFinite(saved.fraction)){fraction=saved.fraction;RouteStops.seek();position();setPlay()}
   }else if(q===cube)go((index?100:92)-1,1);
   else go(stageNo-1);
+  const garden=/~(park|moon)$/.exec(saved?.origin||'');
+  if(garden)ParkPaths.show(garden[1]);
   if(saved?.manual&&Number.isFinite(saved.zoom)&&Array.isArray(saved.center)&&saved.center.length===2&&saved.center.every(Number.isFinite)){
    manualCamera=true;zoom=saved.zoom;center=saved.center.slice();draw()
   }

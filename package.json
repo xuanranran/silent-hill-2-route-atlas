@@ -1,10 +1,10 @@
 {
   "name": "silent-hill-2-route-atlas",
-  "version": "5.4.0",
+  "version": "5.5.0",
   "description": "寂静岭2重制版中文主线图册",
   "private": true,
   "scripts": {
-    "test": "node tools/check-data.cjs && node tools/check-gestures.cjs && node tools/check-rooms.cjs && node tools/check-runtime.cjs && node tools/check-blockades.cjs"
+    "test": "node tools/check-data.cjs && node tools/check-gestures.cjs && node tools/check-rooms.cjs && node tools/check-runtime.cjs && node tools/check-blockades.cjs && node tools/check-parks.cjs"
   },
   "engines": {
     "node": ">=18"

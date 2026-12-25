@@ -166,6 +166,7 @@ const MapIcons=(()=>{
   candidates.sort((a,b)=>(priority[b.p.symbol]||0)-(priority[a.p.symbol]||0)||a.p.id.localeCompare(b.p.id));
   const steps=[[0,0],[1,0],[-1,0],[0,-1],[0,1],[-.72,-.72],[.72,-.72],[-.72,.72],[.72,.72]];
   const controls=[[w-45,0,45,94],[w-81,h-48,81,48]];
+  const tool=ParkPaths.reserve(w,h);if(tool)controls.push(tool);
   if(leg!==null)controls.push([0,h-50,w-96,50]);
   const avoid=[...controls,...reserved(w,h)];
   function routeNear(x,y,dx,dy,road){

@@ -59,6 +59,7 @@ function syncBlockades(){
 }
 function drawBase(force=false){
  Evidence.controls();
+ ParkPaths.mount();
  syncBlockades();
  const showInk=(isRoute()||MapIcons.full())&&(original||state.hints!=='off');
  const objectives=(isRoute()||MapIcons.full())&&state.goals===true;
@@ -111,7 +112,8 @@ function drawBase(force=false){
    SvgFrame.text(el('title',{},image),blockades.combined?'封锁标记，随进度变化':q.roadIDs?'道路封闭，需绕行':'此处封锁，不能直接通过')
   }
  }
- for(const l of mi.labels){
+ for(const label of mi.labels){
+  const l=ParkPaths.title(label);
   if(l.hand&&(!objectives||MapIcons.visit(mi)))continue;
   const [x,y,w,h]=l.box,ff=l.hand?'Hand':'Printed',sz=l.size*l.factor*96/72;
   measure.font=sz+'px '+ff+',Body,sans-serif';
@@ -144,8 +146,9 @@ function drawBase(force=false){
   if(l.text==='∜')text.setAttribute('aria-label','正在等你…')
  }
 }
-function setBase(){
- RoomNav.cancel(false);resetGesture();manualCamera=false;
+function setBase(keepPark=false){
+ if(!keepPark)ParkPaths.clear();
+ RoomNav.cancel(false);resetGesture();manualCamera=keepPark&&!!ParkPaths.active();
  mi=M[MapIcons.full()?state.mapKey:isRoute()?sheet().mid:selected?.map]||null;
  $('portals').hidden=original||!isRoute()||!sheet().gates?.length;
  $('native').style.display=mi?'':'none';$('paper').classList.toggle('schema',!mi);
@@ -179,6 +182,7 @@ function onScreen(r){
  return rect
 }
 function fit(full=false){
+ ParkPaths.clear();
  // Opening the complete ink layer changes the legend height. Preserve a
  // requested full-sheet view when the viewport observer runs afterwards.
  resetGesture();manualCamera=full===true;
@@ -229,7 +233,7 @@ function updateCamera(){
 // A single projection for gestures, playback and the final resting view.
 // No second layout pass on release: the last pointer frame is the final one.
 function gestureView(level,focus){
- manualCamera=true;zoom=level;center=focus;
+ ParkPaths.manual();manualCamera=true;zoom=level;center=focus;
  projectFrame(true)
 }
 function draw(){
@@ -259,7 +263,7 @@ function drawFrame(live){
  const [w,h]=dims();
  const empty=node=>{if(!live)node.replaceChildren();SvgFrame.reset(node)};
  for(const k of ['zones','storyPlan','roomPlate'])empty($(k));
- for(const k of ['roomAreas','threats','route','fieldPins','symbols','leaders','pins','player']){
+ for(const k of ['parkNotes','roomAreas','threats','route','fieldPins','symbols','leaders','pins','player']){
   empty($(k));$(k).setAttribute('transform','translate('+extent[0]+' '+extent[1]+') scale('+scale+')')
  }
  if(!live){
@@ -267,6 +271,7 @@ function drawFrame(live){
   EncounterLayer.controls();RouteStops.controls();MapIcons.synchronize();
   RoomGuide.sync()
  }else MapIcons.beginFrame();
+ ParkPaths.controls();
  if(RoomNav.picking()){RoomNav.drawAreas();return}
  if(original){
   $('subtitle').textContent=$('subtitle').dataset.mapTitle||$('subtitle').textContent;
@@ -275,8 +280,9 @@ function drawFrame(live){
  }
  obstacles=RoomGuide.miniPlan()?[]:inkBounds().map(onScreen).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
  labels=[];points=[];guideLines=[];stepTips=[];
+ ParkPaths.reserveGround();
  if(isRoute())routeMap();else if(MapIcons.full())MapIcons.drawMain();else placeMap();
- RoomNav.drawAreas()
+ ParkPaths.annotate();RoomNav.drawAreas()
 }
 function lineDistance(p,a,b){
  const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
@@ -300,6 +306,7 @@ function crossesBox(a,b,r){
 function boxAt(pt,w,h,previousBox){
  const [W,H]=dims(),[x,y]=pt;let best=Infinity,chosen;
  const placed=[...labels,[W-61,0,61,101],[W-103,H-57,103,57]];
+ const tool=ParkPaths.reserve(W,H);if(tool)placed.push(tool);
  if(leg!==null)placed.push([0,H-56,W,56]);
  // A pure pan preserves the relationship between a label, its leader
  // and the paper. Only a newly obstructed or clipped label needs a search.
@@ -361,10 +368,11 @@ function boxAt(pt,w,h,previousBox){
 function callout(pt,title,i,tone='',handler=null,venue=null){
  const [W,H]=dims();if(pt[0]<-2||pt[0]>W+2||pt[1]<-2||pt[1]>H+2)return;
  const size=W<500?11:W<820?13:15,height=size+14;
- const metric=size+'|'+title;
+ const compactTitle=ParkPaths.caption(i,title,W);
+ const metric=size+'|'+compactTitle;
  if(!captionWidths.has(metric)){
   measure.font='bold '+size+'px Body,sans-serif';
-  captionWidths.set(metric,Math.ceil(measure.measureText(title).width))
+  captionWidths.set(metric,Math.ceil(measure.measureText(compactTitle).width))
  }
  const w=captionWidths.get(metric)+height+14,whole=w+(venue?height:0);
  const key=i==='存'?i+':'+pt.map((n,k)=>Math.round((extent[k]+n*scale)*1000)).join(','):i;
@@ -387,7 +395,7 @@ function callout(pt,title,i,tone='',handler=null,venue=null){
  el('rect',{x:4,y:4,width:height-8,height:height-8,rx:3,fill:col[0]},g);
  if(tone==='save'&&i==='存')el('image',{href:D.markers.save,x:5,y:5,width:height-10,height:height-10},g);
  else SvgFrame.text(el('text',{x:height/2,y:height/2+1,fill:col[1],'font-size':size-1,'font-weight':700,'text-anchor':'middle','dominant-baseline':'middle'},g),i);
- SvgFrame.text(el('text',{x:height+3,y:height/2+1,fill:col[0],'font-size':size,'font-weight':700,'dominant-baseline':'middle'},g),title);
+ SvgFrame.text(el('text',{x:height+3,y:height/2+1,fill:col[0],'font-size':size,'font-weight':700,'dominant-baseline':'middle'},g),compactTitle);
  if(handler)clickable(g,title,handler);
  if(venue)RoomNav.callout(venue,x,y,whole,height,col)
 }
@@ -557,7 +565,7 @@ $('portals').onclick=()=>{
 let leg=null;
 function syncLink(){
  if(RoomGuide.opened()||!isRoute()||!plates[state.i])return;
- const desired='#route-'+(state.i+1)+(state.part?'-'+state.part:'')+(leg===null?'':'-step-'+(leg+1));
+ const desired='#route-'+(state.i+1)+(state.part?'-'+state.part:'')+(leg===null?ParkPaths.suffix():'-step-'+(leg+1));
  // replaceState keeps Back usable even when auto-play traverses many floors.
  if(location.hash!==desired)try{history.replaceState(history.state,'',desired)}catch{}
 }
@@ -584,10 +592,10 @@ function zoomLeg(j){
    part.push(index?e.pts[index-1]:e.at)
   }
  }
- const outline=local?[local.f.paper,local.toNative([local.f.w,local.f.h])]:null;
+ const outline=local?[local.f.paper,local.toNative([local.f.w,local.f.h])]:ParkPaths.stepBounds(leg);
  const xs=outline?outline.map(q=>q[0]):part.map(q=>q[0]*units),ys=outline?outline.map(q=>q[1]):part.map(q=>q[1]*units);
  const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),d=Math.max(...ys);
- const want=local?Math.max((r-l)/(.78*w),(d-t)/(.69*h)):Math.max((r-l)/(.62*w),(d-t)/(.53*h),(mi?.id?.startsWith('City')?96:154)/Math.min(w,h));
+ const want=outline?Math.max((r-l)/(.78*w),(d-t)/(.69*h)):Math.max((r-l)/(.62*w),(d-t)/(.53*h),(mi?.id?.startsWith('City')?96:154)/Math.min(w,h));
  const base=Math.max(mx/w,my/h);
  zoom=Math.min(18,Math.max(1,base/want));center=[(l+r)/2,(t+d)/2+18*(base/zoom)];
  $('legFocus').hidden=false;$('legPrev').disabled=leg===0;$('legNext').disabled=leg===n-1;
@@ -621,6 +629,7 @@ function drawStops(s,nodes,small,indoor){
  const [w,h]=dims(),shown=s.tags.map((t,j)=>({at:nodes[t.i],label:t.label,back:s.path[t.i][2]==='^',i:j+1}));
  const inside=shown.filter(({at:[x,y]})=>x>=0&&x<=w&&y>=0&&y<=h);
  const visible=inside.filter(p=>{
+  if(!ParkPaths.keepStep(p.i))return false;
   if(indoor){const i=s.tags[p.i-1].i;return indoor.from<=i&&i<=indoor.to&&Math.abs(p.i-leg-1)<=1}
   return leg===null||p.i===leg||p.i===leg+1||(leg===0||s.tags[leg]?.scene)&&p.i===leg+2
  });
@@ -665,29 +674,13 @@ function drawStops(s,nodes,small,indoor){
 }
 
 
-// The town paper shows the park as an empty block. Use the registered
-// walkway and monument only in the two relevant close-ups.
+// Show the event zone only during the two night-time close-ups.
 function sceneDetail(s,project){
  const plan=s.scenePlan,tag=s.tags[leg];
  if(!plan||!(tag?.scene||tag?.interaction))return;
  const g=el('g',{transform:'scale('+units+')'},$('storyPlan'));
- // Soften the edge of the local survey where it meets the town map.
- const [[left,top],[right,bottom]]=plan.bounds;
- const defs=el('defs',{},g),fade=el('radialGradient',{id:'detailEdge'},defs);
- el('stop',{offset:'.65','stop-color':'white'},fade);
- el('stop',{offset:'1','stop-color':'black'},fade);
- const mask=el('mask',{id:'detailFade',maskUnits:'userSpaceOnUse',x:left,y:top,width:right-left,height:bottom-top},defs);
- el('rect',{x:left,y:top,width:right-left,height:bottom-top,fill:'url(#detailEdge)'},mask);
- const ground=el('g',{mask:'url(#detailFade)'},g);
- const paint=(name,fill,stroke,width,opacity)=>{
-  const d=plan[name].map(p=>'M'+p.map(xy=>xy.join(' ')).join('L')+'Z').join(' ');
-  el('path',{d,fill,stroke,opacity,'stroke-width':width,'fill-rule':'evenodd','stroke-linejoin':'round','data-detail':name},ground)
- };
- paint('walk','#f4ebcf','#937a5b',.12,.70);
- paint('hedge','#606a4c','#515a43',.09,.55);
- paint('wall','#664e35','#4e3b2b',.10,.79);
- paint('bench','#906e49','#533e2f',.09,.86);
- paint('plinth','#4a3728','#fff4cc',.16,1);
+ // The complete park now supplies the paving, bridge and monument.
+ // Keep the two story-specific highlights above that registered layer.
  const [[l,t],[r,b]]=plan.trigger;
  el('rect',{x:l,y:t,width:r-l,height:b-t,fill:'#ffc440','fill-opacity':.38,rx:.22,
   stroke:'#80510f','stroke-width':.16,'stroke-dasharray':'.54 .32','data-trigger':s.tags.find(v=>v.scene).scene},g);
@@ -714,7 +707,8 @@ function plotMarkers(s,nodes,route,small,indoor){
  }
  if(!EncounterLayer.focused()){
   MapIcons.drawMain(indoor);
-  drawStops(s,nodes,small,indoor);RouteStops.tags(s);
+  drawStops(s,nodes,small,indoor);
+  if(!ParkPaths.inspecting())RouteStops.tags(s);
   for(const tip of stepTips)el('circle',tip,$('leaders'))
  }
 }
@@ -763,7 +757,7 @@ function position(redrawn=false){
  const heading=$('subtitle');
  const next=sheet().tags.findIndex(t=>t.i>=pose.edge.source);
  const j=leg??(next<0?sheet().tags.length-1:next);
- RoomNav.positionAt(fraction<=.00001?0:pose.edge.source);
+ if(!ParkPaths.active())RoomNav.positionAt(fraction<=.00001?0:pose.edge.source);
  const progress=leg!==null||fraction>0&&fraction<1;
  const display=RouteStops.caption()||(progress?(conveyor.indoor?conveyor.indoor.f.name+' · ':'')+pad(j+1)+' / '+sheet().tags.length+'　'+sheet().tags[j].label+(sheet().tags[j].kind?' · '+sheet().tags[j].kind:''):heading.dataset.mapTitle);
  if(display&&heading.textContent!==display)heading.textContent=display;
@@ -844,6 +838,7 @@ function move(by){
 function setPlay(){ $('play').textContent=running?'Ⅱ　暂停':RouteStops.active()!==null?'▶　继续':fraction>=1?'▶　重播':fraction>0?'▶　继续':'▶　播放';$('play').setAttribute('aria-pressed',String(running)) }
 function stop(){if(running){flowPaused=true;cancelAnimationFrame(flowFrame);flowFrame=0}running=false;cancelAnimationFrame(raf);previous=null;setPlay()}
 function play(){
+ if(ParkPaths.active())ParkPaths.restore();
  if(leg!==null){resetLeg();fit()}
  if(running){stop();return}
  if(!isRoute())return;
@@ -1025,14 +1020,14 @@ for(const [k,dx]of [['back',-1],['forward',1]])$(k).onclick=()=>{stop();if(isRou
 $('play').onclick=play;$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('auto').onclick=()=>{state.auto=!state.auto;$('auto').setAttribute('aria-pressed',String(state.auto));persist()};
 $('speed').onchange=e=>{state.speed=+e.target.value;persist()};$('seek').oninput=e=>{stop();if(leg!==null||EncounterLayer.focused()){resetLeg();EncounterLayer.reset();fit()}if(original){original=false;setBase();draw()}fraction=+e.target.value/1000;waiting=0;RouteStops.seek();syncLink();position();setPlay()};
 $('expand').onclick=()=>document.body.classList.toggle('open');
-$('original').onclick=()=>{stop();resetLeg();EncounterLayer.reset();original=!original;setBase();draw()};
+$('original').onclick=()=>{stop();resetLeg();EncounterLayer.reset();original=!original;setBase(true);draw()};
 $('locate').onclick=()=>{resetLeg();original=false;EncounterLayer.reset();setBase();fit()};$('fit').onclick=()=>{resetLeg();EncounterLayer.reset();fit(true)};
-function zoomTo(k,x=0,y=0){resetGesture();manualCamera=true;const z=Math.min(18,Math.max(1,zoom*k)),r=scale*(1-zoom/z);center[0]+=x*r;center[1]+=y*r;zoom=z;draw()}
+function zoomTo(k,x=0,y=0){resetGesture();ParkPaths.manual();manualCamera=true;const z=Math.min(18,Math.max(1,zoom*k)),r=scale*(1-zoom/z);center[0]+=x*r;center[1]+=y*r;zoom=z;draw()}
 $('in').onclick=()=>zoomTo(1.28);$('out').onclick=()=>zoomTo(1/1.28);
 const map=$('map');
 const mainMotion=ViewMotion.bind(map,()=>({center,zoom,scale}),gestureView,d=>d>0?.87:1.15);
 const resetGesture=mainMotion.reset;
-window.onkeydown=e=>{if($('dialog').open||RoomGuide.opened())return;if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
+window.onkeydown=e=>{if($('dialog').open||RoomGuide.opened())return;if(e.key==='Escape'&&ParkPaths.active()&&!RoomNav.picking()&&!original){ParkPaths.restore();return}if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
 if(!state.edition&&state.i>=38)state.i++;
@@ -1041,14 +1036,19 @@ function openSheetLink(){
  if(RoomGuide.returning())return true;
  if(RoomGuide.opened())RoomGuide.leave(false);
  if(RoomGuide.follow(location.hash))return true;
- const locationMap=/^#atlas-([A-Za-z_0-9-]+)$/.exec(location.hash);
- if(locationMap&&MapIcons.hasMap(locationMap[1])){MapIcons.setMap(locationMap[1]);return true}
+ const area=/^#(?:route-\d+|atlas-CityWest(?:-72)?)~(park|moon)$/.exec(location.hash);
+ const hash=area?location.hash.replace(/~(park|moon)$/,''):location.hash;
+ const locationMap=/^#atlas-([A-Za-z_0-9-]+)$/.exec(hash);
+ if(locationMap&&MapIcons.hasMap(locationMap[1])){
+  MapIcons.setMap(locationMap[1]);if(area)ParkPaths.show(area[1]);return true
+ }
  const proof=location.hash.endsWith('-proof');
- const target=/^#route-(\d+)(?:-(\d+))?(?:-(step|stop)-(\d+))?$/.exec(location.hash.replace(/-proof$/,''));
+ const target=/^#route-(\d+)(?:-(\d+))?(?:-(step|stop)-(\d+))?$/.exec(hash.replace(/-proof$/,''));
  const number=Number(target?.[1]);
  if(!Number.isInteger(number)||number<1||number>plates.length)return false;
  if($('dialog').open)$('dialog').close();
  state.i=number-1;state.part=Number(target[2]||0);mode('route');
+ if(area)ParkPaths.show(area[1]);
  if(proof)Evidence.open();
  const step=Number(target[4]);
  if(target[3]==='stop'&&step>0&&step<=sheet().stops?.length)RouteStops.jump(state.i,state.part,step-1);
@@ -1056,10 +1056,11 @@ function openSheetLink(){
  return true
 }
 window.addEventListener('hashchange',openSheetLink);
-RoomGuide.bind();MapIcons.bind();EncounterLayer.bind();RouteStops.bind();Evidence.bind();
+ParkPaths.bind();RoomGuide.bind();MapIcons.bind();EncounterLayer.bind();RouteStops.bind();Evidence.bind();
 if(!openSheetLink())mode(state.mode);
 new ResizeObserver(()=>{
  resetGesture();
+ if(ParkPaths.resize())return;
  if(manualCamera)draw();
  else if(leg!==null)zoomLeg(leg);
  else if(EncounterLayer.focused())EncounterLayer.reframe();

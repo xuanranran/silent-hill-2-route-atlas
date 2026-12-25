@@ -398,3 +398,28 @@ body .paper:not(.schema){background:linear-gradient(130deg,#b4ac9f,#958e81 76%,#
 }
 /* Keep the type metrics independent of fractional map scale. */
 #native.zoomed text{text-rendering:geometricPrecision}
+/* The park layer uses the native sheet transform. Its controls only move the camera. */
+#parkTools{position:absolute;bottom:12px;left:12px;display:flex;gap:0;border:1px solid #f3dfb980;border-radius:7px;
+ box-shadow:0 2px 7px #0003;background:#122420f2;overflow:hidden;max-width:calc(100% - 106px)}
+#parkTools button{display:inline-flex;align-items:center;gap:6px;background:none;border:0;border-radius:0;
+ padding:7px 10px;font:12px/1.4 Body,sans-serif;min-height:32px;white-space:nowrap;color:#eee9d7}
+#parkTools button+button{border-left:1px solid #ffffff30}
+#parkTools button:before{content:"";width:11px;height:11px;flex:none;
+ background:linear-gradient(currentColor,currentColor) left top/5px 1.5px,
+ linear-gradient(currentColor,currentColor) left top/1.5px 5px,
+ linear-gradient(currentColor,currentColor) right top/5px 1.5px,
+ linear-gradient(currentColor,currentColor) right top/1.5px 5px,
+ linear-gradient(currentColor,currentColor) left bottom/5px 1.5px,
+ linear-gradient(currentColor,currentColor) left bottom/1.5px 5px,
+ linear-gradient(currentColor,currentColor) right bottom/5px 1.5px,
+ linear-gradient(currentColor,currentColor) right bottom/1.5px 5px;
+ background-repeat:no-repeat;color:#ace7d8}
+#parkTools button:hover{background:#2a4940}
+#parkTools button:focus-visible{outline-offset:-3px}
+#parkTools button[aria-pressed=true]{background:var(--mint);color:#102f2c}
+#parkTools button[aria-pressed=true]:before{color:inherit;background:currentColor;height:2px}
+#parkPaths,#parkNotes,#parkPaths *,#parkNotes *{pointer-events:none}
+@media(max-width:880px){
+ #parkTools{bottom:8px;left:7px;max-width:calc(100% - 83px)}
+ #parkTools button{font-size:11px;gap:5px;padding:6px 8px;min-height:31px}
+}

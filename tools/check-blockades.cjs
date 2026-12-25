@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const html=read('index.html');
-assert(html.indexOf('blockades.js?v=540')>0&&html.indexOf('blockades.js?v=540')<html.indexOf('app.js?v=540'));
+assert(html.indexOf('blockades.js?v=540')>0&&html.indexOf('blockades.js?v=540')<html.indexOf('app.js?'));
 const ctx=vm.createContext({window:{}});
 for(const f of ['data.js','routes.js','blockades.js'])vm.runInContext(read(f),ctx);
 const {BOOK,PLATES}=ctx.window;

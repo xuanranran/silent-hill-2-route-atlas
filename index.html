@@ -14,7 +14,7 @@
  const startMaps={"pages":[[0],[0],[0],[0],[1],[1],[1],[1],[1],[1],[1],[2],[3],[3],[2],[2],[3],[3],[3],[3],[4],[2],[2],[3],[6],[6],[7],[7],[6],[6],[8],[6],[8],[9],[9],[9],[9],[10],[10],[11],[11],[12],[12],[10],[12],[13,12,10],[10],[10],[10],[12],[13],[12],[13],[13],[15],[16],[17],[15],[17],[16],[16],[17],[16],[18],[18],[15],[16,19,20,21,21],[15],[22],[23],[23],[9],[24,25,26,27],[28],[28],[29,29],[29],[28],[30],[30,30,30],[28],[31,31],[31,30],[32,30],[28],[33,33],[28,34,35,36],[38,39,39,39,39,39],[40],[41],[41],[41,40],[42],[43],[42],[43],[42],[43],[42],[43,40],[44],[40],[45,46,47,48,49],[50],[51],[51],[52],[52],[52],[53],[52],[51],[50],[51],[50,51,52],[53],[52],[54,54,54,54,54],[54],[55,55,55],[56],[51],[52],[51,52],[53],[57],[58],[59],[60],[61,61,62,63,64,64,65,65,66,67,68]],"paths":["assets/maps/RoadToCity.webp","assets/maps/CityEast.webp","assets/maps/Woodside_1F.webp","assets/maps/Woodside_2F.webp","assets/maps/Woodside_3F.webp","assets/field/ExtraStair.svg","assets/maps/BlueCreek_2F.webp","assets/maps/BlueCreek_3F.webp","assets/maps/BlueCreek_1F.webp","assets/maps/CityWest.webp","assets/maps/Hospital_FW_1F.webp","assets/maps/Hospital_FW_BF.webp","assets/maps/Hospital_FW_2F.webp","assets/maps/Hospital_FW_3F.webp","assets/maps/Hospital_FW_RF.svg","assets/maps/Hospital_OW_1F.webp","assets/maps/Hospital_OW_2F.webp","assets/maps/Hospital_OW_3F.webp","assets/maps/Hospital_OW_BF.webp","assets/field/Scene_ChaseStairs1.svg","assets/field/Scene_ChaseStairs2.svg","assets/field/Scene_ChaseRun.svg","assets/maps/CityWestOW.webp","assets/maps/CityEastOW.webp","assets/field/Scene_Historical.svg","assets/field/Scene_Tunnel.svg","assets/field/Scene_HistoryPit.svg","assets/field/Scene_HistoryWell.svg","assets/maps/Toluca_Prison_OW_1F_Main.webp","assets/maps/Toluca_Prison_OW_1F_Serpent.webp","assets/maps/Toluca_Prison_OW_2F.webp","assets/maps/Toluca_Prison_OW_1F_Boar.webp","assets/maps/Toluca_Prison_OW_3F.webp","assets/maps/Toluca_Prison_OW_BF.webp","assets/field/Scene_Morgue.svg","assets/field/Scene_CellDrop.svg","assets/field/Scene_Lift.svg","assets/field/ExtraYardBelow.svg","assets/field/Scene_LabEntry.svg","assets/field/Scene_LabBoss.svg","assets/maps/Labyrinth_MainArea.webp","assets/maps/Labyrinth_DisgustPath.webp","assets/maps/Labyrinth_FearPathUp.webp","assets/maps/Labyrinth_FearPathDown.webp","assets/maps/Labyrinth_AngerPath.webp","assets/field/Scene_BurialStairs.svg","assets/field/Scene_LockerLobby.svg","assets/field/Scene_ColdStore.svg","assets/field/Scene_Lake.svg","assets/field/Scene_Crossing.svg","assets/maps/LakeviewHotel_OW_GF.webp","assets/maps/LakeviewHotel_OW_1F.webp","assets/maps/LakeviewHotel_OW_2F.webp","assets/maps/LakeviewHotel_OW_3F.webp","assets/maps/LakeviewHotel_OW_EF.webp","assets/maps/LakeviewHotel_OW_BF.webp","assets/maps/LakeviewHotel_OW_VF.webp","assets/maps/LakeviewHotel_FW_3F.webp","assets/maps/LakeviewHotel_FW_2F.webp","assets/maps/LakeviewHotel_FW_BF.webp","assets/maps/LakeviewHotel_FW_EF.webp","assets/field/Scene_Final.svg","assets/field/Scene_Monologue.svg","assets/field/Scene_Catwalk.svg","assets/field/Scene_UpperLanding.svg","assets/field/Scene_MaryA.svg","assets/field/Scene_MaryB.svg","assets/field/Scene_MaryC.svg","assets/field/Scene_MaryD.svg"],"visits":{"CityWest-72":"CityWest"}};
  let saved;
  try{saved=JSON.parse(localStorage.getItem('sh2-book-v4'))}catch{}
- const {pages,paths,visits}=startMaps,hash=location.hash;
+ const {pages,paths,visits}=startMaps,hash=location.hash.replace(/~(park|moon)$/,'');
  const route=/^#route-(\d+)(?:-(\d+))?/.exec(hash),atlas=/^#atlas-([A-Za-z_0-9-]+)$/.exec(hash);
  if(!route&&!atlas&&(hash.startsWith('#room-')||saved?.mode&&!['route','atlas'].includes(saved.mode)))return;
  let url;
@@ -33,7 +33,7 @@
  }
 })();
 </script>
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=530">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=550">
 <link rel="stylesheet" href="inside.css?v=530">
 </head>
 <body>
@@ -48,7 +48,7 @@
  <div class="paper" id="paper">
   <svg id="map" role="group" aria-label="简体中文游戏地图。点地名或步骤右侧小门进室内图，单指拖动，双指缩放" xmlns="http://www.w3.org/2000/svg">
    <defs><clipPath id="crop"><rect id="clip" width="2048" height="1520"/></clipPath></defs>
-   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="survey"></g><g id="storyPlan" pointer-events="none"></g><g id="print"></g><g id="ink"></g><g id="zones"></g><g id="roomPlate" pointer-events="none"></g></g><g id="roomAreas"></g><g id="threats"></g>
+   <g id="native" clip-path="url(#crop)"><image id="art" width="2048" height="2048"/><g id="parkPaths" pointer-events="none"></g><g id="survey"></g><g id="storyPlan" pointer-events="none"></g><g id="print"></g><g id="ink"></g><g id="zones"></g><g id="roomPlate" pointer-events="none"></g></g><g id="parkNotes" pointer-events="none"></g><g id="roomAreas"></g><g id="threats"></g>
    <g id="route"></g><g id="fieldPins" pointer-events="none" aria-hidden="true"></g><g id="symbols"></g><g id="leaders"></g><g id="pins"></g><g id="player"></g>
   </svg>
   <div id="mapHint" role="tooltip" hidden></div>
@@ -56,6 +56,10 @@
   <div id="threatFocus" hidden></div>
   <div id="planWait" class="floorWait" role="status" hidden></div>
   <div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button></div>
+  <div id="parkTools" role="group" aria-label="放大园区步道" hidden>
+   <button type="button" data-park="park"></button>
+   <button type="button" data-park="moon"></button>
+  </div>
   <button id="original" aria-pressed="false">看原图</button>
  </div>
  <div id="roomStrip" hidden>
@@ -132,5 +136,5 @@
   </section>
  </div>
 </dialog>
-<script src="data.js?v=510"></script><script src="routes.js?v=510"></script><script src="flow.js?v=540"></script><script src="threats.js?v=510"></script><script src="stops.js?v=530"></script><script src="details.js?v=530"></script><script src="field.js?v=530"></script><script src="blockades.js?v=540"></script><script src="map-icons.js?v=540"></script><script src="gestures.js?v=530"></script><script src="room-nav.js?v=530"></script><script src="inside.js?v=530"></script><script src="app.js?v=540"></script>
+<script src="data.js?v=510"></script><script src="routes.js?v=550"></script><script src="flow.js?v=550"></script><script src="threats.js?v=510"></script><script src="stops.js?v=530"></script><script src="details.js?v=530"></script><script src="field.js?v=530"></script><script src="blockades.js?v=540"></script><script src="map-icons.js?v=550"></script><script src="gestures.js?v=530"></script><script src="room-nav.js?v=530"></script><script src="inside.js?v=550"></script><script src="parkpaths.js?v=550"></script><script src="app.js?v=550"></script>
 </body></html>

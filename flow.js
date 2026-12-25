@@ -26,20 +26,26 @@ const RouteFlow = (() => {
     }
     return [low,high];
   }
-  function split(nodes, modes, gap, barriers) {
+  function split(nodes, modes, gap, barriers, garden) {
     const edges=[];
     for(let i=1;i<nodes.length;i++){
       const a=nodes[i-1],b=nodes[i],delta=sub(b,a),len=length(delta);
       if(len<EPS)continue;
-      edges.push({a,b,len,d:unit(delta),i,mode:modes[i],cuts:[0,len],peers:[]});
+      edges.push({a,b,len,d:unit(delta),i,mode:modes[i],cuts:[0,len],peers:[],
+        outdoors:!!garden&&i>garden.start&&i<=garden.end});
     }
     for(const e of edges)for(const f of edges){
-      if(e===f || Math.abs(dot(e.d,f.d))<.986)continue;
+      // A nearby theater floor must not deflect the outdoor approach.
+      if(e===f||e.outdoors!==f.outdoors||Math.abs(dot(e.d,f.d))<.986)continue;
       const u=dot(sub(f.a,e.a),e.d),v=dot(sub(f.b,e.a),e.d);
       const lo=Math.max(0,Math.min(u,v)),hi=Math.min(e.len,Math.max(u,v));
       if(hi-lo<.15)continue;
       const sep=t=>cross(f.d,sub(add(e.a,e.d,t),f.a));
-      if(Math.max(Math.abs(sep(lo)),Math.abs(sep(hi)))>Math.max(6.2,gap*.8))continue;
+      // In the surveyed gardens the two walks can be separated by a hedge
+      // or wall even if both fit under one stroke at full-sheet zoom. Only
+      // the same centreline traversed twice should split into separate lanes.
+      const tolerance=e.outdoors?EPS:Math.max(6.2,gap*.8);
+      if(Math.max(Math.abs(sep(lo)),Math.abs(sep(hi)))>tolerance)continue;
       e.cuts.push(lo,hi);
       e.peers.push({f,lo,hi,sep});
     }
@@ -96,9 +102,9 @@ const RouteFlow = (() => {
     }
     return result;
   }
-  function layout(nodes,modes,gap=9,barriers=[]){
+  function layout(nodes,modes,gap=9,barriers=[],garden=null){
     gap=spacing(nodes,gap);
-    const lanes=split(nodes,modes,gap,barriers);
+    const lanes=split(nodes,modes,gap,barriers,garden);
     const joints=[];
     for(let i=1;i<lanes.length;i++){
       const p=lanes[i-1],q=lanes[i],bend=dot(p.d,q.d),den=cross(p.d,q.d);
@@ -296,7 +302,9 @@ const RouteFlow = (() => {
       LakeviewHotel_OW_BF:5.8,LakeviewHotel_OW_EF:5.6,LakeviewHotel_OW_1F:10,LakeviewHotel_OW_GF:6.25,LakeviewHotel_OW_2F:9,Labyrinth_DisgustPath:13}[cur.mid];
     if(clearance)gap=Math.min(gap,clearance*scale);
     const barriers=bars(marks,cur,project);
-    let route=layout([project(legs[0][0]),...legs.map(t=>project(t[1]))],['-',...legs.map(t=>t[2])],gap,barriers);
+    const garden=cur.garden&&{start:cur.garden.start+lead.length,end:cur.garden.end+lead.length};
+    if(cur.garden?.maxGap)gap=Math.min(gap,cur.garden.maxGap*scale);
+    let route=layout([project(legs[0][0]),...legs.map(t=>project(t[1]))],['-',...legs.map(t=>t[2])],gap,barriers,garden);
     const last=legs.length-tail.length,stops=[];
     if(before)stops.push([route.findIndex(t=>t.source>lead.length),project(cur.path[0])]);
     if(after)stops.push([route.findIndex(t=>t.source>last),project(cur.path.at(-1))]);
