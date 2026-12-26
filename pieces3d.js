@@ -1,6 +1,6 @@
 'use strict';
-// Optional, local-only static geometry. Imported files are treated as inert
-// numeric data. The atlas does not transmit the selected file or store it.
+// Game-style relief plates are loaded per pose. A personal mesh collection
+// can override them. Persistence is local to this browser and opt-in.
 window.LocalPieces=(()=>{
  const expected={
   lying:'lf lfOw lfLow lfOwLow lfDown lfOwDown',mannequin:'doll dollDown',nurse:'nurse nurseOw nurseDown nurseOwDown',
@@ -9,7 +9,10 @@ window.LocalPieces=(()=>{
  };
  const installed=document.documentElement.hasAttribute('data-local-figures');
  const cache=new Map(),encoded=new Map(),pending=new Map(),failed=new Set(),subscribers=new Set();
- let active=installed,custom=false,revision=0;
+ const poses=new Set(Object.values(expected).flatMap(v=>v.split(' ')));
+ const plates=new Map(),drawings=new Map(),broken=new Set(),wanted=new Map();
+ let active=installed,custom=false,revision=0,imported=null,restoring=false,saved=false;
+ const storageKey='sh2-atlas-personal-figures-1';
  function refresh(){
   revision++;cache.clear();window.FieldFigures?.clear();
   for(const notify of subscribers)notify()
@@ -59,24 +62,6 @@ window.LocalPieces=(()=>{
   }
   return {geom,points,uv,maps:set.maps,span:model.span,side:set.side}
  }
- function accept(set){
-  if(custom)return;
-  encoded.set(set.key,validate(set));failed.delete(set.key);refresh()
- }
- function need(types){
-  if(!active||!installed||custom)return;
-  for(const type of new Set(types)){
-   if(!Object.hasOwn(expected,type)||encoded.has(type)||pending.has(type)||failed.has(type))continue;
-   const tag=document.createElement('script');pending.set(type,tag);
-   tag.src='assets/local/'+type+'.js?v=581';tag.async=true;
-   tag.onerror=tag.onload=()=>{
-    tag.remove();pending.delete(type);
-    if(!encoded.has(type))failed.add(type);
-    refresh()
-   };
-   document.head.append(tag)
-  }
- }
  function resolve(q,detail){
   const set=encoded.get(q.type);if(!active||!set?.items.has(q.variant))return null;
   const key=q.variant+'_'+Number(detail);
@@ -84,24 +69,210 @@ window.LocalPieces=(()=>{
   if(cache.size>15)cache.delete(cache.keys().next().value);
   return cache.get(key)
  }
- async function load(file){
-  requireData(file&&file.size>2048&&file.size<32*1024*1024);
-  const source=JSON.parse(await file.text());
+
+ // Plates are generated orthographic colour images with a second, aligned
+ // depth channel. Retain the calibrated pose origin when the camera turns.
+ function unpack(img,meta){
+  const canvas=document.createElement('canvas'),{n,lo,points:count,tiles}=meta;
+  const width=canvas.width=img.naturalWidth,height=canvas.height=img.naturalHeight;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(img,0,0);
+  const pixels=ctx.getImageData(0,0,width,height).data;
+  canvas.width=canvas.height=1;
+  const points=new Float32Array(count*3),lighting=new Int8Array(count*3),rgb=new Uint8Array(count*3);
+  let j=0;
+  for(const [i,s,t,w,h,offset]of tiles){
+   const u=(i+1)%3,v=(i+2)%3;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const a=((y+offset)*width+x)*4,b=a+width*2;
+    if(!pixels[b+2])continue;
+    points[j+u]=lo[u]+x+s+.5;
+    points[j+v]=lo[v]+y+t+.5;
+    points[j+i]=lo[i]+pixels[b]+(pixels[b+1]>>5)/4;
+    const sx=((pixels[b+1]&31)-15)/12,sy=(pixels[b+2]-16)/12;
+    const scale=125/Math.sqrt(1+sx*sx+sy*sy);
+    lighting[j+i]=Math.round(scale);
+    lighting[j+u]=Math.round(sx*scale);
+    lighting[j+v]=Math.round(sy*scale);
+    rgb[j]=pixels[a];rgb[j+1]=pixels[a+1];rgb[j+2]=pixels[a+2];j+=3
+   }
+  }
+  if(j!==count*3)throw Error('视图像素不完整');
+  return {points,lighting,rgb,span:n}
+ }
+ function plate(key,meta,png){
+  const job=drawings.get(key);
+  if(!job)return;
+  const img=new Image();
+  job.image=img;
+  img.onload=()=>{
+   if(drawings.get(key)!==job)return;
+   try{
+    const projection=unpack(img,meta);
+    plates.set(key,projection);
+    // Bound detailed images separately from the small map poses.
+    if(key.endsWith('-view')){
+     const big=Array.from(plates.keys()).filter(k=>k.endsWith('-view'));
+     if(big.length>6)plates.delete(big[0])
+    }
+    broken.delete(key)
+   }catch{broken.add(key)}
+   finish(key,job)
+  };
+  img.onerror=()=>{broken.add(key);finish(key,job)};
+  img.src='data:image/png;base64,'+png
+ }
+ function finish(key,job){
+  if(drawings.get(key)!==job)return;
+  clearTimeout(job.timer);job.node.remove();drawings.delete(key);
+  if(broken.has(key)&&wanted.has(key)&&!ready(wanted.get(key)))request(key+'-view');
+  refresh()
+ }
+ function request(key){
+  if(plates.has(key)||drawings.has(key)||broken.has(key))return;
+  const node=document.createElement('script'),job={node};
+  const fail=()=>{if(drawings.get(key)===job){broken.add(key);finish(key,job)}};
+  node.onload=()=>{if(!job.image)fail()};
+  node.onerror=fail;
+  job.timer=setTimeout(fail,24000);
+  drawings.set(key,job);
+  node.src='assets/portraits/'+key+'.js?v=582';node.async=true;
+  document.head.append(node)
+ }
+ function ready(q){return !!(q&&active&&encoded.get(q.type)?.items.has(q.variant))}
+ function accept(set){
+  if(custom)return;
+  encoded.set(set.key,validate(set));failed.delete(set.key);refresh()
+ }
+ function original(type){
+  if(encoded.has(type)||pending.has(type)||failed.has(type))return;
+  const tag=document.createElement('script');pending.set(type,tag);
+  const done=()=>{
+   if(pending.get(type)!==tag)return;
+   clearTimeout(timer);tag.remove();pending.delete(type);
+   if(!encoded.has(type))failed.add(type);
+   // A partial installation must still show the corresponding game pose.
+   for(const row of wanted.values())if(row.type===type&&!ready(row))want(row,row.detail);
+   refresh()
+  };
+  // Do not replace a game pose with a drawing during a slow local read.
+  setTimeout(()=>{
+   if(pending.get(type)!==tag||encoded.has(type))return;
+   for(const row of wanted.values())if(row.type===type)request(row.variant)
+  },220);
+  const timer=setTimeout(done,16000);
+  tag.src='assets/local/'+type+'.js?v=582';tag.async=true;
+  tag.onerror=tag.onload=done;
+  document.head.append(tag)
+ }
+ function want(row,detail){
+  if(!row||!poses.has(row.variant)||!Object.hasOwn(expected,row.type))return;
+  const {type,variant}=row;
+  if(active&&installed&&!custom)original(type);
+  if(ready(row)||active&&pending.has(type))return;
+  request(variant);
+  if(detail||broken.has(variant))request(variant+'-view')
+ }
+ function need(rows){
+  wanted.clear();
+  for(const {type,variant}of rows)wanted.set(variant,{type,variant});
+  for(const row of wanted.values())want(row,false)
+ }
+ function illustration(q,large){
+  const id=q.variant;
+  if(large&&!ready(q)){
+   const record=wanted.get(id);
+   if(record)record.detail=true;
+   want(q,true)
+  }
+  return (large&&plates.get(id+'-view'))||plates.get(id)||plates.get(id+'-view')
+ }
+ function label(row){
+  if(ready(row))return '游戏模型';
+  if(plates.has(row.variant)||plates.has(row.variant+'-view'))return '游戏造型';
+  return broken.has(row.variant)?'图像未载入':'载入中…'
+ }
+ function retry(){
+  failed.clear();broken.clear();
+  for(const row of wanted.values())want(row,row.detail);
+  refresh()
+ }
+ function filter(source){
   requireData(source?.version==='SH2-atlas-1'&&source.sets);
   const loaded=new Map();
   for(const k of Object.keys(expected)){
    requireData(source.sets[k]?.key===k);
    loaded.set(k,validate(source.sets[k]))
   }
-  custom=true;active=true;encoded.clear();failed.clear();
-  for(const [k,v] of loaded)encoded.set(k,v);
-  refresh()
+  return loaded
+ }
+ function use(bundle,text,retained){
+  encoded.clear();failed.clear();
+  for(const [k,v] of bundle)encoded.set(k,v);
+  imported=text;custom=true;active=true;saved=retained;restoring=false;
+  retry()
+ }
+ function storage(action,body){
+  // Read or store only the explicitly selected, validated data file.
+  return new Promise((resolve,reject)=>{
+   const open=indexedDB.open(storageKey,1);
+   open.onupgradeneeded=()=>open.result.createObjectStore('library');
+   open.onerror=open.onblocked=()=>reject(Error('无法打开浏览器存储'));
+   open.onsuccess=()=>{
+    const db=open.result;
+    try{
+     const tx=db.transaction('library',action==='get'?'readonly':'readwrite');
+     const store=tx.objectStore('library');
+     const op=action==='put'?store.put(body,'selected'):action==='delete'?store.delete('selected'):store.get('selected');
+     tx.oncomplete=()=>{db.close();resolve(op.result)};
+     tx.onabort=()=>{db.close();reject(tx.error)}
+    }catch(e){db.close();reject(e)}
+   }
+  })
+ }
+ let serial=0;
+ async function load(file){
+  requireData(file&&file.size>2048&&file.size<32*1024*1024);
+  const body=await file.text(),bundle=filter(JSON.parse(body));serial++;
+  if(saved)await forget();
+  use(bundle,body,false)
+ }
+ async function remember(){
+  if(!imported)return;
+  const text=imported;
+  await storage('put',text);
+  try{localStorage.setItem(storageKey,'1')}
+  catch(e){await storage('delete');throw e}
+  saved=true;imported=null;refresh()
+ }
+ async function forget(){
+  serial++;await storage('delete');
+  try{localStorage.removeItem(storageKey)}catch{}
+  saved=false;imported=null;custom=false;active=installed;encoded.clear();cache.clear();
+  retry()
+ }
+ async function restore(){
+  try{if(localStorage.getItem(storageKey)!=='1')return}catch{return}
+  const ticket=++serial;restoring=true;
+  try{
+   const text=await storage('get');
+   if(ticket!==serial)return;
+   requireData(typeof text==='string'&&text.length<32*1024*1024);
+   use(filter(JSON.parse(text)),null,true)
+  }catch{
+   if(ticket===serial){try{localStorage.removeItem(storageKey)}catch{}}
+  }finally{restoring=false;refresh()}
  }
  function toggle(v){
-  active=!!v&&(installed||custom);failed.clear();refresh()
+  active=!!v&&(installed||custom);retry()
  }
- return {accept,need,load,toggle,resolve,get active(){return active},get available(){return installed||custom},get failed(){return failed.size>0},
-  get revision(){return revision},get loading(){return active&&!!pending.size},
-  subscribe(fn){subscribers.add(fn);return ()=>subscribers.delete(fn)},
-  ready:q=>active&&encoded.get(q.type)?.items.has(q.variant)}
+ restore();
+ return {accept,plate,need,load,toggle,resolve,illustration,ready,label,retry,remember,forget,
+  get active(){return active},get available(){return installed||custom},
+  get canRemember(){return !!imported&&!saved&&typeof indexedDB!=='undefined'},
+  get saved(){return saved},
+  get failed(){return !!(active&&failed.size)||[...wanted.keys()].some(k=>broken.has(k)||broken.has(k+'-view'))},
+  get revision(){return revision},get loading(){return restoring||!!drawings.size||active&&!!pending.size},
+  subscribe(fn){subscribers.add(fn);return ()=>subscribers.delete(fn)}
+ }
 })();

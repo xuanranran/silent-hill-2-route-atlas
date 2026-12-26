@@ -7,7 +7,7 @@ for(const f of ['data','routes','rooms'])vm.runInContext(read(f+'.js'),sandbox);
 const {BOOK,PLATES,WALK_FLOORS,ROOMS}=sandbox.window;
 for(const f of ['figures3d','pieces3d','enemy3d','belt3d','building','walk','app'])new vm.Script(read(f+'.js'));
 const index=read('index.html');
-assert(index.includes('app.js?v=581')&&index.includes('south.js?v=580')&&index.includes('id="modelBelt"'));
+assert(index.includes('app.js?v=582')&&index.includes('south.js?v=580')&&index.includes('id="modelBelt"'));
 assert(!index.includes('src="figures3d')&&!index.includes('src="walk.js'));
 const rooms=JSON.parse(read('enemy3d.js').match(/const town=(.*);/)[1]);
 const seen=new Set(),spawns=new Set(),kinds=new Set(),coverage=new Set(),variants=new Set();
@@ -63,3 +63,32 @@ assert(PLATES[97].foes.every(([uid])=>symbols.get(uid)!=='mandarin'));
 assert(PLATES[99].foes.some(([uid])=>symbols.get(uid)==='mandarin'));
 assert(WALK_FLOORS.hospital.sections.find(q=>q.key==='53-r').foes.length===1);
 console.log({cutaways:count,initial:spawns.size,points:seen.size,links,kinds:kinds.size,variants:variants.size,panels,phases});
+
+// Cover all mapped poses, I7's post-impact stance and the spare late pose.
+{
+ const reader=read('figures3d.js'),art=read('pieces3d.js');
+ assert(!reader.includes('function make(')&&!reader.includes('lathe('));
+ assert(!read('enemy3d.js').includes('轻量模型'));
+ const catalogue=Object.values(vm.runInNewContext('('+art.match(/const expected=(\{[\s\S]*?\});/)[1]+')')).flatMap(t=>t.split(' '));
+ assert.equal(new Set(catalogue).size,27);
+ assert([...variants,'bossStanding'].every(q=>catalogue.includes(q)));
+ const folder='assets/portraits/';
+ assert.equal(fs.readdirSync(path.join(dir,folder)).filter(f=>f.endsWith('.js')).length,54);
+ for(const key of catalogue)for(const postfix of ['','-view']){
+  const id=key+postfix;
+  const source=read(folder+id+'.js');
+  const m=source.match(/^'use strict';\s*window\.LocalPieces\.plate\((.*)\);\s*$/);
+  assert(m,id);
+  const [pose,info,text]=JSON.parse('['+m[1]+']');
+  assert.equal(pose,id);
+  assert.deepEqual(Object.keys(info).sort(),['lo','n','points','tiles']);
+  const buf=Buffer.from(text,'base64');
+  assert.equal(buf.readUInt32BE(0),0x89504e47);
+  assert.equal(buf.subarray(12,16).toString(),'IHDR');
+  const w=buf.readUInt32BE(16),h=buf.readUInt32BE(20);
+  assert(w>0&&w<=520&&h>0&&h<10000);
+  assert(info.points>50&&info.points<=250000&&info.n>50&&info.n<=245);
+  assert(info.tiles.every(([a,x,y,width,height,at])=>a>=0&&a<=2&&width*2<=w&&x>=0&&y>=0&&at+height<=h))
+ }
+ console.log('Game appearance · 27 poses · 54 colour/depth plates')
+}

@@ -239,7 +239,9 @@ html:has(#walk[open]),html:has(#building[open]){overflow:hidden}
 .foeSizes3d span,.foeSources3d span{font:12px/1.4 Body,sans-serif;color:#cbd8ce;margin-right:6px}
 :is(#walk,#building) .foeTypes3d button{display:flex;align-items:center;gap:6px;font-weight:normal}
 :is(#walk,#building) .foeTypes3d button[aria-pressed=true]{background:#52382a;color:#ffe3c8;border-color:#c2875b}
-.foeTypes3d img{height:19px;width:15px;object-fit:contain}
+.foeTypes3d canvas{width:23px;height:23px}
+.foeSources3d b{color:#aef1d6;font-size:13px}
+:is(#walk,#building) .foeFoot3d button[data-expand]:not(:disabled):hover{color:#342213;background:#ffdab2}
 .foeTypes3d b{font-size:11px;font-weight:500}
 .foeSources3d{padding-top:11px;border-top:1px solid #405749;flex-wrap:wrap}
 :is(#walk,#building) .foeSources3d [data-import]{color:#a9f0d1;margin-left:auto}
@@ -346,3 +348,9 @@ html:has(#walk[open]),html:has(#building[open]){overflow:hidden}
  .wardSwitch b{font-size:11px}
  #walk .wardSwitch button{min-height:29px;font-size:11px}
 }
+/* The web view always uses the game pose. The original mesh pack is optional. */
+:is(#walk,#building) .foeDrawer3d :is([data-remember],[data-forget],[data-retry]){width:100%;margin-bottom:7px;font-size:12px}
+:is(#walk,#building) .foeDrawer3d [data-remember]{background:#25463e;color:#adf4d9}
+.foeLine3d canvas[data-art=plate],.foeLine3d canvas[data-art=mesh]{border-radius:6px;background:radial-gradient(ellipse,#526357,#293f37)}
+.foeDetail3d canvas[data-art=mesh],.foeDetail3d canvas[data-art=plate]{background:radial-gradient(ellipse at 50% 43%,#4d6055,#283b36 64%,#172923)}
+@media(max-width:480px){:is(#walk,#building) .foeSources3d{gap:4px}:is(#walk,#building) .foeSources3d span{margin-right:1px}}

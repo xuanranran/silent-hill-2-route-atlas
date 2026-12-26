@@ -1147,7 +1147,7 @@ const FloorTour=(()=>{
   if(cache.has(name))return cache.get(name);
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
-   const url=name+'?v=581';
+   const url=name+'?v=582';
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
    node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};

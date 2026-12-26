@@ -38,7 +38,7 @@ window.FoeDeck=(()=>{
   input.type='file';input.hidden=true;input.accept='.sh2models,application/json,application/octet-stream';input.setAttribute('aria-label','选择本机模型包');
   pane.append(drawer,card,input);button.hidden=false;button.setAttribute('aria-controls',drawer.id);
   let page=null,sheetKey='',area='',sources=[],stages=[],mode='route',phase=0,live=true;
-  let route=[],all=[],rows=[],active=[],chosen=null,hover=null,hit=[],cardKey='',drag=null,status='';
+  let route=[],all=[],rows=[],active=[],chosen=null,hover=null,hit=[],cardKey='',cardVersion=-1,drag=null,status='';
   let yaw=-.63,tilt=.27,expanded=false,zoom=1,modelFrame=0;
   const gestures=new Map();
   const disabled=()=>new Set(options.off||(state.riskLayer==='off'?keys:state.hiddenIcons.filter(k=>keys.includes(k))));
@@ -75,7 +75,7 @@ window.FoeDeck=(()=>{
   function count(){
    const n=active.length;
    button.dataset.count=String(n);button.dataset.scope=mode;button.dataset.phase=String(phase);
-   button.dataset.source=LocalPieces.active?'local':'guide';
+   button.dataset.source=LocalPieces.active?'local':'game';
    button.innerHTML='敌人 <b>'+(!rows.length&&page?.storyFoes?.length?'剧情':n+'<span> 处</span>')+'</b>';
    button.setAttribute('aria-label','立体敌情，'+sourceName()+' '+n+' 处');
    button.setAttribute('aria-expanded',String(!drawer.hidden))
@@ -87,7 +87,7 @@ window.FoeDeck=(()=>{
    if(chosen&&!active.includes(chosen))reset();
    hit=[];hover=null;count();
    if(!drawer.hidden)list();
-   LocalPieces.need(active.map(q=>q.type));
+   LocalPieces.need(active);
    host.redraw()
   }
   function bind(plan,name,key,origin){
@@ -128,7 +128,11 @@ window.FoeDeck=(()=>{
    const title='<div class="foeHeader3d"><b>'+esc(area)+'</b><button type="button" data-all>'+(!allTypes.length?'全显':allTypes.every(t=>!off.has(t))?'全隐':'全显')+'</button><button type="button" data-close aria-label="收起敌情">×</button></div>';
    const tabs='<div class="foeScope3d" role="group" aria-label="敌人范围">'+scope.map(([k,t])=>'<button type="button" data-range="'+k+'"'+pressed(mode===k)+'>'+t+'</button>').join('')+'</div>';
    const sizes='<div class="foeSizes3d"><span>模型大小</span>'+[[.74,'小'],[1,'标准'],[1.32,'大']].map(([k,v])=>'<button type="button" data-size="'+k+'"'+pressed(k===options.size)+'>'+v+'</button>').join('')+'</div>';
-   const types='<div class="foeTypes3d">'+allTypes.map(t=>'<button type="button" data-type="'+t+'"'+pressed(!off.has(t))+'><img alt="" src="'+esc(labels[t].src)+'">'+esc(labels[t].title)+' <b>'+(counts[t]||0)+'</b></button>').join('')+'</div>';
+   const icons=new Map();
+   for(const q of active)if(!icons.has(q.type))icons.set(q.type,q);
+   const types='<div class="foeTypes3d">'+allTypes.map(t=>'<button type="button" data-type="'+t+'"'+pressed(!off.has(t))+'>'+
+    (icons.has(t)?'<canvas width="52" height="52" aria-hidden="true"></canvas>':'')+
+    esc(labels[t].title)+' <b>'+(counts[t]||0)+'</b></button>').join('')+'</div>';
    const phases=mode==='zone'?'<div class="foePhases3d">'+stages.map((q,i)=>'<button type="button" data-zone="'+i+'"'+pressed(i===phase)+'>'+esc(q.title)+'</button>').join('')+'</div>':'';
    const list=active.map((q,i)=>{
     const name=esc(q.name),sub=[segment(q),q.place,label(q)].filter(Boolean).join(' · ');
@@ -139,14 +143,22 @@ window.FoeDeck=(()=>{
    const hints=mode==='floor'?'包括支路和未确认会启用的点位。':mode==='zone'?stages[phase]?.hint||'':'沿线只取每条配置的一个位置。';
    const description=sheetKey.startsWith('88-')?'同一首领在不同地点出场，按位置分别标记。':hints;
    const local=LocalPieces.available;
-   const models='<div class="foeSources3d"><span>造型</span><button type="button" data-art="guide"'+pressed(!LocalPieces.active)+'>轻量</button>'+
-    (local?'<button type="button" data-art="local"'+pressed(LocalPieces.active)+'>游戏模型</button>':'')+'<button type="button" data-import>'+(local?'换模型包':'载入本机模型包')+'</button></div>';
-   const msg=status||(LocalPieces.active&&LocalPieces.failed?'部分原型未能加载，已使用轻量造型。':LocalPieces.loading?'正在读取本机模型…':!local?'可选择 .sh2models 文件。仅在本页读取，不上传。':'');
-   drawer.innerHTML=title+tabs+phases+sizes+types+models+(msg?'<p class="modelNotice3d" role="status">'+esc(msg)+'</p>':'')+
+   const models='<div class="foeSources3d">'+(local?
+    '<button type="button" data-art="game"'+pressed(!LocalPieces.active)+'>游戏造型</button>'+
+    '<button type="button" data-art="local"'+pressed(LocalPieces.active)+'>本机高清</button>':'<b>游戏造型</b>')+
+    '<button type="button" data-import>'+(local?'换模型包':'载入本机模型包')+'</button></div>';
+   const retain=LocalPieces.saved?'<button type="button" data-forget>移除已保存的模型包</button>':
+    LocalPieces.canRemember?'<button type="button" data-remember>在此浏览器记住模型包</button>':'';
+   const retry=LocalPieces.failed?'<button type="button" data-retry>重试加载</button>':'';
+   const msg=LocalPieces.failed?'部分造型未能完整载入，点重试可重新读取。':status||
+    (LocalPieces.loading?'正在载入游戏造型…':LocalPieces.saved?'已保存在此浏览器，清除网站数据后需重新选择。':
+     !local?'可选用 .sh2models 查看高清模型。文件只在本机读取。':'');
+   drawer.innerHTML=title+tabs+phases+sizes+types+models+retain+retry+(msg?'<p class="modelNotice3d" role="status">'+esc(msg)+'</p>':'')+
     '<div class="foeCount3d">'+esc(sourceName())+'　'+active.length+' / '+rows.length+' 处</div><p>'+esc(description)+'标记表示可能出现的位置。</p>'+
     (list||'<p class="foeEmpty3d">'+esc(empty)+'</p>')+
     (note&&active.length?'<p>'+esc(note)+'</p>':'');
-   drawer.querySelectorAll('.foeLine3d canvas').forEach((c,i)=>FieldFigures.preview(c,active[i],-.65,.32,true));
+   drawer.querySelectorAll('.foeTypes3d canvas').forEach(c=>FieldFigures.preview(c,icons.get(c.parentElement.dataset.type),undefined,undefined,true));
+   drawer.querySelectorAll('.foeLine3d canvas').forEach((c,i)=>FieldFigures.preview(c,active[i],undefined,undefined,true));
    drawer.scrollTop=old
   }
   function select(row){
@@ -155,7 +167,8 @@ window.FoeDeck=(()=>{
     mode=route.includes(row)?'route':'floor';
     const off=disabled();off.delete(row.type);options.off=[...off];apply()
    }
-   host.closePins();visible(false);hover=null;chosen=row;cardKey='';yaw=-.63;tilt=.27;expanded=false;zoom=1;
+   host.closePins();visible(false);hover=null;chosen=row;cardKey='';[yaw,tilt]=FieldFigures.view(row);expanded=false;zoom=1;
+   LocalPieces.illustration(row,true);
    host.focus(row);host.redraw();
    return true
   }
@@ -179,9 +192,9 @@ window.FoeDeck=(()=>{
    const q=number();
    if((!record&&!expanded)||!q||!drawer.hidden){card.hidden=true;return}
    const locked=!!chosen,point=record?.group||[q];
-   const key=[q.uid,q.slot,+locked,LocalPieces.revision,point.map(t=>t.id).join(',')].join('/');
+   const key=[q.uid,q.slot,+locked,point.map(t=>t.id).join(',')].join('/');
    if(key!==cardKey){
-    cardKey=key;
+    cardKey=key;cardVersion=LocalPieces.revision;
     card.classList.toggle('large',expanded);
     const same=point.length>1&&locked?'<button type="button" data-next="'+point[(point.indexOf(q)+1)%point.length].id+'">附近 '+point.length+' 处 · 下一处 ›</button>':'';
     const match=route.find(v=>v.uid===q.uid);
@@ -189,12 +202,18 @@ window.FoeDeck=(()=>{
     const story=[segment(q),q.place,label(q)].filter(Boolean).join(' · ');
     const name=esc(q.name);
     card.classList.toggle('locked',locked);
-    card.innerHTML='<div class="foeHead3d"><b>'+name+'</b><span>'+esc(LocalPieces.ready(q)?'游戏模型':'轻量模型')+'</span>'+
+    card.innerHTML='<div class="foeHead3d"><b>'+name+'</b><span>'+esc(LocalPieces.label(q))+'</span>'+
      (locked?'<button type="button" data-close aria-label="关闭敌人详情">×</button>':'')+'</div>'+
      (locked?'<canvas width="'+(expanded?920:372)+'" height="'+(expanded?780:256)+'" tabindex="0" title="拖动旋转，滚轮或双指缩放" aria-label="立体模型，拖动或方向键旋转，滚轮或双指缩放"></canvas>':'')+
      '<div class="foeSpot3d">'+esc(story)+'</div><p>'+esc(texts(q))+'</p>'+
      (locked?'<div class="foeFoot3d">'+(expanded?'<span>拖动旋转 · 双指或滚轮缩放</span><button type="button" data-reset>复位</button>':same+switchPoint)+
      '<button type="button" data-expand>'+ (expanded?'收起':'放大模型')+'</button>'+(expanded?'':'<button type="button" data-home>回走线</button>')+'</div>':'');
+    if(locked)look(q)
+   }else if(cardVersion!==LocalPieces.revision){
+    // A sharper image can arrive while the pointer is held. Keep the
+    // canvas, keyboard focus, drag origin and zoom throughout the swap.
+    cardVersion=LocalPieces.revision;
+    card.querySelector('.foeHead3d span').textContent=LocalPieces.label(q);
     if(locked)look(q)
    }
    card.hidden=false;
@@ -293,7 +312,16 @@ window.FoeDeck=(()=>{
     return
    }else if('size'in d)options.size=+d.size;
    else if('import'in d){input.value='';input.click();return}
-   else if('art'in d){LocalPieces.toggle(d.art==='local');LocalPieces.need(active.map(q=>q.type));return}
+   else if('art'in d){LocalPieces.toggle(d.art==='local');return}
+   else if('retry'in d){LocalPieces.retry();return}
+   else if('remember'in d||'forget'in d){
+    v.disabled=true;
+    const keep='remember'in d;
+    const job=keep?LocalPieces.remember():LocalPieces.forget();
+    job.then(()=>{status=keep?'已记住模型包。下次打开会自动载入。':'已移除浏览器中的模型包。'},
+     ()=>{status=keep?'暂时无法保存到本机。本页仍可使用已选模型。':'暂时无法移除，请稍后再试。'}).finally(()=>{if(live)list()});
+    return
+   }
    else{
     const off=disabled(),set='type'in d?[d.type]:keys;
     const none='type'in d?off.has(d.type):all.some(q=>off.has(q.type))||!all.length;
@@ -305,7 +333,7 @@ window.FoeDeck=(()=>{
   input.onchange=async()=>{
    const f=input.files[0];if(!f)return;
    status='正在读取本机模型包…';list();
-   try{await LocalPieces.load(f);status='已在本页载入本机模型。'}
+   try{await LocalPieces.load(f);status='已载入本机高清模型。仅在本页使用，除非选择记住。'}
    catch{status='无法识别这个模型包，请使用配套的 .sh2models 文件。'}
    if(live){list();host.redraw()}
   };
@@ -313,7 +341,7 @@ window.FoeDeck=(()=>{
    const b=e.target.closest('button');if(!b)return;
    if(b.hasAttribute('data-expand')){maximize(!expanded);return}
    if(b.hasAttribute('data-other')){focusById(chosen.id,+b.dataset.other);return}
-   if(b.hasAttribute('data-reset')){yaw=-.63;tilt=.27;zoom=1;look(chosen);return}
+   if(b.hasAttribute('data-reset')){[yaw,tilt]=FieldFigures.view(chosen);zoom=1;look(chosen);return}
    if(b.hasAttribute('data-home')){clear();host.home()}
    else if(b.hasAttribute('data-next'))focusById(+b.dataset.next);
    else clear()
