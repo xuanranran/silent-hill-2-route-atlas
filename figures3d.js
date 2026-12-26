@@ -80,16 +80,16 @@ window.FieldFigures=(()=>{
  // Rasterize only the volume occupied by a figure. The per-pixel depth test
  // keeps crossed limbs and cage bars correct from either side. Cached poses
  // are reused during playback, panning and the continuously scrolling arrows.
- function render(id,stance,yaw,up,pitch,tilt,size,detail=false,row){
-  const tier=detail||size>=174;
-  const use=LocalPieces.ready(row);
-  const source=use?LocalPieces.resolve(row,tier):LocalPieces.illustration(row,detail);
+ function render(id,stance,yaw,up,pitch,tilt,size,detail=false,row,coarse=false){
+  const tier=!coarse&&(detail||size>=174);
+  const source=LocalPieces.shape(row,detail&&!coarse);
   if(!source)return null;
-  const moving=row.clock!=null&&source.skin;
-  const mesh=moving?NurseRig.deform(source,row.clock):source;
-  const hash=[row.variant,stance,use?tier:mesh.span,Math.round(yaw*120/pi),Math.round(tilt*120/pi),
-   stance==='wall'?Math.round(up*120/pi):0,pitch,size,Number(detail)].join('_');
-  if(!moving&&cache.has(hash))return cache.get(hash);
+  const moving=row.clock!=null&&source.skin,frame=moving?Math.round(row.clock% (source.idle.seconds*1000)*.024):0;
+  const short=moving&&!detail;
+  const hash=[row.variant,stance,source.span,Math.round(yaw*120/pi),Math.round(tilt*120/pi),
+   stance==='wall'?Math.round(up*120/pi):0,pitch,size,Number(detail),short?frame+1:0].join('_');
+  if((!moving||short)&&cache.has(hash))return cache.get(hash);
+  const mesh=moving?EnemyMotion.deform(source,row.clock):source;
   const ratio=size/mesh.span;
   const uv=mesh.uv;
   const ty=Math.sin(tilt),tz=Math.cos(tilt);
@@ -165,9 +165,9 @@ window.FieldFigures=(()=>{
   edge(data,depth,W,H,detail,size);
   ctx.putImageData(img,0,0);
   const item={canvas,l,t,W,H,data};
-  if(moving)return item;
+  if(moving&&!short)return item;
   cache.set(hash,item);pixels+=W*H;
-  while((pixels>7500000||cache.size>256)&&cache.size>1){
+  while((pixels>7500000||cache.size>350)&&cache.size>1){
    const first=cache.keys().next().value,stale=cache.get(first);
    pixels-=stale.W*stale.H;cache.delete(first)
   }
@@ -176,11 +176,26 @@ window.FieldFigures=(()=>{
  // Project and draw at a fixed contact point. Size bounds keep the miniatures
  // visible at overview zoom without stretching or flattening their geometry.
  function stamp(ctx,row,at,angle,tilt,size,detail=false){
-  const factor=detail?2:size<45?2.5:2;
+  if(ctx===null){
+   const mesh=LocalPieces.shape(row);
+   if(!mesh){
+    const rect=[at[0]-6,at[1]-6,12,12];rect.hit=()=>true;return rect
+   }
+   const axes=EnemyMotion.basis(row,angle+row.yaw-pi/2,tilt,angle+row.normal);
+   const {mid,radius}=EnemyMotion.framing(mesh.box,axes,100,100);
+   const k=size/mesh.spanOriginal;
+   const box=[at[0]+(mid[0]-radius[0])*k-2,at[1]-(mid[1]+radius[1])*k-2,radius[0]*k*2+4,radius[1]*k*2+4];
+   // Only rasterize a precise hit mask on demand. Orbiting a floor uses
+   // a single GPU draw pass and no full-frame readback.
+   box.hit=(x,y,d)=>stamp(false,row,at,angle,tilt,size,detail).hit(x,y,d);
+   return box
+  }
+  const factor=detail?2:size<45?1.78:1.52;
   const r=Math.max(18,Math.round(size*factor));
-  const image=render(row.type,row.pose,angle+row.yaw,row.normal+angle,row.pitch,tilt,r,detail,row);
+  const image=render(row.type,row.pose,angle+row.yaw,row.normal+angle,row.pitch,tilt,r,detail,row,true);
   if(!image){
    const [x,y]=at;
+   if(!ctx){const r=[x-5,y-5,10,10];r.hit=()=>true;return r}
    ctx.save();ctx.beginPath();ctx.arc(x,y,3.4,0,2*pi);
    ctx.fillStyle='#94412a';ctx.strokeStyle='#f1deb9';ctx.lineWidth=1;ctx.fill();ctx.stroke();ctx.restore();
    const pending=[x-6,y-6,12,12];pending.hit=()=>true;return pending
@@ -188,7 +203,7 @@ window.FieldFigures=(()=>{
   const k=size/r;
   const [x,y]=at;
   const rect=[x+image.l*k,y+image.t*k,image.W*k,image.H*k];
-  ctx.drawImage(image.canvas,...rect);
+  if(ctx)ctx.drawImage(image.canvas,...rect);
   // On a close inspection empty space around the model should still
   // belong to the map, even inside its projected bounding box.
   rect.hit=(x,y,d)=>{
@@ -212,27 +227,30 @@ window.FieldFigures=(()=>{
   boss1:[-.65,.23],boss2:[.50,.24],boss3:[-.44,.33],boss4:[-.66,.6]
  };
  const view=row=>angles[row.variant]||[-.63,.27];
- function preview(canvas,row,rotation=view(row)[0],tilt=view(row)[1],small=false,zoom=1){
+ function preview(canvas,row,rotation=view(row)[0],tilt=view(row)[1],small=false,zoom=1,studio=false,pan=[0,0]){
   const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d');
-  const breathing=row.clock!=null&&!small;
-  const limit=breathing?(LocalPieces.ready(row)?534:425):(LocalPieces.ready(row)?820:620);
-  const s=Math.round(Math.min(limit,h*1.1)),a=rotation+pi/2;
-  const obj=render(row.type,row.pose,a,a,row.pitch,tilt,s,!small,row);
+  const drawRow=small?{...row,clock:null}:row;
+  const cap=small?84:studio?700:236;
+  const s=Math.round(Math.min(cap,h*1.15)),a=rotation+pi/2;
+  const obj=render(row.type,row.pose,a,a,row.pitch,tilt,s,!small,drawRow,!studio);
   ctx.clearRect(0,0,w,h);
-  canvas.dataset.art=LocalPieces.ready(row)?'mesh':obj?'plate':'pending';
+  canvas.dataset.art=obj?'plate':'pending';
   canvas.dataset.pose=row.variant;
   if(!obj){
    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#d0dfd6';
    ctx.font=small?'bold 22px sans-serif':'16px Body,sans-serif';
    ctx.fillText(small?'…':LocalPieces.label(row),w/2,h/2);ctx.restore();return
   }
-  // Leave room for a full breath and arm swing. A fixed target stops
-  // the camera from bobbing whenever the tip of a weapon moves.
-  const posed=row.type==='nurse'&&row.pose==='floor'&&!small;
-  const k=(posed?Math.min((w-12)/(s*1.36),(h-18)/(s*1.19)):Math.min((w-14)/obj.W,(h-17)/obj.H))*zoom;
-  const x=posed?w*.5+obj.l*k:(w-obj.W*k)/2;
-  const y=posed?h*.5+(obj.t+s*.47*Math.cos(tilt))*k:(h-obj.H*k)/2;
-  ctx.drawImage(obj.canvas,x,y,obj.W*k,obj.H*k)
+  if(!small){
+   const mesh=LocalPieces.shape(row,studio);
+   const basis=EnemyMotion.basis(row,rotation,tilt);
+   const unit=mesh.spanOriginal/s;
+   const {mid,k}=EnemyMotion.framing(mesh.box,basis,w,h,zoom);
+   ctx.drawImage(obj.canvas,w/2+pan[0]+(obj.l*unit-mid[0])*k,h/2+pan[1]+(obj.t*unit+mid[1])*k,obj.W*k*unit,obj.H*k*unit)
+  }else{
+   const k=Math.min((w-7)/obj.W,(h-7)/obj.H)*zoom;
+   ctx.drawImage(obj.canvas,(w-obj.W*k)/2,(h-obj.H*k)/2,obj.W*k,obj.H*k)
+  }
  }
  return {stamp,preview,view,clear:()=>{cache.clear();pixels=0}}
 })();

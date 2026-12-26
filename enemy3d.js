@@ -24,7 +24,7 @@ window.FoeDeck=(()=>{
   const id=ids.get(uid),p=BOOK.points[id],enemy=records[uid];
   const row={id,uid,slot,pt:[x,y,level??h],h,p,entry:enemy,type:p.symbol,name:enemy.name,variant,place,pose,
    edge,level,yaw:rad(yaw),normal:rad(up),pitch,role:slot?(enemy.pts[slot-1][2]?'伏击位':'活动点'):'配置点'};
-  NurseRig.choose(row);
+  EnemyMotion.choose(row);
   return row
  }
  function city(site,spec){
@@ -34,45 +34,72 @@ window.FoeDeck=(()=>{
   }))
  }
  function mount(stage,button,host){
-  const pane=stage.parentElement,drawer=document.createElement('div'),card=document.createElement('div'),input=document.createElement('input');
+  const pane=stage.parentElement,drawer=document.createElement('div'),card=document.createElement('div');
   drawer.id=button.id+'Panel';drawer.className='foeDrawer3d';drawer.setAttribute('role','region');drawer.setAttribute('aria-label','立体敌情');
   card.className='foeDetail3d';drawer.hidden=card.hidden=true;
-  input.type='file';input.hidden=true;input.accept='.sh2models,application/json,application/octet-stream';input.setAttribute('aria-label','选择本机模型包');
-  pane.append(drawer,card,input);button.hidden=false;button.setAttribute('aria-controls',drawer.id);
+  pane.append(drawer,card);button.hidden=false;button.setAttribute('aria-controls',drawer.id);
   let page=null,sheetKey='',area='',sources=[],stages=[],mode='route',phase=0,live=true;
-  let route=[],all=[],rows=[],active=[],chosen=null,hover=null,hit=[],cardKey='',cardVersion=-1,drag=null,status='';
-  let yaw=-.63,tilt=.27,expanded=false,zoom=1,modelFrame=0;
+  let route=[],all=[],rows=[],active=[],chosen=null,hover=null,hit=[],cardKey='',cardVersion=-1,drag=null;
+  let yaw=-.63,tilt=.27,zoom=1,modelFrame=0;
   const gestures=new Map();
-  let idleFrame=0,elapsed=0,lastPaint=0,was=0,viewer=null;
-  function freezeIdle(keep=false){
-   if(idleFrame)cancelAnimationFrame(idleFrame);
-   idleFrame=0;was=0;lastPaint=0;
-   if(chosen&&!keep)delete chosen.clock
-  }
+
+  let idleFrame=0,lastPaint=0,previous=0,viewer=null,job=null,elapsed=0,cooldown=46;
+  const surface=document.createElement('canvas'),ctx=surface.getContext('2d');
+  const gpuCanvas=document.createElement('canvas');
+  gpuCanvas.className='actorGPU';gpuCanvas.setAttribute('aria-hidden','true');
+  let gpu=null;
+  try{gpu=FigureStage.context(gpuCanvas,true)}catch{}
+  surface.className='actorMotion';surface.setAttribute('aria-hidden','true');stage.append(surface);
+  if(gpu)stage.append(gpuCanvas);
+  surface.dataset.renderer=gpu?'webgl2':'canvas';
+  gpuCanvas.addEventListener('webglcontextlost',e=>{
+   if(!live)return;e.preventDefault();gpu=null;gpuCanvas.remove();surface.dataset.renderer='canvas';host.redraw()
+  });
+  const toggle=document.createElement('button');
+  toggle.type='button';toggle.className='motionToggle';
+  toggle.title='同时播放或暂停地图上所有可见敌人的原地动作';
+  const belt=pane.querySelector('#walkBelt,#modelBelt');
+  belt.after(toggle);
+  const on=q=>!q.hold&&(EnemyMotion.policy()==='all'||EnemyMotion.policy()==='focus'&&q===chosen);
+  const moving=()=>live&&!viewer&&!document.hidden&&job?.used.some(t=>on(t.q));
   function animate(now){
    idleFrame=0;
-   if(!live||document.hidden||viewer||!NurseRig.standing(chosen)||!NurseRig.enabled())return;
-   if(!drag&&now-lastPaint>=(expanded?48:60)){
-    elapsed+=was?Math.min(120,now-was):0;
-    was=now;chosen.clock=elapsed;lastPaint=now;
-    if(expanded)look(chosen);
-    else{look(chosen);host.redraw()}
+   if(!moving()){previous=0;return}
+   if(now-lastPaint>=cooldown-1&&!drag){
+    const stamp=performance.now();
+    drawActors(now);
+    if(chosen&&!card.hidden)look(chosen);
+    const effort=performance.now()-stamp;
+    const budget=gpu?(matchMedia('(pointer: coarse)').matches?32:16):(job.used.length>12?53:38);
+    cooldown=Math.min(110,Math.max(budget,cooldown*.8+effort*.36));
+    lastPaint=now
    }
-   if(drag)was=0;
-   idleFrame=requestAnimationFrame(animate)
+   resumeIdle()
   }
   function resumeIdle(){
-   if(!NurseRig.standing(chosen)||!live||document.hidden||viewer||!NurseRig.enabled()){
-    freezeIdle(true);return
+   if(!moving()){
+    cancelAnimationFrame(idleFrame);idleFrame=0;previous=0;return
    }
    if(!idleFrame)idleFrame=requestAnimationFrame(animate)
   }
-  function resetIdle(){freezeIdle();elapsed=0;resumeIdle();if(chosen)look(chosen);host.redraw()}
   function preference(){
-   cardKey='';resumeIdle();if(chosen)look(chosen);host.redraw()
+   const mode=EnemyMotion.policy();
+   const playing=mode!=='off';
+   toggle.hidden=!active.length;
+   toggle.setAttribute('aria-pressed',String(playing));
+   toggle.setAttribute('aria-label',playing?'暂停地图上的敌人动作':'开启全部敌人的原地动作');
+   toggle.innerHTML='<span>敌人</span>'+(mode==='focus'?'选中动态':'动态');
+   cardKey='';
+   if(!drawer.hidden)list();
+   resumeIdle();host.redraw()
   }
+  function setPolicy(mode){
+   for(const item of sources)item.hold=false;
+   EnemyMotion.change(mode);preference()
+  }
+  toggle.onclick=()=>setPolicy(EnemyMotion.policy()==='off'?'all':'off');
   document.addEventListener('visibilitychange',resumeIdle);
-  NurseRig.reduce.addEventListener('change',preference);
+  EnemyMotion.reduce.addEventListener('change',preference);
   const disabled=()=>new Set(options.off||(state.riskLayer==='off'?keys:state.hiddenIcons.filter(k=>keys.includes(k))));
   const label=q=>[q.role,glyphs[q.pose],q.entry.manual?'条件触发':''].filter(Boolean).join(' · ');
   const number=()=>chosen||hover;
@@ -86,12 +113,84 @@ window.FoeDeck=(()=>{
    return [story||extra||e.note||'由关卡数据定位。',more].filter(Boolean).join(' ')
   };
   const sourceName=()=>mode==='floor'?(host.city&&host.floor()<0?'整栋配置':'本层配置'):mode==='zone'?stages[phase]?.title||'当前阶段':'整段沿线';
+  const mini=document.createElement('canvas');
+  let preview=null,inspection=null,requestId=0,loadWait=0,ready='',loading=false,detailError=false;
+  function stopDetail(destroy=false){
+   clearTimeout(loadWait);requestId++;loading=false;
+   ready='';detailError=false;
+   preview?.clear();inspection?.release();inspection=null;
+   if(destroy){preview?.close();preview=null;mini.width=mini.height=1}
+  }
+  function quality(q){
+   if(q!==chosen)return LocalPieces.label(q);
+   if(ready===q.variant)return '高清原模 · GPU';
+   if(detailError)return '动态预览';
+   return loading?'载入高清…':LocalPieces.label(q)
+  }
+  function updateSource(){
+   const node=card.querySelector('.foeHead3d span');
+   if(chosen&&node)node.textContent=quality(chosen)
+  }
+  function prepare(row){
+   if(ready===row.variant&&preview||!live)return;
+   stopDetail();
+   if(!gpu)return;
+   // Rapid route changes need only the small shared diagram. A stable
+   // selection warms the full model even before opening the viewer.
+   const ticket=requestId;
+   loading=true;updateSource();
+   loadWait=setTimeout(async()=>{
+    if(!live||ticket!==requestId||row!==chosen)return;
+    const variant=row.variant;
+    let lease;
+    try{
+     lease=await FigureStage.acquire(row);
+     if(ticket!==requestId||!live||chosen!==row||row.variant!==variant){lease.release();return}
+     if(!preview){mini.width=mini.height=540;preview=FigureStage.context(mini)}
+     if(!preview)throw Error('WebGL 2');
+     preview.set(lease.data);ready=variant;
+     inspection=lease
+    }catch{
+     lease?.release();
+     if(ticket!==requestId)return;
+     detailError=true
+    }
+    loading=false;updateSource();look(row);host.redraw()
+   },300)
+  }
+  function studio(initialLook){
+   if(viewer||!chosen)return;
+   const target=chosen;
+   const switchLook=(k,remember=true)=>{
+    for(const row of sources)if(row.uid===target.uid){
+     if(remember)EnemyMotion.choose(row,k);
+     else if(row.entry.styles?.includes(k)){row.look=k;row.variant=k+(row.pose==='down'?'Down':'')}
+    }
+    LocalPieces.need(active)
+   };
+   if(initialLook)switchLook(initialLook,false);
+   const back=host.city?'#building-'+sheetKey+'-foe-'+(target.id+1):host.hash();
+   // Share decoded images, but never keep two sets of full textures on
+   // the GPU while the large viewer covers the small inspection card.
+   stopDetail();
+   viewer=ModelStudio.open(target,{
+    hash:()=>back,choose:k=>switchLook(k),
+    finish:()=>{
+     viewer=null;cardKey='';
+     if(chosen&&live){prepare(chosen);resumeIdle();host.redraw()}
+    }
+   });
+   resumeIdle()
+  }
+  function stopActors(){
+   cancelAnimationFrame(idleFrame);idleFrame=0;previous=0;job=null;hit=[];
+   ctx.clearRect(0,0,surface.width,surface.height)
+  }
   function reset(tell=true){
-   const was=chosen;
-   freezeIdle();elapsed=0;
+   const was=chosen;stopDetail();
    if(viewer){const activeViewer=viewer;viewer=null;activeViewer.close()}
-   chosen=null;hover=null;drag=null;expanded=false;zoom=1;gestures.clear();cardKey='';card.hidden=true;stage.style.cursor='';
-   if(was&&tell)host.release?.()
+   chosen=null;hover=null;drag=null;zoom=1;gestures.clear();cardKey='';card.hidden=true;stage.style.cursor='';
+   if(was&&tell)host.release?.();resumeIdle()
   }
   function clear(){reset();host.redraw()}
   function visible(show){
@@ -102,7 +201,6 @@ window.FoeDeck=(()=>{
   }
   function dismiss(){
    if(viewer){viewer.close();return true}
-   if(expanded){maximize(false);return true}
    if(!drawer.hidden){visible(false);button.focus({preventScroll:true});return true}
    if(chosen){clear();return true}
    return false
@@ -110,7 +208,7 @@ window.FoeDeck=(()=>{
   function count(){
    const n=active.length;
    button.dataset.count=String(n);button.dataset.scope=mode;button.dataset.phase=String(phase);
-   button.dataset.source=LocalPieces.active?'local':'game';
+   button.dataset.source='game';
    const scopeLabel=mode==='floor'?'本层':mode==='zone'?'阶段':stages.length?'沿线':'';
    button.innerHTML=(scopeLabel?scopeLabel+'<span class="foeScopeName">敌人</span>':'敌人')+' <b>'+(!rows.length&&page?.storyFoes?.length?'剧情':n+'<span> 处</span>')+'</b>';
    button.setAttribute('aria-label','立体敌情，'+sourceName()+' '+n+' 处');
@@ -121,8 +219,7 @@ window.FoeDeck=(()=>{
    rows=mode==='floor'?all:mode==='zone'&&zone?route.filter(t=>zone.ids.includes(t.uid)):route;
    active=rows.filter(row=>!off.has(row.type));
    if(chosen&&!active.includes(chosen))reset();
-   hit=[];hover=null;count();
-   if(!drawer.hidden)list();
+   hit=[];hover=null;count();preference();
    LocalPieces.need(active);
    host.redraw()
   }
@@ -166,6 +263,8 @@ window.FoeDeck=(()=>{
    const sizes='<div class="foeSizes3d"><span>模型大小</span>'+[[.74,'小'],[1,'标准'],[1.32,'大']].map(([k,v])=>'<button type="button" data-size="'+k+'"'+pressed(k===options.size)+'>'+v+'</button>').join('')+'</div>';
    const icons=new Map();
    for(const q of active)if(!icons.has(q.type))icons.set(q.type,q);
+   const dynamic='<div class="foeScope3d movingChoices" role="group" aria-label="敌人动态">'+EnemyMotion.options.map(([v,t])=>
+    '<button type="button" data-animate="'+v+'"'+pressed(EnemyMotion.policy()===v)+'>'+t+'</button>').join('')+'</div>';
    const types='<div class="foeTypes3d">'+allTypes.map(t=>'<button type="button" data-type="'+t+'"'+pressed(!off.has(t))+'>'+
     (icons.has(t)?'<canvas width="52" height="52" aria-hidden="true"></canvas>':'')+
     esc(labels[t].title)+' <b>'+(counts[t]||0)+'</b></button>').join('')+'</div>';
@@ -178,18 +277,10 @@ window.FoeDeck=(()=>{
    const empty=rows.length?'当前分类已隐藏。':note||((route.length===0&&all.length&&mode!=='floor')?'本段没有登记的沿线敌人。可切换到本层全部。':'没有可定位的配置。');
    const hints=mode==='floor'?'包含支路与各阶段已登记位置，实际出场时间不同。':mode==='zone'?stages[phase]?.hint||'':'沿线只取每条配置的一个位置。';
    const description=sheetKey.startsWith('88-')?'同一首领在不同地点出场，按位置分别标记。':hints;
-   const local=LocalPieces.available;
-   const models='<div class="foeSources3d">'+(local?
-    '<button type="button" data-art="game"'+pressed(!LocalPieces.active)+'>游戏造型</button>'+
-    '<button type="button" data-art="local"'+pressed(LocalPieces.active)+'>本机高清</button>':'<b>游戏造型</b>')+
-    '<button type="button" data-import>'+(local?'换模型包':'载入本机模型包')+'</button></div>';
-   const retain=LocalPieces.saved?'<button type="button" data-forget>移除已保存的模型包</button>':
-    LocalPieces.canRemember?'<button type="button" data-remember>在此浏览器记住模型包</button>':'';
-   const retry=LocalPieces.failed?'<button type="button" data-retry>重试加载</button>':'';
-   const msg=LocalPieces.failed?'部分造型未能完整载入，点重试可重新读取。':status||
-    (LocalPieces.loading?'正在载入游戏造型…':LocalPieces.saved?'已保存在此浏览器，清除网站数据后需重新选择。':
-     !local?'可选用 .sh2models 查看高清模型。文件只在本机读取。':'');
-   drawer.innerHTML=title+tabs+phases+sizes+types+models+retain+retry+(msg?'<p class="modelNotice3d" role="status">'+esc(msg)+'</p>':'')+
+
+   const retry=LocalPieces.failed?'<button type="button" data-retry>重新载入</button>':'';
+   const msg=LocalPieces.failed?'当前有图形未载入，请重试。':LocalPieces.loading?'载入动态造型…':'';
+   drawer.innerHTML=title+tabs+phases+dynamic+sizes+types+retry+(msg?'<p class="modelNotice3d" role="status">'+esc(msg)+'</p>':'')+
     '<div class="foeCount3d">'+esc(sourceName())+'　'+active.length+' / '+rows.length+' 处</div><p>'+esc(description)+'标记表示可能出现的位置。</p>'+
     (list||'<p class="foeEmpty3d">'+esc(empty)+'</p>')+
     (note&&active.length?'<p>'+esc(note)+'</p>':'');
@@ -203,10 +294,10 @@ window.FoeDeck=(()=>{
     mode=route.includes(row)?'route':'floor';
     const off=disabled();off.delete(row.type);options.off=[...off];apply()
    }
-   freezeIdle();elapsed=0;
-   host.closePins();visible(false);hover=null;chosen=row;cardKey='';[yaw,tilt]=FieldFigures.view(row);expanded=false;zoom=1;
-   LocalPieces.illustration(row,true);
-   host.focus(row);resumeIdle();host.redraw();
+   stopActors();
+   host.closePins();visible(false);hover=null;chosen=row;cardKey='';[yaw,tilt]=FieldFigures.view(row);zoom=1;
+   LocalPieces.shape(row);
+   host.focus(row);prepare(row);resumeIdle();host.redraw();
    return true
   }
   function focusById(id,slot){
@@ -216,54 +307,56 @@ window.FoeDeck=(()=>{
   }
   function look(q){
    const canvas=card.querySelector('canvas');
-   if(canvas&&q)FieldFigures.preview(canvas,q,yaw,tilt,false,zoom)
+   if(!canvas||!q)return;
+   if(preview&&ready===q.variant){
+    preview.draw(q,q.clock||0,yaw,tilt,zoom,[0,0]);
+    const ctx=canvas.getContext('2d');
+    const d=Math.min(canvas.width,canvas.height);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(mini,(canvas.width-d)*.5,(canvas.height-d)*.5,d,d);
+    canvas.dataset.pose=q.variant;canvas.dataset.art='mesh'
+   }else FieldFigures.preview(canvas,q,yaw,tilt,false,zoom)
   }
   function redrawModel(){
    if(!modelFrame)modelFrame=requestAnimationFrame(()=>{modelFrame=0;if(live&&chosen)look(chosen)})
   }
-  function maximize(value){
-   if(!chosen)return;
-   expanded=value;zoom=1;cardKey='';gestures.clear();drag=null;host.redraw()
-  }
   function detail(record){
    const q=number();
-   if((!record&&!expanded)||!q||!drawer.hidden){card.hidden=true;return}
+   if(!record||!q||!drawer.hidden){card.hidden=true;return}
    const locked=!!chosen,point=record?.group||[q];
    const key=[q.uid,q.slot,+locked,point.map(t=>t.id).join(',')].join('/');
    if(key!==cardKey){
     cardKey=key;cardVersion=LocalPieces.revision;
-    card.classList.toggle('large',expanded);
     const same=point.length>1&&locked?'<button type="button" data-next="'+point[(point.indexOf(q)+1)%point.length].id+'">附近 '+point.length+' 处 · 下一处 ›</button>':'';
     const match=route.find(v=>v.uid===q.uid);
     const switchPoint=match?.slot&&locked?'<button type="button" data-other="'+(q.slot?0:match.slot)+'">'+(q.slot?'刷出点':'沿线位置')+'</button>':'';
     const story=[segment(q),q.place,label(q)].filter(Boolean).join(' · ');
     const name=esc(q.name);
-    const widgets=locked?NurseRig.tools(q):null;
+    const widgets=locked?EnemyMotion.tools(q):null;
     card.classList.toggle('locked',locked);card.classList.toggle('hasLooks',!!q.entry.styles);
-    card.innerHTML='<div class="foeHead3d"><b>'+name+'</b><span>'+esc(LocalPieces.label(q))+'</span>'+
+    card.innerHTML='<div class="foeHead3d"><b>'+name+'</b><span>'+esc(quality(q))+'</span>'+
      (locked?'<button type="button" data-close aria-label="关闭敌人详情">×</button>':'')+'</div>'+
-     (locked?'<canvas width="'+(expanded?920:372)+'" height="'+(expanded?780:256)+'" tabindex="0" title="拖动旋转，滚轮或双指缩放" aria-label="立体模型，拖动或方向键旋转，滚轮或双指缩放"></canvas>':'')+
+     (locked?'<canvas width="372" height="256" tabindex="0" title="拖动旋转，滚轮或双指缩放" aria-label="立体模型，拖动或方向键旋转，滚轮或双指缩放"></canvas>':'')+
      '<div class="foeSpot3d">'+esc(story)+'</div><p>'+esc(texts(q))+'</p>'+
-     (locked?widgets.above+'<div class="foeFoot3d">'+widgets.actions+(expanded?'<span>拖动旋转 · 双指或滚轮缩放</span><button type="button" data-reset>复位</button>':same+switchPoint)+
-     '<button type="button" data-expand>'+ (expanded?'收起':'放大模型')+'</button>'+(expanded?'':'<button type="button" data-home>回走线</button>')+'</div>':'');
+     (locked?widgets.above+'<div class="foeFoot3d">'+widgets.actions+same+switchPoint+
+      '<button type="button" data-expand data-studio>动态原模</button><button type="button" data-home>回走线</button></div>':'');
     if(locked)look(q)
    }else if(cardVersion!==LocalPieces.revision){
     // A sharper image can arrive while the pointer is held. Keep the
     // canvas, keyboard focus, drag origin and zoom throughout the swap.
     cardVersion=LocalPieces.revision;
-    card.querySelector('.foeHead3d span').textContent=LocalPieces.label(q);
+    card.querySelector('.foeHead3d span').textContent=quality(q);
     if(locked)look(q)
    }
    card.hidden=false;
    const W=stage.clientWidth,H=stage.clientHeight,w=card.offsetWidth,h=card.offsetHeight;
-   if(expanded){card.style.transform='';return}
    const [x,y]=record.pos;
    let l=x<W*.48?W-w-12:12,t=clamp((H-h)/2,6,H-h-5);
    if(!locked){l=x+w+29<W?x+23:Math.max(6,x-w-24);t=clamp(y-h/2,8,H-h-8)}
    if(W<500&&locked){l=(W-w)*.5;t=y>H*.58?6:H-h-6}
    card.style.transform='translate('+Math.round(Math.max(4,l))+'px,'+Math.round(Math.max(3,t))+'px)'
   }
-  function paint(ctx,project,yaw0,tilt0,scale,W,H,minimal=false){
+  function paint(overlay,project,yaw0,tilt0,scale,W,H,minimal=false){
    const target=number(),candidates=[],used=[];
    let spot=null;
    for(const q of active){
@@ -284,10 +377,31 @@ window.FoeDeck=(()=>{
     used.push(row)
    }
    used.sort((a,b)=>Number(a.q===target)-Number(b.q===target)||a.pos[1]-b.pos[1]);
+   const ratio=Math.min(2,devicePixelRatio||1,Math.sqrt(4700000/Math.max(1,W*H)));
+   const sw=Math.max(1,Math.round(W*ratio)),sh=Math.max(1,Math.round(H*ratio));
+   if(surface.width!==sw||surface.height!==sh){surface.width=sw;surface.height=sh}
+   if(gpu&&(gpuCanvas.width!==sw||gpuCanvas.height!==sh)){gpuCanvas.width=sw;gpuCanvas.height=sh}
+   job={used,yaw0,tilt0,minimal,W,H,ratio};
+   const now=performance.now();
+   drawActors(now);lastPaint=now;
+   spot=hit.find(v=>v.q===target);
+   detail(spot);
+   resumeIdle();
+   return hit.map(h=>h.rect)
+  }
+  function drawActors(now){
+   if(!job)return;
+   const {used,yaw0,tilt0,minimal,W,H,ratio}=job,target=number();
+   const delta=previous?clamp(now-previous,0,140):0;
+   previous=now;elapsed+=delta;
+   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,W,H);
    hit=[];ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
    for(const record of used){
     const {q,pos:[x,y],size,group}=record;
-    if(q===target)spot=record;
+    if(on(q)){
+     if(q.clock==null)q.clock=EnemyMotion.phase(q);
+     q.clock+=delta*(q.type==='lying'&&q.pose==='crawl'?.63:1)
+    }
     const floor=!['wall','under','ceiling','high'].includes(q.pose);
     if(floor){
      ctx.beginPath();ctx.ellipse(x,y,.25*size,Math.max(2,.092*size),0,0,Math.PI*2);ctx.fillStyle='#28150e5b';ctx.fill()
@@ -305,7 +419,13 @@ window.FoeDeck=(()=>{
      ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x,y-3);ctx.lineTo(x+4,y);ctx.lineTo(x,y+3);ctx.closePath();
      ctx.fillStyle='#ffc577';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#58291d';ctx.stroke()
     }
-    const box=FieldFigures.stamp(ctx,q,record.pos,yaw0,tilt0,size);
+    record.hd=!!(gpu&&preview&&ready===q.variant&&chosen===q);
+    if(record.hd){
+     const range=size*3.4;
+     preview.draw(q,q.clock||0,yaw0+q.yaw-Math.PI*.5,tilt0,1,[0,0],{up:yaw0+q.normal});
+     ctx.drawImage(mini,x-range*.5,y-range*.5,range,range)
+    }
+    const box=FieldFigures.stamp(gpu&&LocalPieces.shape(q)?null:ctx,q,record.pos,yaw0,tilt0,size);
     const [a,b,w,h]=box;
     if(group.length>1&&!minimal){
      const sx=a+w-3,sy=b+4;
@@ -315,8 +435,11 @@ window.FoeDeck=(()=>{
     record.rect=box;hit.push(record)
    }
    ctx.restore();
-   detail(spot);
-   return hit.map(h=>h.rect)
+   if(gpu)gpu.batch(used,yaw0,tilt0,W,H);
+   surface.dataset.mode=EnemyMotion.policy();surface.dataset.detail=ready;
+   surface.dataset.count=String(used.length);
+   surface.dataset.visible=String(used.filter(t=>on(t.q)).length)
+
   }
   function pick(x,y,touch){
    if(!drawer.hidden)return null;
@@ -341,25 +464,16 @@ window.FoeDeck=(()=>{
   }
   drawer.onclick=e=>{
    const v=e.target.closest('button');if(!v)return;
-   const d=v.dataset;status='';
+   const d=v.dataset;
    if('close'in d){dismiss();return}
+   if('animate'in d){setPolicy(d.animate);return}
    if('range'in d){mode=options.scope=d.range}
    else if('actor'in d){focusById(+d.actor,+d.slot);return}
    else if('zone'in d){
     const pick=stages[+d.zone];if(pick)host.phase(pick);
     return
    }else if('size'in d)options.size=+d.size;
-   else if('import'in d){input.value='';input.click();return}
-   else if('art'in d){LocalPieces.toggle(d.art==='local');return}
    else if('retry'in d){LocalPieces.retry();return}
-   else if('remember'in d||'forget'in d){
-    v.disabled=true;
-    const keep='remember'in d;
-    const job=keep?LocalPieces.remember():LocalPieces.forget();
-    job.then(()=>{status=keep?'已记住模型包。下次打开会自动载入。':'已移除浏览器中的模型包。'},
-     ()=>{status=keep?'暂时无法保存到本机。本页仍可使用已选模型。':'暂时无法移除，请稍后再试。'}).finally(()=>{if(live)list()});
-    return
-   }
    else{
     const off=disabled(),set='type'in d?[d.type]:keys;
     const none='type'in d?off.has(d.type):all.some(q=>off.has(q.type))||!all.length;
@@ -368,30 +482,18 @@ window.FoeDeck=(()=>{
    }
    save();apply()
   };
-  input.onchange=async()=>{
-   const f=input.files[0];if(!f)return;
-   status='正在读取本机模型包…';list();
-   try{await LocalPieces.load(f);status=LocalPieces.legacy?'旧包已载入。护士使用校对后的游戏造型，原画需 5.8.3 模型包。':'已载入本机高清模型。仅在本页使用，除非选择记住。'}
-   catch{status='无法识别这个模型包，请使用配套的 .sh2models 文件。'}
-   if(live){list();host.redraw()}
-  };
   card.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
-   if(b.hasAttribute('data-artwork')&&chosen){
-    if(viewer)return;
-    freezeIdle(true);
-    viewer=ArtPages.open(chosen,()=>{viewer=null;if(chosen&&live){resumeIdle();host.redraw()}});
-    return
-   }
-   if(b.hasAttribute('data-idle')&&NurseRig.standing(chosen)){
-    NurseRig.change(!NurseRig.enabled());preference();return
+   if(b.hasAttribute('data-studio')){studio();return}
+   if(b.hasAttribute('data-idle')&&chosen){
+    if(EnemyMotion.policy()==='off')setPolicy('focus');
+    else chosen.hold=!chosen.hold;
+    preference();return
    }
    if(b.dataset.look&&chosen?.entry.styles?.includes(b.dataset.look)){
-    for(const row of sources)if(row.uid===chosen.uid)NurseRig.choose(row,b.dataset.look);
-    LocalPieces.need(active);LocalPieces.illustration(chosen,true);
-    cardKey='';resetIdle();return
+    for(const row of sources)if(row.uid===chosen.uid)EnemyMotion.choose(row,b.dataset.look);
+    LocalPieces.need(active);prepare(chosen);cardKey='';resumeIdle();host.redraw();return
    }
-   if(b.hasAttribute('data-expand')){maximize(!expanded);return}
    if(b.hasAttribute('data-other')){focusById(chosen.id,+b.dataset.other);return}
    if(b.hasAttribute('data-reset')){[yaw,tilt]=FieldFigures.view(chosen);zoom=1;look(chosen);return}
    if(b.hasAttribute('data-home')){clear();host.home()}
@@ -408,8 +510,8 @@ window.FoeDeck=(()=>{
    gestures.set(e.pointerId,[e.clientX,e.clientY]);const [a,b]=gestures.values();
    if(b&&drag.distance>1)zoom=clamp(drag.zoom*Math.hypot(b[0]-a[0],b[1]-a[1])/drag.distance,.55,3.3);
    else{
-    yaw=drag.yaw-(a[0]-drag.p[0])*(expanded?.011:.021);
-    tilt=clamp(drag.tilt-(a[1]-drag.p[1])*(expanded?.008:.013),-1.36,1.42)
+    yaw=drag.yaw-(a[0]-drag.p[0])*.021;
+    tilt=clamp(drag.tilt-(a[1]-drag.p[1])*.013,-1.36,1.42)
    }
    redrawModel()
   };
@@ -427,17 +529,17 @@ window.FoeDeck=(()=>{
    if(e.key==='ArrowLeft')yaw-=.33;else if(e.key==='ArrowRight')yaw+=.33;
    else if(e.key==='ArrowDown')tilt=Math.max(-1.2,tilt-.17);else if(e.key==='ArrowUp')tilt=Math.min(1.3,tilt+.17);
    else if(e.key==='+'||e.key==='=')zoom=Math.min(3.3,zoom*1.23);else if(e.key==='-')zoom=Math.max(.55,zoom/1.23);
-   else if(e.key==='Enter')maximize(!expanded);else return;
+   else if(e.key==='Enter')card.querySelector('[data-studio]')?.click();else return;
    e.preventDefault();e.stopPropagation();look(chosen)
   };
   button.onclick=()=>visible(drawer.hidden);
   const detach=LocalPieces.subscribe(()=>{if(live){count();if(!drawer.hidden)list();host.redraw()}});
   function close(){
-   live=false;document.removeEventListener('visibilitychange',resumeIdle);NurseRig.reduce.removeEventListener('change',preference);
+   live=false;stopDetail(true);stopActors();surface.width=surface.height=1;surface.remove();toggle.remove();gpu?.close();gpuCanvas.remove();document.removeEventListener('visibilitychange',resumeIdle);EnemyMotion.reduce.removeEventListener('change',preference);
    cancelAnimationFrame(modelFrame);detach();reset(false);hit=[];button.onclick=null;button.hidden=true;
-   drawer.remove();card.remove();input.remove();FieldFigures.clear()
+   drawer.remove();card.remove();FieldFigures.clear()
   }
-  return {bind,at,dismiss,point,tap,paint,close,clear,visible,focusById,get link(){
+  return {studio,bind,at,dismiss,point,tap,paint,close,clear,visible,focusById,get link(){
    if(!chosen)return null;
    const placed=route.find(v=>v.uid===chosen.uid);
    return {foe:chosen.id,slot:placed?.slot?chosen.slot:null}

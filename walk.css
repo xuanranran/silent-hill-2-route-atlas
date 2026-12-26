@@ -244,7 +244,6 @@ html:has(#walk[open]),html:has(#building[open]){overflow:hidden}
 :is(#walk,#building) .foeFoot3d button[data-expand]:not(:disabled):hover{color:#342213;background:#ffdab2}
 .foeTypes3d b{font-size:11px;font-weight:500}
 .foeSources3d{padding-top:11px;border-top:1px solid #405749;flex-wrap:wrap}
-:is(#walk,#building) .foeSources3d [data-import]{color:#a9f0d1;margin-left:auto}
 .foeCount3d{padding-top:10px;font:700 13px/1.6 Body,sans-serif;color:#ffccaa;border-top:1px solid #425c51}
 .foeDrawer3d p,.foeDetail3d p{font-size:12px;line-height:1.55;color:#bdcfc1;padding:3px 0 6px}
 .foeDrawer3d .foeEmpty3d{color:#f2dfa4}
@@ -348,9 +347,7 @@ html:has(#walk[open]),html:has(#building[open]){overflow:hidden}
  .wardSwitch b{font-size:11px}
  #walk .wardSwitch button{min-height:29px;font-size:11px}
 }
-/* The web view always uses the game pose. The original mesh pack is optional. */
-:is(#walk,#building) .foeDrawer3d :is([data-remember],[data-forget],[data-retry]){width:100%;margin-bottom:7px;font-size:12px}
-:is(#walk,#building) .foeDrawer3d [data-remember]{background:#25463e;color:#adf4d9}
+/* The same game pose appears in each selector. */
 .foeLine3d canvas[data-art=plate],.foeLine3d canvas[data-art=mesh]{border-radius:6px;background:radial-gradient(ellipse,#526357,#293f37)}
 .foeDetail3d canvas[data-art=mesh],.foeDetail3d canvas[data-art=plate]{background:radial-gradient(ellipse at 50% 43%,#4d6055,#283b36 64%,#172923)}
 @media(max-width:480px){:is(#walk,#building) .foeSources3d{gap:4px}:is(#walk,#building) .foeSources3d span{margin-right:1px}}
@@ -358,39 +355,12 @@ html:has(#walk[open]),html:has(#building[open]){overflow:hidden}
 .uniform{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:5px}
 .uniform button{flex:1;white-space:nowrap}
 .foeDetail3d .lookNote{font:11.5px/1.45 Body,sans-serif;color:#b8d7c9;margin:4px 0 8px;text-align:center}
-.foeFoot3d [data-artwork]{color:#f5d89f}
 .foeDetail3d:not(.large).hasLooks{width:min(313px,calc(100% - 16px))}
 :is(#walk,#building) .foeDetail3d.hasLooks:not(.large) .foeFoot3d button{padding-inline:6px;font-size:11.5px}
 .foeDetail3d.locked.large .uniform{max-width:440px;margin:0 auto}
 .foeDetail3d.locked.large .lookNote{margin:0}
 .foeDetail3d.large:not(.hasLooks) .foeFoot3d{margin-top:5px}
-dialog.artPages{padding:0;width:min(96vw,1610px);height:min(94dvh,1100px);max-width:none;max-height:none;border:1px solid #547568;background:#10201d;color:#eee8d9;overflow:hidden;border-radius:14px;margin:auto}
-dialog.artPages[open]{display:flex;flex-direction:column}
-.artPages::backdrop{background:#030a09d9}
-.artPages :is(.artTop,.artBar){background:#1c342d;display:flex;flex:none;align-items:center;gap:12px;padding:12px 17px}
-.artPages h3{font:700 18px/1.45 Body,sans-serif;margin:0}
-.artPages small,.artPages .artBar span{font:13px/1.5 Body,sans-serif;color:#b3d9c5}
-.artPages button{border:1px solid #57786e;color:#eeebdc;border-radius:7px;background:#182b26;padding:6px 13px;min-height:37px;font:13px/1.4 Body,sans-serif;cursor:pointer}
-.artPages button:not(:disabled):hover{background:#2b5246;color:#9ce9c9}
-.artPages button:disabled{opacity:.36;cursor:default}
-.artPages [data-quit]{margin-left:auto}
-.artPages .artImage{position:relative;display:grid;place-items:center;flex:1 1 0;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:#0d1716}
-.artPages .artImage img{display:block;position:absolute;object-fit:contain;max-width:none;max-height:none;pointer-events:none;transform-origin:center center}
-.artPages [hidden]{display:none!important}
-.artPages .artBar{justify-content:center;gap:7px;padding:10px}
-.artPages .artBar button{min-width:43px;line-height:1.1}
-.artPages .artBar button:not([data-fit]){font-size:19px}
-.artPages [data-minus]{margin-left:22px}
-.artPages .artStatus{max-width:min(98%,470px);padding:12px 18px;max-height:100%;overflow:auto;text-align:center}
-.artPages .artStatus b{display:block;font-size:17px}
-.artPages .artStatus p{margin:11px 0 15px;color:#c4d5cd;font-size:14px;line-height:1.65}
-.artPages [data-choose]{color:#10372d;background:#9ae9cb}
 @media(max-width:600px){
- dialog.artPages{width:100%;height:100dvh;border-radius:0;border:0}
- .artPages .artTop{gap:6px;padding:calc(10px + env(safe-area-inset-top)) 10px 9px;flex-wrap:wrap}
- .artPages h3{font-size:15px}.artPages small{font-size:11px}.artPages button{font-size:12px;padding-inline:8px}
- .artPages .artBar{gap:5px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
- .artPages .artBar button{min-width:34px}.artPages [data-minus]{margin-left:9px}
  .foeDetail3d.locked.hasLooks:not(.large){width:calc(100% - 14px);max-height:min(56%,254px);grid-template-rows:auto auto auto auto auto;grid-template-columns:31% minmax(0,1fr);row-gap:3px}
  .foeDetail3d.locked.hasLooks:not(.large) canvas{grid-row:1/5;grid-column:1;height:clamp(70px,13dvh,128px)}
  .foeDetail3d.locked.hasLooks:not(.large) .uniform{grid-row:4;grid-column:2;margin:0}
@@ -400,16 +370,105 @@ dialog.artPages[open]{display:flex;flex-direction:column}
  .foeDetail3d.locked.large .foeFoot3d span{display:none}
  .foeDetail3d.locked.large .foeFoot3d{justify-content:center}
 }
-@media(max-height:550px)and (orientation:landscape){
- .foeDetail3d.locked.large :is(.uniform,.lookNote){grid-column:2}
- .foeDetail3d.locked.large.hasLooks{grid-template-rows:auto auto auto auto auto auto;grid-template-columns:42% minmax(0,1fr);gap:4px;overflow:auto}
- .foeDetail3d.locked.large.hasLooks canvas{grid-row:1/7;max-height:100%;min-height:0}
- .foeDetail3d.locked.large.hasLooks .foeFoot3d span,.foeDetail3d.locked.large.hasLooks .lookNote{display:none}
- .artPages .artTop,.artPages .artBar{padding-block:5px}
- .artPages button{min-height:31px}
-}
 .foeScopeName{display:inline}
 @media(max-width:950px){.foeScopeName{display:none}}
 @media(max-height:550px)and (orientation:landscape){
  .foeDetail3d.locked.large.hasLooks canvas{height:clamp(94px,55dvh,260px);max-height:calc(100dvh - 138px)}
 }
+
+:is(#walk,#building) .foeDrawer3d [data-retry]{width:100%;margin-bottom:7px}
+/* Actor movement is independent of the map line, text and arrow canvases. */
+:is(#walkScene,#buildingScene) canvas:is(.actorMotion,.actorGPU){position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+:is(#building,#walk) .motionToggle{border:1px solid #5b756b;background:#142b25e8}
+:is(#building,#walk) .motionToggle[aria-pressed=true]{background:#f6d8ae;color:#402a16;border-color:#ffe1b4;font-weight:700}
+.foeScope3d.movingChoices{margin-top:4px}
+:is(#walk,#building) .foeDrawer3d .movingChoices [aria-pressed=true]{background:#f4cda4;border-color:#e9c291;color:#45260d}
+@media(max-width:1290px){#walkGesture,#modelGuide{display:none}}
+@media(max-width:1020px){.motionToggle span{display:none}}
+@media(max-width:900px){.walkLegend,.modelKey{display:none}}
+@media(max-width:760px)and (orientation:portrait){.walkLegend{display:flex}}
+@media(max-width:555px){.walkLegend,.modelKey{display:none}.walkTools,.modelDock{max-width:calc(100% - 16px)}}
+@media(max-width:370px){#walk .walkTools button,#building .modelDock button{padding-inline:5px}}
+/* The large viewer is a separate dialog so touch gestures never move a
+   concealed map. The action bar stays visible during camera manipulation. */
+dialog.figureStudio{inset:0;margin:auto;padding:0;width:min(96vw,1570px);height:min(94dvh,1140px);max-width:none;max-height:none;overflow:hidden;border-radius:16px;border:1px solid #527669;background:#152822;color:#f6ebd6}
+dialog.figureStudio[open]{display:flex;flex-direction:column;isolation:isolate}
+.figureStudio::backdrop{background:#020707dd}
+.figureStudio [hidden]{display:none!important}
+.figureStudio :is(button,select){border-radius:7px;min-height:37px;padding:6px 13px;background:#172e28ee;border:1px solid #67887c;color:#e8e8d7;font:13px/1.38 Body,sans-serif;letter-spacing:.01em;cursor:pointer;transition:background-color .12s}
+.figureStudio :is(button,select):disabled{opacity:.42;cursor:default}
+.figureStudio :is(button,select):focus-visible{outline:2px solid #a6f5dc}
+.figureStudio button[aria-pressed=true]{color:#123a2f;background:#a1ebd2;border-color:#a2f4d8;font-weight:700}
+.figureStudio button:not(:disabled):hover{background:#325449;color:#fff3dc}
+.fsHead,.fsBar,.fsOutfits,.fsAngles,.fsTools,.fsSource,.fsMark,.fsTrack{display:flex;align-items:center;gap:9px}
+.fsHead{padding:13px 19px;gap:14px;background:#1a322b;border-bottom:1px solid #48685c}
+.fsMark{height:45px;width:45px;flex:none;border:1px solid #658d7e;border-radius:10px;color:#a0eacd;justify-content:center}
+.fsMark svg{width:30px;height:30px}
+.fsLabel{flex:1;min-width:0}
+.fsLabel small{display:block;color:#95d3bd;font:12px/1.45 Body,sans-serif;letter-spacing:.18em}
+.fsLabel h2{font:700 21px/1.46 Body,sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsLabel h2 span{color:#c1d7c9;font:13px/1.4 Body,sans-serif;margin-left:12px;vertical-align:2px}
+.fsSource{color:#c7e8d8;font:13px/1.5 Body,sans-serif;margin-right:8px;white-space:nowrap}
+.fsSource i{width:7px;height:7px;border-radius:50%;background:#e6b377}
+.figureStudio[data-art=mesh] .fsSource i{background:#91ecc4;box-shadow:0 0 10px #8afaaf77}
+.fsView{position:relative;isolation:isolate;flex:1 1 0;min-height:0;overflow:hidden;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:grab;outline:none;background:radial-gradient(ellipse at 50% 42%,#52685e,#2d4740 40%,#1a302d 73%,#0d201d 100%)}
+.fsView:active{cursor:grabbing}
+.fsView canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fsFloor{position:absolute;inset:0;background:radial-gradient(ellipse 17% 2.7% at 50% 88%,#09141092,transparent);pointer-events:none}
+.fsAngles,.fsTools{position:absolute;z-index:1}
+.fsAngles{left:17px;top:17px;gap:3px;background:#0d1f1cd9;border:1px solid #66847775;border-radius:10px;padding:3px}
+.figureStudio .fsAngles button{border:0;min-height:30px;padding:4px 14px}
+.fsTools{right:17px;top:17px;flex-direction:column;gap:7px}
+.fsTools button{width:49px;padding:4px 7px}
+.fsTools :is([data-cmd=plus],[data-cmd=minus]){font:21px/1 Georgia}
+.fsReadout,.fsHint,.fsWait{pointer-events:none;position:absolute;z-index:1}
+.fsReadout{left:21px;bottom:15px;font:14px/1.55 Body,sans-serif}
+.fsReadout span{color:#f4dec6}.fsReadout small{display:block;color:#aec5b7;font:12px/1.65 Body,sans-serif}
+.fsHint{bottom:17px;right:21px;font:13px Body,sans-serif;color:#aec5b7}
+.fsWait{inset:0;display:grid;place-items:center;background:#152924c9;color:#b8e7d0;font-size:14px;padding:20px}
+.fsOutfits{padding:8px;justify-content:center;border-top:1px solid #425d51}
+.fsOutfits .uniform{margin:0;width:min(100%,484px)}
+.fsBar{border-top:1px solid #456456;padding:12px 18px 14px;gap:14px;background:#1a302b}
+.fsBar [data-cmd=play]{min-width:95px}
+.fsBar select{min-width:81px}
+.fsTrack{flex:1;min-width:0;gap:13px}
+.fsTrack span{color:#bbd0c4;font:12px ui-monospace,monospace;white-space:nowrap;min-width:10.6em;text-align:right}
+.fsBar input[type=range]{flex:1;min-width:40px;width:100%;height:26px;margin:0;cursor:pointer;accent-color:#9deacf}
+@media(max-width:860px),(max-height:590px){
+ dialog.figureStudio{border-radius:0;border:0;width:100%;height:100dvh}
+ .fsHead{padding:calc(7px + env(safe-area-inset-top)) 12px 7px;gap:8px}
+ .fsMark{width:36px;height:36px}.fsMark svg{width:24px;height:24px}
+ .fsLabel h2{font-size:17px}.fsLabel h2 span{font-size:11.5px;vertical-align:1px;margin-left:8px}.fsLabel small{font-size:11px}
+ .figureStudio :is(button,select){padding:4px 9px;font-size:12px;min-height:33px}
+ .fsBar{padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:7px}
+ .fsBar [data-cmd=play]{min-width:72px}.fsBar select{min-width:53px}
+ .fsTools{right:10px;top:10px;gap:5px}
+ .figureStudio .fsTools button{width:40px;padding:4px}
+ .figureStudio .fsTools :is([data-cmd=plus],[data-cmd=minus]){font-size:18px}
+ .fsAngles{left:10px;top:10px}.figureStudio .fsAngles button{padding:4px 10px}
+ .fsReadout{left:13px;bottom:10px;font-size:12px}.fsReadout small{font-size:11px}
+ .fsHint{bottom:11px;right:14px;font-size:11px}
+}
+@media(max-width:580px){
+ .fsMark,.fsHint,.fsHead [data-cmd=close] span{display:none}
+ .fsSource{font-size:11px;margin-right:2px;gap:4px}
+ .fsLabel h2{font-size:16px}.fsLabel h2 span{display:block;margin:2px 0 0}
+ .fsLabel small{display:none}
+ .figureStudio .fsHead [data-cmd=close]{width:35px;font-size:19px;line-height:1}
+ .fsOutfits .uniform button{padding-inline:4px}
+ .fsTrack{position:relative;flex-direction:column;gap:0}.fsTrack span{margin:auto;font-size:10.5px;min-width:0;text-align:center}
+ .fsTrack input[type=range]{min-height:23px}
+ .fsBar select{padding-inline:1px;max-width:67px}
+ .fsReadout{bottom:7px}
+}
+@media(max-height:485px) and (orientation:landscape){
+ .fsHead{padding-block:4px}.fsLabel h2{font-size:15px}.fsLabel small,.fsHint{display:none}
+ .fsOutfits,.fsBar{padding-block:4px}.figureStudio .fsOutfits button{min-height:28px}
+ .fsAngles{left:6px;top:7px;flex-direction:column}.figureStudio .fsAngles button{padding:3px 8px;min-height:25px}
+ .fsTools{right:7px;top:7px;gap:3px}.figureStudio .fsTools button{min-height:28px}
+ .fsReadout{bottom:6px;left:9px}
+}
+
+.figureStudio .fsLink{position:absolute;top:70px;right:5%;width:min(90%,570px);z-index:10;padding:12px;border-radius:5px;color:#e0ffee;background:#18352c;font-size:14px}
+@media(max-width:580px){.figureStudio .fsSource{max-width:115px;white-space:normal}.figureStudio [data-cmd=copy]{white-space:nowrap;padding-inline:7px}}
+@media(max-width:370px){.fsSource i{display:none}.figureStudio .fsSource{max-width:68px;line-height:1.25}}

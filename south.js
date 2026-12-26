@@ -313,7 +313,7 @@ const Building=(()=>{
   if(pending)return pending;
   pending=new Promise(resolve=>{
    const node=document.createElement('script');
-   node.src='building.js?v=580';node.async=true;
+   node.src='building.js?v=590';node.async=true;
    node.onerror=()=>{node.remove();resolve(false)};
    node.onload=()=>resolve(!!window.BuildingView);
    document.head.append(node)
@@ -358,13 +358,13 @@ const Building=(()=>{
   opener=null;source='';resumeFlow()
  }
  function follow(){
-  const m=/^#building-(saul|motel|theater)(?:-step-(\d+))?$/.exec(location.hash);
+  const m=/^#building-(saul|motel|theater)(?:-step-(\d+)|-foe-(\d+)-model)?$/.exec(location.hash);
   if(opened())leave(false);
   if(!m)return false;
   const k=m[1];
   if(RoomGuide.opened())RoomGuide.leave(false);
   go(sites[k]-1);
-  open(k,Math.max(0,(+m[2]||1)-1));
+  open(k,m[3]?{studio:true,foe:+m[3]-1}:Math.max(0,(+m[2]||1)-1));
   return true
  }
  function bind(){

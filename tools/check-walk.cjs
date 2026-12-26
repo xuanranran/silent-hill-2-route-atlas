@@ -7,7 +7,7 @@ for(const file of ['data','routes','flow','rooms'])vm.runInContext(get(file+'.js
 const script=get('walk.js');
 for(const file of ['app','south','building','pins3d','walk'])new vm.Script(get(file+'.js'));
 const html=get('index.html');
-assert(html.includes('id="walkOpen"')&&html.includes('id="walkBody"')&&html.includes('app.js?v=583'));
+assert(html.includes('id="walkOpen"')&&html.includes('id="walkBody"')&&html.includes('app.js?v=590'));
 assert(!/<script [^>]*src="(walk|pins3d|assets\/3d)/.test(html));
 assert(get('app.js').includes('assets/3d/'));assert(get('walk.css').includes('touch-action:none'));
 const {BOOK,PLATES,ROOMS,WALK_FLOORS}=box.window;

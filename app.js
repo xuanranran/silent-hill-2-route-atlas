@@ -1147,7 +1147,7 @@ const FloorTour=(()=>{
   if(cache.has(name))return cache.get(name);
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
-   const url=name+'?v=583';
+   const url=name+'?v=590';
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
    node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};
@@ -1155,7 +1155,7 @@ const FloorTour=(()=>{
   });
   cache.set(name,task);return task
  }
- function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','nurse3d.js','enemy3d.js','belt3d.js'].map(asset))}
+ function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','nurse3d.js','figure-stage.js','studio3d.js','enemy3d.js','belt3d.js'].map(asset))}
  function bookmark(key,spot){
   const extra=spot?.foe>=0?'-foe-'+(spot.foe+1)+(spot.slot!=null?'-at-'+spot.slot:''):spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.step>0?'-step-'+(spot.step+1):'';
   const detail=key==='54'&&spot?.ward?'-ward-'+spot.ward:'';
@@ -1241,7 +1241,9 @@ const FloorTour=(()=>{
  function follow(){
   if(opened())leave(false);
   const ward=/^#walk-54-ward-([123])(?=-|$)/.exec(location.hash);
-  const path=ward?location.hash.replace(ward[0],'#walk-54'):location.hash;
+  const studio=/-model(?:-(nurse(?:Ow)?[23]?))?$/.exec(location.hash);
+  const raw=ward?location.hash.replace(ward[0],'#walk-54'):location.hash;
+  const path=studio?raw.slice(0,-studio[0].length):raw;
   const m=/^#walk-(\d+)(?:-(\d+|r|b[123]))?(?:-(step|stop|pin|foe)-(\d+)(?:-at-(\d+))?)?$/.exec(path);
   if(!m||!chapters.has(+m[1]))return false;
   const i=+m[1]-1,branch=sources.includes(m[1]+'-'+m[2]),roof=i===52&&m[2]==='r';
@@ -1251,6 +1253,7 @@ const FloorTour=(()=>{
   go(i,part);
   const key=branch||roof?m[1]+'-'+m[2]:code(i,state.part);
   const where=m[3]&&+m[4]>0?{[m[3]]:+m[4]-1,slot:m[5]==null?null:+m[5]}:null;
+  if(studio&&where?.foe>=0){where.studio=true;where.look=studio[1]}
   open(key,ward?{...where,ward:+ward[1]}:where);
   return true
  }

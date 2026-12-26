@@ -576,7 +576,8 @@ window.BuildingView=(()=>{
   let j=Number.isInteger(where)?where:scene.events.findIndex(q=>q.part===where?.i&&q.slot===where?.j);
   step=-1;progress=0;playing=false;last=0;
   resetCamera();resize(true);
-  jump(j<0?0:j)
+  jump(j<0?0:j);
+  if(where?.studio&&foes.focusById(where.foe))foes.studio()
  }
  function close(){
   pause();clearInput();cancelAnimationFrame(frame);frame=0;

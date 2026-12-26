@@ -7,7 +7,7 @@ for(const f of ['data','routes','rooms'])vm.runInContext(read(f+'.js'),sandbox);
 const {BOOK,PLATES,WALK_FLOORS,ROOMS}=sandbox.window;
 for(const f of ['figures3d','pieces3d','enemy3d','belt3d','building','walk','app'])new vm.Script(read(f+'.js'));
 const index=read('index.html');
-assert(index.includes('app.js?v=583')&&index.includes('south.js?v=580')&&index.includes('id="modelBelt"'));
+assert(index.includes('app.js?v=590')&&index.includes('south.js?v=590')&&index.includes('id="modelBelt"'));
 assert(!index.includes('src="figures3d')&&!index.includes('src="walk.js'));
 const rooms=JSON.parse(read('enemy3d.js').match(/const town=(.*);/)[1]);
 const seen=new Set(),spawns=new Set(),kinds=new Set(),coverage=new Set(),variants=new Set();
@@ -81,14 +81,16 @@ console.log({cutaways:count,initial:spawns.size,points:seen.size,links,kinds:kin
   assert(m,id);
   const [pose,info,text]=JSON.parse('['+m[1]+']');
   assert.equal(pose,id);
-  assert.deepEqual(Object.keys(info).sort(),(info.pivots?['lo','n','pivots','points','tiles']:['lo','n','points','tiles']));
+  assert.deepEqual(Object.keys(info).sort(),['box','idle','lo','n','points','span','tiles']);
   const buf=Buffer.from(text,'base64');
   assert.equal(buf.readUInt32BE(0),0x89504e47);
   assert.equal(buf.subarray(12,16).toString(),'IHDR');
   const w=buf.readUInt32BE(16),h=buf.readUInt32BE(20);
-  assert(w>0&&w<=760&&h>0&&h<10000);
-  assert(info.points>50&&info.points<=250000&&info.n>50&&info.n<=245);
-  assert(info.tiles.every(([a,x,y,width,height,at])=>a>=0&&a<=2&&width*(info.pivots?3:2)<=w&&x>=0&&y>=0&&at+height<=h))
+  assert(w>0&&w<=1300&&h>0&&h<10000);
+  assert(info.points>50&&info.points<=480000&&info.n>50&&info.n<=424);
+  assert(info.idle.frames>=4&&info.idle.bones>0&&info.idle.bones<=40);
+  assert.equal(Buffer.from(info.idle.moves,'base64').length,info.idle.frames*info.idle.bones*24);
+  assert(info.tiles.every(([a,x,y,width,height,at])=>a>=0&&a<=2&&width*3<=w&&x>=0&&y>=0&&at+height<=h))
  }
  console.log('Game appearance · 31 poses · 62 colour/depth plates')
 }
@@ -116,4 +118,68 @@ console.log({cutaways:count,initial:spawns.size,points:seen.size,links,kinds:kin
  }
  assert.equal(PLATES[129].continuations[7].foes.length,1);
  console.log('Storage · one active crawling figure, three phases · nurse variants verified');
+}
+
+// Public-web and offline geometry are generated from the same render data.
+// Validate the inert numeric packets without executing asset scripts.
+{
+ const zlib=require('node:zlib');
+ const chunk=(k,json=true)=>{
+  const s=read('assets/rig/'+k+'.js');
+  assert(s.startsWith("'use strict';\nwindow.LocalPieces.detail(")&&s.endsWith(');\n'));
+  const [n,encoded]=JSON.parse('['+s.slice(s.indexOf('(')+1,-3)+']');
+  assert.equal(n,k);const bytes=Buffer.from(encoded,'base64');
+  return json?JSON.parse(zlib.inflateSync(bytes,{maxOutputLength:16*1024*1024})):bytes
+ };
+ const models=chunk('catalog');
+ assert.equal(Object.keys(models.poses).length,31);
+ assert.equal(Object.keys(models.meshes).length,21);
+ assert.equal(models.textures,53);
+ assert.equal(fs.readdirSync(path.join(dir,'assets/rig')).length,106);
+ assert(!read('pieces3d.js').includes('assets/local'));
+ assert(!read('enemy3d.js').includes('data-import'));
+ assert(!read('index.html').includes('assets/rig/'));
+ assert(!read('index.html').includes('data-local-figures'));
+ for(const f of ['figure-stage','studio3d','nurse3d'])new vm.Script(read(f+'.js'));
+ const shapes=new Map();
+ for(const [k,v]of Object.entries(models.meshes)){
+  const geom=chunk(k);
+  assert.equal(geom.n,v.points);assert.equal(geom.face,v.triangles);
+  const n=geom.n;
+  assert.equal(Buffer.from(geom.points,'base64').length,n*6);
+  assert.equal(Buffer.from(geom.normal,'base64').length,n*3);
+  assert.equal(Buffer.from(geom.uv,'base64').length,n*4);
+  if(geom.bones){
+   for(const key of ['joints','weights'])assert.equal(Buffer.from(geom[key],'base64').length,n*8);
+   const j=Buffer.from(geom.joints,'base64'),w=Buffer.from(geom.weights,'base64');
+   for(let i=0;i<j.length;i+=8){
+    let total=0;for(let h=0;h<8;h++){assert(j[i+h]<geom.bones);total+=w[i+h]}
+    assert.equal(total,255)
+   }
+  }
+  assert.equal(geom.parts.reduce((s,q)=>s+q[1],0),v.triangles);
+  for(const [i]of geom.parts)assert(v.samplers.includes(i)&&i>=0&&i<models.textures);
+  const data=Buffer.from(geom.elem,'base64'),stride=geom.wide?4:2;
+  assert.equal(data.length,v.triangles*3*stride);
+  for(let i=0;i<data.length;i+=stride)assert(data.readUIntLE(i,stride)<n);
+  shapes.set(k,v)
+ }
+ for(const [key,pose] of Object.entries(models.poses)){
+  const clip=chunk(pose.clip),shape=shapes.get(pose.body);
+  assert(clip.frames>2&&clip.seconds>0&&Number.isFinite(clip.seconds));
+  const bytes=Buffer.from(clip.palette,'base64');
+  assert.equal(bytes.length,clip.bones*clip.frames*24);
+  assert(clip.bones===shape.bones+(pose.prop?1:0));
+  assert(pose.box.every(p=>p.length===3&&p.every(Number.isFinite)));
+  assert(!pose.prop||shapes.has(pose.prop));
+  const unique=new Set(),size=clip.bones*24;
+  for(let i=0;i<bytes.length;i+=size)unique.add(bytes.subarray(i,i+size).toString('base64'));
+  assert(unique.size>=Math.min(9,clip.frames),key)
+ }
+ for(let i=0;i<models.textures;i++){
+  const img=chunk('t'+i,false);
+  assert(img.length>0&&img.length<2048000);
+  assert.equal(img.subarray(0,4).toString(),'RIFF');assert.equal(img.subarray(8,12).toString(),'WEBP')
+ }
+ console.log('31 animated forms · 21 meshes · 53 colour samplers · no manual import')
 }

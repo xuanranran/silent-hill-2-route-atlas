@@ -1043,7 +1043,8 @@ window.WalkView=(()=>{
   if(where?.fraction>0)setProgress(route.total*where.fraction);else setProgress(where?.end?route.total:steps[j].at,j);
   if(where?.foe>=0)foes.focusById(where.foe,where.slot);
   else if(where?.pin>=0)deck.focus(where.pin);
-  controls();bookmark();queue()
+  controls();bookmark();queue();
+  if(where?.studio&&foes.selected)foes.studio(where.look)
  }
  function open(data,key,where){
   model=data;pan=top=playing=false;chain=state.auto!==false;names=true;
@@ -1051,7 +1052,7 @@ window.WalkView=(()=>{
   $('walkSpeed').value=String(state.speed||1);if(!$('walkSpeed').value)$('walkSpeed').value='1';
   deck=PinDeck.deck(stage,$('walkPins'),()=>queue(false),focus,()=>{activePin=null;if(inked()&&current())bookmark()});
   foes=FoeDeck.mount(stage,$('walkFoes'),{
-   redraw:()=>queue(false),pause,focus,home:()=>fitMode('trail',true),release:()=>{activePin=null;if(inked()&&current())bookmark()},
+   hash:()=>root.dataset.anchor,redraw:()=>queue(false),pause,focus,home:()=>fitMode('trail',true),release:()=>{activePin=null;if(inked()&&current())bookmark()},
    closePins:()=>{deck.visible(false);deck.clear()},
    phase:section=>{
     pause();foes.clear();deck.clear();foes.visible(false);
