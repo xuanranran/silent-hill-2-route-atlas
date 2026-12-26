@@ -101,9 +101,11 @@ window.ModelStudio=(()=>{
    }
    if(started&&(running||turn)&&!frame)frame=requestAnimationFrame(draw)
   }
+  let address='';
   function publishAddress(){
    const anchor=host.hash()+'-model'+(row.look?'-'+row.look:'');
-   try{history.replaceState(history.state,'',anchor)}catch{}
+   address=anchor;
+   if(location.hash!==anchor)try{history.replaceState(history.state,'',anchor)}catch{}
    return 'https://xuanranran.github.io/silent-hill-2-route-atlas/?v=590'+anchor
   }
   async function copy(){
@@ -181,7 +183,8 @@ window.ModelStudio=(()=>{
    closed=true;ticket++;observer.disconnect();detach?.();cancelAnimationFrame(frame);
    document.removeEventListener('visibilitychange',visibility);contacts.clear();
    gpu?.close();gpu=null;cpu.width=glCanvas.width=1;
-   if(location.hash.includes('-model'))try{history.replaceState(history.state,'',host.hash())}catch{}
+   // A different incoming hash belongs to the next view.
+   if(location.hash===address)try{history.replaceState(history.state,'',host.hash())}catch{}
    if(dlg.open)dlg.close();
    dlg.remove();host.finish()
   }

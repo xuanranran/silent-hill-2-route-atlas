@@ -1147,7 +1147,7 @@ const FloorTour=(()=>{
   if(cache.has(name))return cache.get(name);
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
-   const url=name+'?v=590';
+   const url=name+'?v=590'+(name==='studio3d.js'?'.1':'');
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
    node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};
@@ -1167,7 +1167,9 @@ const FloorTour=(()=>{
   if(hash===location.hash)return;
   const before=location.hash,ticket=serial;
   function commit(){
-   if(!opened()||ticket!==serial||location.hash!==before)return;
+   // Resizing the floor also re-centres its selection. Only the front
+   // dialog owns the address, even if this write came from a timer.
+   if(!opened()||ticket!==serial||location.hash!==before||document.querySelector('.figureStudio[open]'))return;
    try{history.replaceState(history.state,'',hash);written=performance.now()}catch{}
   }
   const wait=440-(performance.now()-written);

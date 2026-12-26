@@ -313,15 +313,16 @@ const Building=(()=>{
   if(pending)return pending;
   pending=new Promise(resolve=>{
    const node=document.createElement('script');
-   node.src='building.js?v=590';node.async=true;
+   node.src='building.js?v=590.1';node.async=true;
    node.onerror=()=>{node.remove();resolve(false)};
    node.onload=()=>resolve(!!window.BuildingView);
    document.head.append(node)
   }).finally(()=>pending=null);
   return pending
  }
- function bookmark(id,j){
-  const dest='#building-'+id+(j>0?'-step-'+(j+1):'');
+ function bookmark(id,j,foe){
+  if(document.querySelector('.figureStudio[open]'))return;
+  const dest='#building-'+id+(foe>=0?'-foe-'+(foe+1):j>0?'-step-'+(j+1):'');
   if(dest!==location.hash)try{history.replaceState(history.state,'',dest)}catch{}
  }
  async function open(id,where){
@@ -358,13 +359,13 @@ const Building=(()=>{
   opener=null;source='';resumeFlow()
  }
  function follow(){
-  const m=/^#building-(saul|motel|theater)(?:-step-(\d+)|-foe-(\d+)-model)?$/.exec(location.hash);
+  const m=/^#building-(saul|motel|theater)(?:-step-(\d+)|-foe-(\d+)(-model)?)?$/.exec(location.hash);
   if(opened())leave(false);
   if(!m)return false;
   const k=m[1];
   if(RoomGuide.opened())RoomGuide.leave(false);
   go(sites[k]-1);
-  open(k,m[3]?{studio:true,foe:+m[3]-1}:Math.max(0,(+m[2]||1)-1));
+  open(k,m[3]?{studio:!!m[4],foe:+m[3]-1}:Math.max(0,(+m[2]||1)-1));
   return true
  }
  function bind(){

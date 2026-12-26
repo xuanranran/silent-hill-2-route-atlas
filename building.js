@@ -472,6 +472,7 @@ window.BuildingView=(()=>{
   cam.zoom=clamp(Math.max(cam.base*1.6,.48),.4,1.1);
   const [x,y]=project(q.pt,q.h);
   cam.x+=W*(W<500?.5:.65)-x;cam.y+=H*(W<500?.37:.53)-y;queue();
+  Building.bookmark(scene.id,step,q.id);
   if(changed)foes?.focusById(q.id)
  }
  function focusItem(q){
@@ -563,6 +564,7 @@ window.BuildingView=(()=>{
   scene.actors=FoeDeck.city(scene.b,scene.spec);
   foes=FoeDeck.mount(stage,$('buildingFoes'),{
    city:true,floor:()=>single,pause,redraw:()=>queue(false),home:resetCamera,
+   release:()=>{if(scene)Building.bookmark(scene.id,step)},
    closePins:()=>{deck.visible(false);deck.clear()},focus:focusEnemy,
    phase:t=>{foes.visible(false);const j=scene.events.findIndex(v=>v.part===t.start);if(j>=0)jump(j)}
   });
@@ -577,7 +579,7 @@ window.BuildingView=(()=>{
   step=-1;progress=0;playing=false;last=0;
   resetCamera();resize(true);
   jump(j<0?0:j);
-  if(where?.studio&&foes.focusById(where.foe))foes.studio()
+  if(where?.foe>=0&&foes.focusById(where.foe)&&where.studio)foes.studio()
  }
  function close(){
   pause();clearInput();cancelAnimationFrame(frame);frame=0;
