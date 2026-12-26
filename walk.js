@@ -332,6 +332,12 @@ window.WalkView=(()=>{
   }else if(view==='near'){
    const [a,b]=stepEnds();pts.push(pose(a).at,pose(b).at);
    for(const s of route.segs)if(s.start>a&&s.start<b)pts.push(s.a)
+   // Include the room's reachable encounter in the close-up, especially
+   // when the last bend goes off the side of a portrait-sized screen.
+   const ids=route.frameFoes?.[current()?.i];
+   if(ids)for(const [id,index,x,y,z]of level.actors||[]){
+    if(!index&&ids.includes(id))pts.push([x-65,y-50,z+60],[x+65,y+50,z])
+   }
   }else pts.push(...route.nodes);
   fitCache=pts;
   cam.reframe=true

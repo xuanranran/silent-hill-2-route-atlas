@@ -3,7 +3,7 @@
 // can override them. Persistence is local to this browser and opt-in.
 window.LocalPieces=(()=>{
  const expected={
-  lying:'lf lfOw lfLow lfOwLow lfDown lfOwDown',mannequin:'doll dollDown',nurse:'nurse nurseOw nurseDown nurseOwDown',
+  lying:'lf lfOw lfLow lfOwLow lfDown lfOwDown',mannequin:'doll dollDown',nurse:'nurse nurse2 nurse3 nurseOw nurseOw2 nurseDown nurseOwDown nurseOw2Down',
   creeper:'creeper',spider:'wall',mandarin:'under over',frame:'bossFrame',flesh:'bossCage bossStanding',eddie:'bossCold',
   pyramid:'sword spearA spearB',mary:'boss1 boss2 boss3 boss4'
  };
@@ -12,6 +12,30 @@ window.LocalPieces=(()=>{
  const poses=new Set(Object.values(expected).flatMap(v=>v.split(' ')));
  const plates=new Map(),drawings=new Map(),broken=new Set(),wanted=new Map();
  let active=installed,custom=false,revision=0,imported=null,restoring=false,saved=false;
+ const album=new Map(),leaves=new Map();
+ const isPage=n=>Number.isInteger(n)&&(n===15||n===16||n>=20&&n<=32);
+ function validPage(n,v){
+  return isPage(n)&&typeof v==='string'&&v.length<2200000&&v.startsWith('/9j/')&&/^[A-Za-z0-9+\/=]+$/.test(v)
+ }
+ function leaf(n,v){
+  requireData(validPage(n,v));if(!custom||!album.has(n))album.set(n,v)
+ }
+ function originalPage(n){
+  if(!isPage(n))return Promise.reject(Error('页码无效'));
+  if(album.has(n))return Promise.resolve(album.get(n));
+  if(leaves.has(n))return leaves.get(n);
+  if(!installed)return Promise.reject(Error('需要 5.8.3 本机模型包'));
+  const promise=new Promise((resolve,reject)=>{
+   const node=document.createElement('script');
+   node.src='assets/local/art/leaf-'+n+'.js?v=583';
+   node.onload=node.onerror=()=>{
+    node.remove();leaves.delete(n);
+    if(album.has(n))resolve(album.get(n));else reject(Error('原画未能载入，请检查本机模型包。'))
+   };
+   document.head.append(node)
+  });
+  leaves.set(n,promise);return promise
+ }
  const storageKey='sh2-atlas-personal-figures-1';
  function refresh(){
   revision++;cache.clear();window.FieldFigures?.clear();
@@ -29,6 +53,8 @@ window.LocalPieces=(()=>{
  }
  function validate(set){
   requireData(set&&set.version===1&&Object.hasOwn(expected,set.key)&&[192,256].includes(set.size)&&Array.isArray(set.textures)&&set.textures.length<=24);
+  // Ignore old nurse meshes attached to the wrist.
+  if(set.key==='nurse'&&set.grip!=='palm')return {items:new Map(),maps:[],side:set.size};
   const n=set.size**2;
   const maps=set.textures.map(t=>{const data=new Uint16Array(bytes(t,2,n*2));requireData(data.length===n);return data});
   const items=new Map();
@@ -43,9 +69,23 @@ window.LocalPieces=(()=>{
     for(const x of index)requireData(x<vertex.length/5);
     for(let j=0;j<vertex.length;j+=5)for(let k=0;k<3;k++)requireData(Math.abs(vertex[j+k]/32)<=Math.max(entry.span*2.8,100));
     for(const [id,count]of mesh.sections)requireData(Number.isInteger(id)&&!!maps[id]&&Number.isInteger(count)&&count>0);
-    lods.push({vertex,index,sections:mesh.sections})
+    let skin=null;
+    if(set.key==='nurse'&&entry.idle){
+     skin=new Uint8Array(bytes(mesh.skin,3,196605));
+     requireData(skin.length===vertex.length/5*3);
+     for(let t=0;t<skin.length;t+=3)requireData(skin[t]<24&&skin[t+1]<24)
+    }
+    lods.push({vertex,index,sections:mesh.sections,skin})
    }
-   items.set(key,{span:entry.span,lods})
+   let idle=null;
+   if(set.key==='nurse'&&entry.idle){
+    const {frames,seconds}=entry.idle;
+    const moves=new Int16Array(bytes(entry.idle.moves,2,73728));
+    requireData(Number.isInteger(frames)&&frames>=3&&frames<=128&&Number.isFinite(seconds)&&seconds>1&&seconds<20&&moves.length===frames*288);
+    for(const x of moves)requireData(Math.abs(x)<=8290);
+    idle={frames,seconds,moves}
+   }
+   items.set(key,{span:entry.span,lods,idle})
   }
   return {items,maps,side:set.size}
  }
@@ -60,7 +100,7 @@ window.LocalPieces=(()=>{
   for(const [id,count]of sections)for(let j=0;j<count;j++){
    geom[z++]=f[w++]*3;geom[z++]=f[w++]*3;geom[z++]=f[w++]*3;geom[z++]=id
   }
-  return {geom,points,uv,maps:set.maps,span:model.span,side:set.side}
+  return {geom,points,uv,maps:set.maps,span:model.span,side:set.side,skin:model.lods[tier].skin,idle:model.idle}
  }
  function resolve(q,detail){
   const set=encoded.get(q.type);if(!active||!set?.items.has(q.variant))return null;
@@ -80,11 +120,13 @@ window.LocalPieces=(()=>{
   const pixels=ctx.getImageData(0,0,width,height).data;
   canvas.width=canvas.height=1;
   const points=new Float32Array(count*3),lighting=new Int8Array(count*3),rgb=new Uint8Array(count*3);
+  const pivots=meta.pivots,plane=width/(pivots?3:2);
+  const skin=pivots?new Uint8Array(count*3):null;
   let j=0;
   for(const [i,s,t,w,h,offset]of tiles){
    const u=(i+1)%3,v=(i+2)%3;
    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const a=((y+offset)*width+x)*4,b=a+width*2;
+    const a=((y+offset)*width+x)*4,b=a+plane*4;
     if(!pixels[b+2])continue;
     points[j+u]=lo[u]+x+s+.5;
     points[j+v]=lo[v]+y+t+.5;
@@ -94,11 +136,15 @@ window.LocalPieces=(()=>{
     lighting[j+i]=Math.round(scale);
     lighting[j+u]=Math.round(sx*scale);
     lighting[j+v]=Math.round(sy*scale);
+    if(skin){
+     const mask=b+plane*4;
+     skin[j]=pixels[mask];skin[j+1]=pixels[mask+1];skin[j+2]=pixels[mask+2]
+    }
     rgb[j]=pixels[a];rgb[j+1]=pixels[a+1];rgb[j+2]=pixels[a+2];j+=3
    }
   }
   if(j!==count*3)throw Error('视图像素不完整');
-  return {points,lighting,rgb,span:n}
+  return {points,lighting,rgb,span:n,skin,pivots}
  }
  function plate(key,meta,png){
   const job=drawings.get(key);
@@ -136,7 +182,7 @@ window.LocalPieces=(()=>{
   node.onerror=fail;
   job.timer=setTimeout(fail,24000);
   drawings.set(key,job);
-  node.src='assets/portraits/'+key+'.js?v=582';node.async=true;
+  node.src='assets/portraits/'+key+'.js?v=583';node.async=true;
   document.head.append(node)
  }
  function ready(q){return !!(q&&active&&encoded.get(q.type)?.items.has(q.variant))}
@@ -161,7 +207,7 @@ window.LocalPieces=(()=>{
    for(const row of wanted.values())if(row.type===type)request(row.variant)
   },220);
   const timer=setTimeout(done,16000);
-  tag.src='assets/local/'+type+'.js?v=582';tag.async=true;
+  tag.src='assets/local/'+type+'.js?v=583';tag.async=true;
   tag.onerror=tag.onload=done;
   document.head.append(tag)
  }
@@ -204,11 +250,16 @@ window.LocalPieces=(()=>{
    requireData(source.sets[k]?.key===k);
    loaded.set(k,validate(source.sets[k]))
   }
-  return loaded
+  const pages=new Map();
+  for(const [n,v]of Object.entries(source.artbook||{})){
+   requireData(validPage(+n,v));pages.set(+n,v)
+  }
+  return {loaded,pages}
  }
- function use(bundle,text,retained){
+ function use({loaded,pages},text,retained){
   encoded.clear();failed.clear();
-  for(const [k,v] of bundle)encoded.set(k,v);
+  for(const [k,v] of loaded)encoded.set(k,v);
+  album.clear();for(const [k,v] of pages)album.set(k,v);
   imported=text;custom=true;active=true;saved=retained;restoring=false;
   retry()
  }
@@ -248,7 +299,7 @@ window.LocalPieces=(()=>{
  async function forget(){
   serial++;await storage('delete');
   try{localStorage.removeItem(storageKey)}catch{}
-  saved=false;imported=null;custom=false;active=installed;encoded.clear();cache.clear();
+  saved=false;imported=null;custom=false;active=installed;encoded.clear();cache.clear();album.clear();
   retry()
  }
  async function restore(){
@@ -267,7 +318,8 @@ window.LocalPieces=(()=>{
   active=!!v&&(installed||custom);retry()
  }
  restore();
- return {accept,plate,need,load,toggle,resolve,illustration,ready,label,retry,remember,forget,
+ return {accept,plate,need,load,toggle,resolve,illustration,ready,label,retry,remember,forget,leaf,originalPage,
+  hasArt:n=>installed||album.has(n),get legacy(){return custom&&!encoded.get('nurse')?.items.size},
   get active(){return active},get available(){return installed||custom},
   get canRemember(){return !!imported&&!saved&&typeof indexedDB!=='undefined'},
   get saved(){return saved},

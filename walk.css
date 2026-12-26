@@ -354,3 +354,62 @@ html:has(#walk[open]),html:has(#building[open]){overflow:hidden}
 .foeLine3d canvas[data-art=plate],.foeLine3d canvas[data-art=mesh]{border-radius:6px;background:radial-gradient(ellipse,#526357,#293f37)}
 .foeDetail3d canvas[data-art=mesh],.foeDetail3d canvas[data-art=plate]{background:radial-gradient(ellipse at 50% 43%,#4d6055,#283b36 64%,#172923)}
 @media(max-width:480px){:is(#walk,#building) .foeSources3d{gap:4px}:is(#walk,#building) .foeSources3d span{margin-right:1px}}
+/* Encounter inspector and private reference pages. */
+.uniform{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:5px}
+.uniform button{flex:1;white-space:nowrap}
+.foeDetail3d .lookNote{font:11.5px/1.45 Body,sans-serif;color:#b8d7c9;margin:4px 0 8px;text-align:center}
+.foeFoot3d [data-artwork]{color:#f5d89f}
+.foeDetail3d:not(.large).hasLooks{width:min(313px,calc(100% - 16px))}
+:is(#walk,#building) .foeDetail3d.hasLooks:not(.large) .foeFoot3d button{padding-inline:6px;font-size:11.5px}
+.foeDetail3d.locked.large .uniform{max-width:440px;margin:0 auto}
+.foeDetail3d.locked.large .lookNote{margin:0}
+.foeDetail3d.large:not(.hasLooks) .foeFoot3d{margin-top:5px}
+dialog.artPages{padding:0;width:min(96vw,1610px);height:min(94dvh,1100px);max-width:none;max-height:none;border:1px solid #547568;background:#10201d;color:#eee8d9;overflow:hidden;border-radius:14px;margin:auto}
+dialog.artPages[open]{display:flex;flex-direction:column}
+.artPages::backdrop{background:#030a09d9}
+.artPages :is(.artTop,.artBar){background:#1c342d;display:flex;flex:none;align-items:center;gap:12px;padding:12px 17px}
+.artPages h3{font:700 18px/1.45 Body,sans-serif;margin:0}
+.artPages small,.artPages .artBar span{font:13px/1.5 Body,sans-serif;color:#b3d9c5}
+.artPages button{border:1px solid #57786e;color:#eeebdc;border-radius:7px;background:#182b26;padding:6px 13px;min-height:37px;font:13px/1.4 Body,sans-serif;cursor:pointer}
+.artPages button:not(:disabled):hover{background:#2b5246;color:#9ce9c9}
+.artPages button:disabled{opacity:.36;cursor:default}
+.artPages [data-quit]{margin-left:auto}
+.artPages .artImage{position:relative;display:grid;place-items:center;flex:1 1 0;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:#0d1716}
+.artPages .artImage img{display:block;position:absolute;object-fit:contain;max-width:none;max-height:none;pointer-events:none;transform-origin:center center}
+.artPages [hidden]{display:none!important}
+.artPages .artBar{justify-content:center;gap:7px;padding:10px}
+.artPages .artBar button{min-width:43px;line-height:1.1}
+.artPages .artBar button:not([data-fit]){font-size:19px}
+.artPages [data-minus]{margin-left:22px}
+.artPages .artStatus{max-width:min(98%,470px);padding:12px 18px;max-height:100%;overflow:auto;text-align:center}
+.artPages .artStatus b{display:block;font-size:17px}
+.artPages .artStatus p{margin:11px 0 15px;color:#c4d5cd;font-size:14px;line-height:1.65}
+.artPages [data-choose]{color:#10372d;background:#9ae9cb}
+@media(max-width:600px){
+ dialog.artPages{width:100%;height:100dvh;border-radius:0;border:0}
+ .artPages .artTop{gap:6px;padding:calc(10px + env(safe-area-inset-top)) 10px 9px;flex-wrap:wrap}
+ .artPages h3{font-size:15px}.artPages small{font-size:11px}.artPages button{font-size:12px;padding-inline:8px}
+ .artPages .artBar{gap:5px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+ .artPages .artBar button{min-width:34px}.artPages [data-minus]{margin-left:9px}
+ .foeDetail3d.locked.hasLooks:not(.large){width:calc(100% - 14px);max-height:min(56%,254px);grid-template-rows:auto auto auto auto auto;grid-template-columns:31% minmax(0,1fr);row-gap:3px}
+ .foeDetail3d.locked.hasLooks:not(.large) canvas{grid-row:1/5;grid-column:1;height:clamp(70px,13dvh,128px)}
+ .foeDetail3d.locked.hasLooks:not(.large) .uniform{grid-row:4;grid-column:2;margin:0}
+ .foeDetail3d.locked.hasLooks:not(.large) .lookNote{grid-row:5;grid-column:1/-1;margin:0}
+ .foeDetail3d.locked.hasLooks:not(.large) .foeFoot3d{grid-row:6;grid-column:1/-1;justify-content:center}
+ :is(#walk,#building) .foeDetail3d.hasLooks .uniform button{padding-inline:3px;min-height:28px;font-size:11px}
+ .foeDetail3d.locked.large .foeFoot3d span{display:none}
+ .foeDetail3d.locked.large .foeFoot3d{justify-content:center}
+}
+@media(max-height:550px)and (orientation:landscape){
+ .foeDetail3d.locked.large :is(.uniform,.lookNote){grid-column:2}
+ .foeDetail3d.locked.large.hasLooks{grid-template-rows:auto auto auto auto auto auto;grid-template-columns:42% minmax(0,1fr);gap:4px;overflow:auto}
+ .foeDetail3d.locked.large.hasLooks canvas{grid-row:1/7;max-height:100%;min-height:0}
+ .foeDetail3d.locked.large.hasLooks .foeFoot3d span,.foeDetail3d.locked.large.hasLooks .lookNote{display:none}
+ .artPages .artTop,.artPages .artBar{padding-block:5px}
+ .artPages button{min-height:31px}
+}
+.foeScopeName{display:inline}
+@media(max-width:950px){.foeScopeName{display:none}}
+@media(max-height:550px)and (orientation:landscape){
+ .foeDetail3d.locked.large.hasLooks canvas{height:clamp(94px,55dvh,260px);max-height:calc(100dvh - 138px)}
+}

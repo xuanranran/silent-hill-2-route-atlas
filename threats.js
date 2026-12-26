@@ -5,7 +5,7 @@ const EncounterLayer=(()=>{
  const ink='#8b1b1b',fill='#ab271b';
  let focusId='',detail='activity';
  const names={activity:'出没点',trip:'触发区',spawn:'刷新区',chase:'追击区',work:'行动范围'};
- const data=id=>D.encounters[id];
+ const data=id=>D.encounters[id]?.inactive?null:D.encounters[id];
  const location=(enemy,pos)=>pos?enemy.pts[pos-1]:enemy.at;
  const toScreen=pt=>screen([pt[0]*units,pt[1]*units]);
  const desc=(e,n)=>n?(e.pts[n-1][2]?'伏击位':'活动点'):'刷出点';

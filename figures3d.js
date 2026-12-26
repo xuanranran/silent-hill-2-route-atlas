@@ -83,11 +83,13 @@ window.FieldFigures=(()=>{
  function render(id,stance,yaw,up,pitch,tilt,size,detail=false,row){
   const tier=detail||size>=174;
   const use=LocalPieces.ready(row);
-  const mesh=use?LocalPieces.resolve(row,tier):LocalPieces.illustration(row,detail);
-  if(!mesh)return null;
+  const source=use?LocalPieces.resolve(row,tier):LocalPieces.illustration(row,detail);
+  if(!source)return null;
+  const moving=row.clock!=null&&source.skin;
+  const mesh=moving?NurseRig.deform(source,row.clock):source;
   const hash=[row.variant,stance,use?tier:mesh.span,Math.round(yaw*120/pi),Math.round(tilt*120/pi),
    stance==='wall'?Math.round(up*120/pi):0,pitch,size,Number(detail)].join('_');
-  if(cache.has(hash))return cache.get(hash);
+  if(!moving&&cache.has(hash))return cache.get(hash);
   const ratio=size/mesh.span;
   const uv=mesh.uv;
   const ty=Math.sin(tilt),tz=Math.cos(tilt);
@@ -163,6 +165,7 @@ window.FieldFigures=(()=>{
   edge(data,depth,W,H,detail,size);
   ctx.putImageData(img,0,0);
   const item={canvas,l,t,W,H,data};
+  if(moving)return item;
   cache.set(hash,item);pixels+=W*H;
   while((pixels>7500000||cache.size>256)&&cache.size>1){
    const first=cache.keys().next().value,stale=cache.get(first);
@@ -201,7 +204,8 @@ window.FieldFigures=(()=>{
  const angles={
   lf:[-.73,.22],lfOw:[-.48,.20],lfLow:[.68,.57],lfOwLow:[.68,.57],
   lfDown:[-.91,.93],lfOwDown:[-.91,.93],doll:[-.2,.24],dollDown:[-.89,.87],
-  nurse:[.81,.23],nurseOw:[-.87,.235],nurseDown:[-.97,.85],nurseOwDown:[-.97,.85],
+  nurse:[.38,.19],nurse2:[.38,.19],nurse3:[.38,.19],nurseOw:[-1.15,.21],nurseOw2:[-1.15,.21],
+  nurseDown:[-.97,.85],nurseOwDown:[-.97,.85],nurseOw2Down:[-.97,.85],
   wall:[-.64,1.02],creeper:[-.78,.57],over:[-.55,.26],under:[-.80,.22],
   sword:[-.95,.24],spearA:[-1.19,.24],spearB:[-.91,.24],bossFrame:[.6,.27],
   bossCage:[-.87,.2],bossStanding:[-.65,.24],bossCold:[-.52,.24],
@@ -210,7 +214,9 @@ window.FieldFigures=(()=>{
  const view=row=>angles[row.variant]||[-.63,.27];
  function preview(canvas,row,rotation=view(row)[0],tilt=view(row)[1],small=false,zoom=1){
   const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d');
-  const s=Math.round(Math.min(LocalPieces.ready(row)?820:620,h*1.1)),a=rotation+pi/2;
+  const breathing=row.clock!=null&&!small;
+  const limit=breathing?(LocalPieces.ready(row)?534:425):(LocalPieces.ready(row)?820:620);
+  const s=Math.round(Math.min(limit,h*1.1)),a=rotation+pi/2;
   const obj=render(row.type,row.pose,a,a,row.pitch,tilt,s,!small,row);
   ctx.clearRect(0,0,w,h);
   canvas.dataset.art=LocalPieces.ready(row)?'mesh':obj?'plate':'pending';
@@ -220,8 +226,13 @@ window.FieldFigures=(()=>{
    ctx.font=small?'bold 22px sans-serif':'16px Body,sans-serif';
    ctx.fillText(small?'…':LocalPieces.label(row),w/2,h/2);ctx.restore();return
   }
-  const k=Math.min((w-14)/obj.W,(h-17)/obj.H)*zoom;
-  ctx.drawImage(obj.canvas,(w-obj.W*k)/2,(h-obj.H*k)/2,obj.W*k,obj.H*k)
+  // Leave room for a full breath and arm swing. A fixed target stops
+  // the camera from bobbing whenever the tip of a weapon moves.
+  const posed=row.type==='nurse'&&row.pose==='floor'&&!small;
+  const k=(posed?Math.min((w-12)/(s*1.36),(h-18)/(s*1.19)):Math.min((w-14)/obj.W,(h-17)/obj.H))*zoom;
+  const x=posed?w*.5+obj.l*k:(w-obj.W*k)/2;
+  const y=posed?h*.5+(obj.t+s*.47*Math.cos(tilt))*k:(h-obj.H*k)/2;
+  ctx.drawImage(obj.canvas,x,y,obj.W*k,obj.H*k)
  }
  return {stamp,preview,view,clear:()=>{cache.clear();pixels=0}}
 })();

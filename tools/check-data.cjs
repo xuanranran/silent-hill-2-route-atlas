@@ -404,6 +404,7 @@ for(const [i,p]of pages.entries()){
 assert(pages[92].foes.some(([id,n])=>!n&&D.encounters[id].name==='人偶'&&Math.hypot(D.encounters[id].at[0]-437,D.encounters[id].at[1]-386)<1));
 Object.assign(totals,{foes:registry.size,along:seen.size,areas});
 assert.equal(totals.foes,562);
+totals.visible=Object.values(D.encounters).filter(e=>!e.inactive).length;assert.equal(totals.visible,496);
 assert.equal(foes.filter(p=>p.name==='爬虫'&&p.map==='Scene_MaryB').length,8);
 assert.equal(totals.sheets,130);
 

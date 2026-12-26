@@ -29,7 +29,7 @@ function applyCampaign(enabled,updateLink=true){
 }
 const requestedRun=new URLSearchParams(location.search).get('ng');
 applyCampaign(requestedRun==='1'||(requestedRun!=='0'&&state.ng),false);
-const allowed=p=>p.difficulties.includes(state.difficulty)&&(!p.ngplus||state.ng)&&(!p.normalonly||!state.ng);
+const allowed=p=>!(p.enc&&D.encounters[p.enc]?.inactive)&&p.difficulties.includes(state.difficulty)&&(!p.ngplus||state.ng)&&(!p.normalonly||!state.ng);
 const answer=k=>D.puzzles.find(p=>p.id===k)?.answers[state.difficulty]||'';
 const short=m=>m.title.replace('布鲁克黑文','').replace('托卢卡监狱 · ','监狱 · ').replace('湖景酒店','酒店');
 // Keep existing route links and reading positions stable. The extra floor
@@ -1147,7 +1147,7 @@ const FloorTour=(()=>{
   if(cache.has(name))return cache.get(name);
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
-   const url=name+'?v=582';
+   const url=name+'?v=583';
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
    node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};
@@ -1155,7 +1155,7 @@ const FloorTour=(()=>{
   });
   cache.set(name,task);return task
  }
- function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','enemy3d.js','belt3d.js'].map(asset))}
+ function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','nurse3d.js','enemy3d.js','belt3d.js'].map(asset))}
  function bookmark(key,spot){
   const extra=spot?.foe>=0?'-foe-'+(spot.foe+1)+(spot.slot!=null?'-at-'+spot.slot:''):spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.step>0?'-step-'+(spot.step+1):'';
   const detail=key==='54'&&spot?.ward?'-ward-'+spot.ward:'';
