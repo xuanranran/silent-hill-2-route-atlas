@@ -21,9 +21,10 @@ window.FoeDeck=(()=>{
  const rad=a=>a*Math.PI/180;
  function decode(v,level){
   const [uid,slot,x,y,h,yaw,pose,place,up,pitch,edge,variant]=v;
-  const id=ids.get(uid),p=BOOK.points[id],enemy=records[uid];
+  const extra=AtlasPilot.additions[uid],id=extra?.id??ids.get(uid),enemy=extra||records[uid];
+  const p=extra?{enc:uid,name:extra.name,symbol:extra.type,difficulties:['light','standard','hard'],only3d:true}:BOOK.points[id];
   const row={id,uid,slot,pt:[x,y,level??h],h,p,entry:enemy,type:p.symbol,name:enemy.name,variant,place,pose,
-   edge,level,yaw:rad(yaw),normal:rad(up),pitch,role:slot?(enemy.pts[slot-1][2]?'伏击位':'活动点'):'配置点'};
+   edge,level,yaw:rad(yaw),normal:rad(up),pitch,role:extra?extra.random?'随机候选':'剧情起点':slot?(enemy.pts[slot-1][2]?'伏击位':'活动点'):'配置点'};
   EnemyMotion.choose(row);
   return row
  }
@@ -45,16 +46,16 @@ window.FoeDeck=(()=>{
 
   let idleFrame=0,lastPaint=0,previous=0,viewer=null,job=null,elapsed=0,cooldown=46;
   const surface=document.createElement('canvas'),ctx=surface.getContext('2d');
-  const gpuCanvas=document.createElement('canvas');
+  const gpuCanvas=FigureStage.take('actors',()=>{
+   if(!live)return;gpu=null;gpuCanvas.remove();surface.dataset.renderer='canvas';host.redraw()
+  });
   gpuCanvas.className='actorGPU';gpuCanvas.setAttribute('aria-hidden','true');
   let gpu=null;
   try{gpu=FigureStage.context(gpuCanvas,true)}catch{}
   surface.className='actorMotion';surface.setAttribute('aria-hidden','true');stage.append(surface);
   if(gpu)stage.append(gpuCanvas);
   surface.dataset.renderer=gpu?'webgl2':'canvas';
-  gpuCanvas.addEventListener('webglcontextlost',e=>{
-   if(!live)return;e.preventDefault();gpu=null;gpuCanvas.remove();surface.dataset.renderer='canvas';host.redraw()
-  });
+
   const toggle=document.createElement('button');
   toggle.type='button';toggle.className='motionToggle';
   toggle.title='同时播放或暂停地图上所有可见敌人的原地动作';
@@ -113,7 +114,9 @@ window.FoeDeck=(()=>{
    return [story||extra||e.note||'由关卡数据定位。',more].filter(Boolean).join(' ')
   };
   const sourceName=()=>mode==='floor'?(host.city&&host.floor()<0?'整栋配置':'本层配置'):mode==='zone'?stages[phase]?.title||'当前阶段':'整段沿线';
-  const mini=document.createElement('canvas');
+  const mini=FigureStage.take('actorCard',()=>{
+   if(!live)return;preview=null;ready='';detailError=true;updateSource();host.redraw()
+  });
   let preview=null,inspection=null,requestId=0,loadWait=0,ready='',loading=false,detailError=false;
   function stopDetail(destroy=false){
    clearTimeout(loadWait);requestId++;loading=false;
@@ -205,6 +208,30 @@ window.FoeDeck=(()=>{
    if(chosen){clear();return true}
    return false
   }
+  function stateInfo(){
+   const filter=disabled(),enabled=route.filter(t=>!filter.has(t.type));
+   return {key:sheetKey,mode,phase,counts:stages.map(z=>enabled.filter(q=>z.ids.includes(q.uid)).length),total:enabled.length}
+  }
+  function wave(i){
+   if(i>=stages.length)return;
+   visible(false);reset();mode=i<0?'route':'zone';
+   if(i>=0){phase=i;host.phase(stages[i])}
+   apply()
+  }
+  // One boss can have several scripted appearances. The two bosses in the
+  // final hall really are separate and therefore keep their two meshes.
+  const recurring=q=>q.type==='frame'||q.type==='mary'||(q.type==='pyramid'&&sheetKey.split('-')[0]!=='130');
+  function featured(){
+   const keep=new Map(),progress=host.progress?.()||0;
+   for(const r of active){
+    if(!recurring(r))continue;
+    const score=r===chosen?-5:r===hover?-4:
+     (stages[phase]?.ids.includes(r.uid)?0:1)+(Number.isFinite(r.order)?Math.abs(progress-r.order):2);
+    const current=keep.get(r.type);
+    if(!current||score<current.score)keep.set(r.type,{row:r,score})
+   }
+   return keep
+  }
   function count(){
    const n=active.length;
    button.dataset.count=String(n);button.dataset.scope=mode;button.dataset.phase=String(phase);
@@ -212,7 +239,18 @@ window.FoeDeck=(()=>{
    const scopeLabel=mode==='floor'?'本层':mode==='zone'?'阶段':stages.length?'沿线':'';
    button.innerHTML=(scopeLabel?scopeLabel+'<span class="foeScopeName">敌人</span>':'敌人')+' <b>'+(!rows.length&&page?.storyFoes?.length?'剧情':n+'<span> 处</span>')+'</b>';
    button.setAttribute('aria-label','立体敌情，'+sourceName()+' '+n+' 处');
-   button.setAttribute('aria-expanded',String(!drawer.hidden))
+   button.setAttribute('aria-expanded',String(!drawer.hidden));
+   const repeats=n>1&&active.every(t=>recurring(t)&&t.type===active[0].type);
+   button.dataset.repeated=String(repeats);
+   if(repeats){
+    button.innerHTML='首领 <b>1<span> 位 · '+n+' 点</span></b>';
+    button.setAttribute('aria-label','1 位首领，'+n+' 个出场位置')
+   }
+   if(page?.yard){
+    button.innerHTML='候选 <b>'+n+'<span> 点</span></b>';
+    button.setAttribute('aria-label','显示 '+n+' 个候选点，合计单次最多抽取 8 个')
+   }
+   if(!host.city)host.phaseState?.(stateInfo())
   }
   function apply(){
    const off=disabled(),zone=stages[phase];
@@ -275,8 +313,8 @@ window.FoeDeck=(()=>{
    }).join('');
    const note=page?.storyFoes?.map(t=>t.join(' · ')).join('。')||'';
    const empty=rows.length?'当前分类已隐藏。':note||((route.length===0&&all.length&&mode!=='floor')?'本段没有登记的沿线敌人。可切换到本层全部。':'没有可定位的配置。');
-   const hints=mode==='floor'?'包含支路与各阶段已登记位置，实际出场时间不同。':mode==='zone'?stages[phase]?.hint||'':'沿线只取每条配置的一个位置。';
-   const description=sheetKey.startsWith('88-')?'同一首领在不同地点出场，按位置分别标记。':hints;
+   const hints=button.dataset.repeated==='true'?'同一位首领有多个位置。菱形表示其他位置，点一下可以切换。':mode==='floor'?'包含支路与各阶段已登记位置，实际出场时间不同。':mode==='zone'?stages[phase]?.hint||'':'沿线只取每条配置的一个位置。';
+   const description=button.dataset.repeated==='true'?hints:page?.yard?'仅在拉错绳后触发。13 个候选位置中随机抽取，单次上限为 8。':sheetKey.startsWith('88-')?'同一位抽象爸爸在不同地点出现，图上按位置标记。':sheetKey==='98'?'八角厅追击和隔栏演出是同一位三角头。':sheetKey==='67-3'?'标出剧情初始配置。过场后同一个三角头追赶至电梯，不会按路段重复添加。':hints;
 
    const retry=LocalPieces.failed?'<button type="button" data-retry>重新载入</button>':'';
    const msg=LocalPieces.failed?'当前有图形未载入，请重试。':LocalPieces.loading?'载入动态造型…':'';
@@ -357,7 +395,7 @@ window.FoeDeck=(()=>{
    card.style.transform='translate('+Math.round(Math.max(4,l))+'px,'+Math.round(Math.max(3,t))+'px)'
   }
   function paint(overlay,project,yaw0,tilt0,scale,W,H,minimal=false){
-   const target=number(),candidates=[],used=[];
+   const target=number(),candidates=[],used=[],unique=featured();
    let spot=null;
    for(const q of active){
     const pos=project(q);
@@ -366,7 +404,8 @@ window.FoeDeck=(()=>{
     const minimum=(minimal?15:W<520?23:26)*(q.type==='creeper'?.73:wide?1.22:1);
     const raw=clamp(scale*sizes[q.type],minimum,wide?116:94)*options.size;
     const size=Math.round(q===chosen?Math.max(raw,W<480?60:82):raw);
-    candidates.push({q,pos,size,group:[q]})
+    const other=unique.has(q.type)&&unique.get(q.type).row!==q;
+    candidates.push({q,pos,size:other?18:size,other,group:[q]})
    }
    // Keep the selected anchor exact. At distant zoom only combine very
    // close contacts, and preserve every selectable record in the drawer.
@@ -382,6 +421,8 @@ window.FoeDeck=(()=>{
    if(surface.width!==sw||surface.height!==sh){surface.width=sw;surface.height=sh}
    if(gpu&&(gpuCanvas.width!==sw||gpuCanvas.height!==sh)){gpuCanvas.width=sw;gpuCanvas.height=sh}
    job={used,yaw0,tilt0,minimal,W,H,ratio};
+   surface.dataset.bossMarkers=String(used.filter(t=>t.other).length);
+   surface.dataset.bossModels=String(used.filter(t=>recurring(t.q)&&!t.other).length);
    const now=performance.now();
    drawActors(now);lastPaint=now;
    spot=hit.find(v=>v.q===target);
@@ -398,6 +439,15 @@ window.FoeDeck=(()=>{
    hit=[];ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
    for(const record of used){
     const {q,pos:[x,y],size,group}=record;
+    if(record.other){
+     const r=minimal?5.5:7.5;
+     ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);
+     ctx.fillStyle='#582c24';ctx.strokeStyle='#ffddbc';ctx.lineWidth=1.5;
+     ctx.beginPath();ctx.roundRect(-r,-r,r*2,r*2,2);ctx.fill();ctx.stroke();
+     ctx.fillStyle='#ffc49f';ctx.fillRect(-2.3,-2.3,4.6,4.6);ctx.restore();
+     record.hd=true;record.rect=[x-10,y-10,20,20];record.rect.hit=()=>true;
+     hit.push(record);continue
+    }
     if(on(q)){
      if(q.clock==null)q.clock=EnemyMotion.phase(q);
      q.clock+=delta*(q.type==='lying'&&q.pose==='crawl'?.63:1)
@@ -438,7 +488,7 @@ window.FoeDeck=(()=>{
    if(gpu)gpu.batch(used,yaw0,tilt0,W,H);
    surface.dataset.mode=EnemyMotion.policy();surface.dataset.detail=ready;
    surface.dataset.count=String(used.length);
-   surface.dataset.visible=String(used.filter(t=>on(t.q)).length)
+   surface.dataset.visible=String(used.filter(t=>!t.other&&on(t.q)).length)
 
   }
   function pick(x,y,touch){
@@ -475,8 +525,8 @@ window.FoeDeck=(()=>{
    }else if('size'in d)options.size=+d.size;
    else if('retry'in d){LocalPieces.retry();return}
    else{
-    const off=disabled(),set='type'in d?[d.type]:keys;
-    const none='type'in d?off.has(d.type):all.some(q=>off.has(q.type))||!all.length;
+    const off=disabled(),set='type'in d?[d.type]:[...new Set(rows.map(q=>q.type))];
+    const none=set.some(k=>off.has(k));
     for(const t of set)none?off.delete(t):off.add(t);
     options.off=[...off]
    }
@@ -535,11 +585,11 @@ window.FoeDeck=(()=>{
   button.onclick=()=>visible(drawer.hidden);
   const detach=LocalPieces.subscribe(()=>{if(live){count();if(!drawer.hidden)list();host.redraw()}});
   function close(){
-   live=false;stopDetail(true);stopActors();surface.width=surface.height=1;surface.remove();toggle.remove();gpu?.close();gpuCanvas.remove();document.removeEventListener('visibilitychange',resumeIdle);EnemyMotion.reduce.removeEventListener('change',preference);
+   live=false;stopDetail(true);stopActors();surface.width=surface.height=1;surface.remove();toggle.remove();gpu?.close();FigureStage.give(gpuCanvas);FigureStage.give(mini);document.removeEventListener('visibilitychange',resumeIdle);EnemyMotion.reduce.removeEventListener('change',preference);
    cancelAnimationFrame(modelFrame);detach();reset(false);hit=[];button.onclick=null;button.hidden=true;
    drawer.remove();card.remove();FieldFigures.clear()
   }
-  return {studio,bind,at,dismiss,point,tap,paint,close,clear,visible,focusById,get link(){
+  return {studio,wave,state:stateInfo,bind,at,dismiss,point,tap,paint,close,clear,visible,focusById,get link(){
    if(!chosen)return null;
    const placed=route.find(v=>v.uid===chosen.uid);
    return {foe:chosen.id,slot:placed?.slot?chosen.slot:null}

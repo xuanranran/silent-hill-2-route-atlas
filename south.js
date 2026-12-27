@@ -313,7 +313,7 @@ const Building=(()=>{
   if(pending)return pending;
   pending=new Promise(resolve=>{
    const node=document.createElement('script');
-   node.src='building.js?v=590.1';node.async=true;
+   node.src='building.js?v=600';node.async=true;
    node.onerror=()=>{node.remove();resolve(false)};
    node.onload=()=>resolve(!!window.BuildingView);
    document.head.append(node)

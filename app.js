@@ -1147,7 +1147,7 @@ const FloorTour=(()=>{
   if(cache.has(name))return cache.get(name);
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
-   const url=name+'?v=590'+(name==='studio3d.js'?'.1':'');
+   const url=name+'?v='+(name.startsWith('assets/3d/')?'590':'600');
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
    node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};
@@ -1155,7 +1155,7 @@ const FloorTour=(()=>{
   });
   cache.set(name,task);return task
  }
- function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','nurse3d.js','figure-stage.js','studio3d.js','enemy3d.js','belt3d.js'].map(asset))}
+ function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','nurse3d.js','figure-stage.js','scene3d.js','pilot3d.js','pilot3d.css','studio3d.js','enemy3d.js','belt3d.js'].map(asset))}
  function bookmark(key,spot){
   const extra=spot?.foe>=0?'-foe-'+(spot.foe+1)+(spot.slot!=null?'-at-'+spot.slot:''):spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.step>0?'-step-'+(spot.step+1):'';
   const detail=key==='54'&&spot?.ward?'-ward-'+spot.ward:'';
@@ -1185,6 +1185,8 @@ const FloorTour=(()=>{
  function flat(k,spot,pin){
   const item=pin?.p;
   leave(false);
+  if(k==='87-g1'||k==='87-g2'){go(86,0);return}
+  if(item?.only3d){go(66,3);zoomLeg(6);return}
   if(item?.enc){
    const [number,suffix]=k.split('-');
    if(k==='53-r')MapIcons.setMap('Hospital_FW_RF');else go(+number-1,+suffix||0);
@@ -1246,14 +1248,15 @@ const FloorTour=(()=>{
   const studio=/-model(?:-(nurse(?:Ow)?[23]?))?$/.exec(location.hash);
   const raw=ward?location.hash.replace(ward[0],'#walk-54'):location.hash;
   const path=studio?raw.slice(0,-studio[0].length):raw;
-  const m=/^#walk-(\d+)(?:-(\d+|r|b[123]))?(?:-(step|stop|pin|foe)-(\d+)(?:-at-(\d+))?)?$/.exec(path);
+  const m=/^#walk-(\d+)(?:-(\d+|r|b[123]|g[12]))?(?:-(step|stop|pin|foe)-(\d+)(?:-at-(\d+))?)?$/.exec(path);
   if(!m||!chapters.has(+m[1]))return false;
-  const i=+m[1]-1,branch=sources.includes(m[1]+'-'+m[2]),roof=i===52&&m[2]==='r';
+  if(/^g/.test(m[2])&&+m[1]!==87)return false;
+  const i=+m[1]-1,yard=i===86&&/^g[12]$/.test(m[2]),branch=sources.includes(m[1]+'-'+m[2]),roof=i===52&&m[2]==='r';
   const part=branch?1:Math.max(0,+m[2]||0);
   if(Building.opened())Building.leave(false);
   if(RoomGuide.opened())RoomGuide.leave(false);
   go(i,part);
-  const key=branch||roof?m[1]+'-'+m[2]:code(i,state.part);
+  const key=branch||roof||yard?m[1]+'-'+m[2]:code(i,state.part);
   const where=m[3]&&+m[4]>0?{[m[3]]:+m[4]-1,slot:m[5]==null?null:+m[5]}:null;
   if(studio&&where?.foe>=0){where.studio=true;where.look=studio[1]}
   open(key,ward?{...where,ward:+ward[1]}:where);

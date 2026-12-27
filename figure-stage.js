@@ -129,6 +129,32 @@ window.FigureStage=(()=>{
     faces:bodies.reduce((n,v)=>n+v.face,0),length:clip.frames}
   }catch(e){for(const im of colors.values())im.close?.();throw e}
  }
+ // WebKit has a page-level limit of active contexts. Reuse one canvas per
+ // role even between dialogs. Release the GL objects and backing store on return.
+ const idleCanvases=new Map(),roles=new WeakMap();
+ function take(role,onLost){
+  let canvas=idleCanvases.get(role);
+  idleCanvases.delete(role);
+  if(!canvas){
+   canvas=document.createElement('canvas');
+   const meta={role,onLost:null,lost:false};
+   roles.set(canvas,meta);
+   canvas.addEventListener('webglcontextlost',e=>{
+    meta.lost=true;
+    if(idleCanvases.get(role)===canvas)idleCanvases.delete(role);
+    if(meta.onLost){e.preventDefault();meta.onLost()}
+   })
+  }
+  const info=roles.get(canvas);
+  info.onLost=onLost||null;
+  canvas.dataset.role=role;canvas.hidden=false;
+  return canvas
+ }
+ function give(canvas){
+  const info=roles.get(canvas);if(!info)return;
+  info.onLost=null;canvas.remove();canvas.width=canvas.height=1;
+  if(!info.lost&&!idleCanvases.has(info.role))idleCanvases.set(info.role,canvas)
+ }
  function context(canvas,map=false){
   const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:false,antialias:!map,depth:true,powerPreference:map?'low-power':'high-performance',preserveDrawingBuffer:true});
   if(!gl)return null;
@@ -280,7 +306,9 @@ window.FigureStage=(()=>{
    return true
   }
   function close(){
-   clear();gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext()
+   if(gl.isContextLost())return;
+   clear();gl.useProgram(null);gl.deleteProgram(program);
+   if(!roles.has(canvas))gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
   return {close,draw,set,clear,batch}
  }
@@ -308,5 +336,5 @@ window.FigureStage=(()=>{
    }
   }}}catch(e){v.refs--;if(v===current)current=null;throw e}
  }
- return {context,model,acquire,bindPlate}
+ return {context,model,acquire,bindPlate,take,give}
 })();

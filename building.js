@@ -20,6 +20,7 @@ window.BuildingView=(()=>{
    marks:[['从高窗','高窗'],['拿座位','座椅照片'],['翻进放','放映室'],['移梯','梯子'],['从大厅','出口']],exit:'从正门上街',
    summary:'高窗 → 放映层 → 大厅',yaw:-.76,tilt:.47,gap:1950}
  };
+ let architecture=null,pilot=null,lastTap=null;
  let scene,cam,W=0,H=0,dpr=1,frame=0,dirty=true,last=0,playing=false,progress=0,step=0,single=-1,top=false,pan=false;
  let hits=[],contacts=new Map(),pointer=null,baseDist=0;
  let deck=null,pinLevel=null,foes=null,belt=null;
@@ -296,9 +297,10 @@ window.BuildingView=(()=>{
     disk(canvas,a,2,'#92bea99c');disk(canvas,b,2,'#92bea99c')
    }
   }
-  for(const layer of scene.layers){
-   if(single>=0&&single!==layer.k)continue;
-   floorPlate(layer);
+  const layers=scene.layers.filter(l=>single<0||single===l.k);
+  const drawn=architecture?.draw(layers.map(l=>({id:'town-'+scene.id+'-'+l.k,project:v=>project([v[0],v[1],l.k])})),{w:W,h:H,dpr,c:cam.c,s:cam.s,t:cam.t,u:cam.u,k:cam.zoom});
+  for(const layer of layers){
+   if(!drawn)floorPlate(layer);
    if(single<0)for(const item of scene.links){
     if(layer.k===Math.min(item.points[0][2],item.points.at(-1)[2])&&item.kind!=='ladder')connection(item)
    }
@@ -310,7 +312,7 @@ window.BuildingView=(()=>{
  function drawNorth(){
   if(H<408||W<470)return;
   canvas.save();
-  const x=W-39,y=198;
+  const x=W-39,y=241;
   canvas.translate(x,y);
   disk(canvas,[0,0],18,'#0f221f70','#a6c7b366');
   const a=Math.atan2(-cam.c*cam.t,cam.s)+Math.PI/2;
@@ -439,20 +441,48 @@ window.BuildingView=(()=>{
   const r=stage.getBoundingClientRect();
   const ratio=Math.min(2,devicePixelRatio||1,Math.sqrt(5100000/Math.max(1,r.width*r.height)));
   if(!r.width||!r.height||!force&&W===r.width&&H===r.height&&dpr===ratio)return;
+  let snapshot=null;
+  if(!force&&W&&H&&cam&&cam.zoom&&cam.home){
+   const z=floorZ(cam.focus),manual=Math.abs(cam.zoom-cam.base)>.0001||Math.abs(cam.x-cam.home[0])>1||Math.abs(cam.y-z*cam.u*cam.zoom-cam.home[1])>1;
+   if(manual){
+    const x=(W*.5-cam.x)/cam.zoom,y=((H*.5-cam.y)/cam.zoom+z*cam.u)/Math.max(.11,cam.t);
+    snapshot={pivot:[cam.cx+x*cam.c+y*cam.s,cam.cy-x*cam.s+y*cam.c,cam.focus],k:cam.zoom}
+   }
+  }
   W=r.width;H=r.height;dpr=ratio;
   for(const c of [solid,way]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
-  clearInput();camera(true);queue()
+  clearInput();camera(true);
+  if(snapshot){
+   cam.zoom=clamp(snapshot.k,cam.base*.5,Math.max(.95,cam.base*7));
+   const [x,y]=project(snapshot.pivot);cam.x+=W*.5-x;cam.y+=H*.5-y
+  }
+  if(pilot?.following)pointHere();queue()
  }
- function rotate(yaw,pitch){
+ function pointHere(explicit=false){
+  if(!scene||!cam||step<0)return;
+  if(explicit){
+   foes?.clear();deck?.clear();
+   if(single>=0&&scene.events[step].level!==single)choose(scene.events[step].level,true);
+   cam.zoom=clamp(Math.max(cam.zoom,Math.min(W,H)/1340),cam.base*.5,Math.max(.95,cam.base*7))
+  }
+  const pt=position().point;
+  const [x,y]=project(pt,59);cam.x+=W*.5-x;cam.y+=H*.52-y;dirty=true;
+  if(explicit){buttons();queue()}
+ }
+ function rotate(yaw,pitch,keep=false){
   const auto=Math.abs(cam.zoom-cam.base)<.00001&&Math.abs(cam.x-cam.home[0])<1&&Math.abs(cam.y-floorZ(cam.focus)*cam.u*cam.zoom-cam.home[1])<1;
-  const focusY=cam.y-floorZ(cam.focus)*cam.u*cam.zoom;
-  cam.yaw=yaw;cam.pitch=clamp(pitch,.12,Math.PI/2);camera();
-  if(auto)camera(true);else cam.y=focusY+floorZ(cam.focus)*cam.u*cam.zoom;
-  if(top&&cam.pitch<Math.PI/2-.001){top=false;$('modelTop').setAttribute('aria-pressed','false')}
+  const h=floorZ(cam.focus),x=(W*.5-cam.x)/cam.zoom,y=((H*.5-cam.y)/cam.zoom+h*cam.u)/Math.max(.11,cam.t);
+  const pivot=[cam.cx+x*cam.c+y*cam.s,cam.cy-x*cam.s+y*cam.c,cam.focus];
+  cam.yaw=yaw;cam.pitch=clamp(pitch,.19,Math.PI/2);camera();
+  if(auto&&!keep&&!pointer&&!pilot.following)camera(true);
+  else{const q=project(pivot);cam.x+=W*.5-q[0];cam.y+=H*.5-q[1]}
+  if(pilot.following)pointHere();
+  if(top&&cam.pitch<Math.PI/2-.001)top=false;
+  pilot.sync(pan,top,cam.yaw)
   queue()
  }
  function magnify(v,x=W/2,y=H/2){
-  const target=clamp(v,cam.base*.5,cam.base*6);
+  const target=clamp(v,cam.base*.5,Math.max(.95,cam.base*7));
   const ratio=target/cam.zoom;
   cam.x=x+(cam.x-x)*ratio;cam.y=y+(cam.y-y)*ratio;cam.zoom=target;queue()
  }
@@ -466,7 +496,7 @@ window.BuildingView=(()=>{
   deck.update(scene.pins.filter(q=>single===-1||single===q.pt[2]),single===-1?'整栋 · 物资与收藏':(single+1)+'F · '+scene.spec.names[single])
  }
  function focusEnemy(q){
-  pause();
+  pilot?.follow(false);pause();
   const changed=single!==q.pt[2];
   single=q.pt[2];top=false;cam.pitch=.78;camera(true);items();buttons();
   cam.zoom=clamp(Math.max(cam.base*1.6,.48),.4,1.1);
@@ -476,7 +506,7 @@ window.BuildingView=(()=>{
   if(changed)foes?.focusById(q.id)
  }
  function focusItem(q){
-  pause();foes?.clear();single=q.pt[2];top=false;cam.pitch=Math.max(.81,cam.pitch);camera(true);
+  pilot?.follow(false);pause();foes?.clear();single=q.pt[2];top=false;cam.pitch=Math.max(.81,cam.pitch);camera(true);
   const level=single;
   items();buttons();
   cam.zoom=Math.min(cam.base*5,Math.max(cam.base*1.5,.46));
@@ -488,18 +518,19 @@ window.BuildingView=(()=>{
   $('modelPlay').textContent=playing?'Ⅱ　暂停':progress>=1?'▶　重播':progress>0?'▶　继续':'▶　播放';
   $('modelPlay').setAttribute('aria-pressed',String(playing));
   $('modelPrev').disabled=step===0;$('modelNext').disabled=step===scene.events.length-1;
+  pilot?.sync(pan,top,cam.yaw);pilot?.setIndex(Math.max(0,step),scene.events.length);
   $('modelTop').setAttribute('aria-pressed',String(top));
   $('modelPan').setAttribute('aria-pressed',String(pan));
   for(const el of $('buildingLevels').children)el.setAttribute('aria-pressed',String(+el.dataset.modelLevel===single))
  }
  function pause(){playing=false;last=0;if(scene)buttons()}
  function resetCamera(){
-  clearInput();foes?.clear();pan=false;top=false;single=-1;
+  pilot?.follow(false);clearInput();foes?.clear();pan=false;top=false;single=-1;
   cam={yaw:scene.spec.yaw,pitch:scene.spec.tilt,gap:scene.spec.gap};
   camera(true);buttons();queue()
  }
  function choose(k,keepRunning=false){
-  if(!keepRunning)pause();
+  if(!keepRunning){pilot?.follow(false);pause()}
   foes?.clear();single=k;
   if(k<0&&top){top=false;cam.yaw=scene.spec.yaw;cam.pitch=scene.spec.tilt}
   if(single>=0&&cam.pitch<.63)cam.pitch=.68;
@@ -537,7 +568,8 @@ window.BuildingView=(()=>{
    k=0;
    for(let j=1;j<scene.events.length;j++)if(scene.events[j].pos<=progress+1e-7)k=j
   }
-  if(step!==k)setStep(k)
+  if(step!==k)setStep(k);
+  if(pilot?.following&&!pointer)pointHere()
  }
  function jump(k){
   if(!scene)return;
@@ -559,6 +591,7 @@ window.BuildingView=(()=>{
  }
  function open(id,where){
   scene=compile(id);pinLevel=null;
+  lastTap=null;
   $('buildingPins').hidden=false;
   deck=PinDeck.deck(stage,$('buildingPins'),()=>queue(false),focusItem);
   scene.actors=FoeDeck.city(scene.b,scene.spec);
@@ -569,6 +602,12 @@ window.BuildingView=(()=>{
    phase:t=>{foes.visible(false);const j=scene.events.findIndex(v=>v.part===t.start);if(j>=0)jump(j)}
   });
   belt=RouteBelt.create(stage,$('modelBelt'),$('modelSpeed'));
+  pilot=AtlasPilot.mount(pane,{
+   refresh:()=>queue(),retry:()=>architecture.retry(),track:on=>{if(on)pointHere(true);pilot.notice(on?'已开启镜头跟随':'已关闭镜头跟随')},
+   north:()=>{rotate(0,cam.pitch,true);buttons()},pan:v=>{pan=v;buttons()},pause,locate:()=>pointHere(true),
+   nudge:(x,y)=>{cam.x+=x*44;cam.y+=y*44;queue()},anchor:()=>'#building-'+scene.id+(foes?.selected?'-foe-'+(foes.selected.id+1):step>0?'-step-'+(step+1):'')
+  });
+  architecture=SceneAtlas.mount(stage,()=>queue(),pilot.statusChange);
   $('buildingLoad').hidden=true;
   $('buildingTitle').textContent=scene.b.name+' · 整栋路线';
   $('buildingDistrict').textContent=(id==='saul'?'南谷东部':'南谷西部')+'　/　3D　·　'+scene.layers.length+' 层';
@@ -583,6 +622,8 @@ window.BuildingView=(()=>{
  }
  function close(){
   pause();clearInput();cancelAnimationFrame(frame);frame=0;
+  pilot?.close();pilot=null;
+  architecture?.close();architecture=null;
   belt?.close();belt=null;foes?.close();foes=null;
   deck?.close();deck=null;pinLevel=null;$('buildingPins').hidden=true;
   scene=null;W=H=0;hits=[];
@@ -612,34 +653,43 @@ window.BuildingView=(()=>{
   }
   if(!t||!pointer||!scene)return;
   const xy=localPoint(e);t.xy=xy;
-  if(!t.moved&&delta(t.start,xy)<3)return;
+  if(!t.moved&&delta(t.start,xy)<(e.pointerType==='touch'?6:3))return;
   t.moved=true;
   const [a,b]=contacts.values();
   const p=b?mix(a.xy,b.xy,.5):a.xy;
   const dx=p[0]-pointer.xy[0],dy=p[1]-pointer.xy[1];
   if(b&&baseDist>1){
-   const zoom=clamp(pointer.zoom*delta(a.xy,b.xy)/baseDist,cam.base*.5,cam.base*6);
+   pilot.follow(false);
+   const zoom=clamp(pointer.zoom*delta(a.xy,b.xy)/baseDist,cam.base*.5,Math.max(.95,cam.base*7));
    cam.x=p[0]+(pointer.x-pointer.xy[0])*zoom/pointer.zoom;
    cam.y=p[1]+(pointer.y-pointer.xy[1])*zoom/pointer.zoom;
-   cam.zoom=zoom;queue()
-  }else if(pointer.drag){cam.x=pointer.x+dx;cam.y=pointer.y+dy;queue()}
+   cam.zoom=zoom;queue();
+   if(zoom===cam.base*.5||zoom===Math.max(.95,cam.base*7))bindAnchor()
+  }else if(pointer.drag){pilot.follow(false);cam.x=pointer.x+dx;cam.y=pointer.y+dy;queue()}
   else rotate(pointer.yaw-dx*Math.PI/Math.max(270,W*.69),pointer.pitch-dy/Math.max(194,H*.59))
  });
  function end(e){
   const t=contacts.get(e.pointerId);if(!t)return;
-  contacts.delete(e.pointerId);bindAnchor();
-  if(e.type!=='pointerup'||t.moved||!scene)return;
+  const multi=contacts.size>1;contacts.delete(e.pointerId);
+  if(multi)for(const q of contacts.values()){q.moved=true;q.drag=true}
+  bindAnchor();
+  if(e.type!=='pointerup'||t.moved||!scene||e.button!==0)return;
   const [x,y]=localPoint(e);
   if(foes?.tap(x,y,e.pointerType!=='mouse')||deck?.tap(x,y,e.pointerType!=='mouse'))return;
   for(const {r:[l,u,w,h],index,floor}of hits)if(x>=l-2&&y>=u-2&&x<=l+w+2&&y<=u+h+2){
-   if(index!=null)jump(index);else if(floor!=null)choose(single===floor?-1:floor);break
+   if(index!=null)jump(index);else if(floor!=null)choose(single===floor?-1:floor);return
   }
+  const stamp=performance.now();
+  if(lastTap&&stamp-lastTap.at<330&&delta(lastTap.xy,[x,y])<25){
+   pilot.follow(false);magnify(cam.zoom*1.55,x,y);lastTap=null
+  }else lastTap={at:stamp,xy:[x,y]}
  }
  for(const key of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(key,end);
  for(const key of ['contextmenu','gesturestart','gesturechange','touchmove'])stage.addEventListener(key,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
  stage.addEventListener('wheel',e=>{
   if(!scene)return;e.preventDefault();
-  magnify(cam.zoom*Math.exp(-clamp(e.deltaY,-230,230)*.00185),...localPoint(e))
+  const d=e.deltaY*(e.deltaMode===1?19:e.deltaMode===2?H*.4:1);
+  magnify(cam.zoom*Math.exp(-clamp(d,-230,230)*(e.ctrlKey?.009:.00185)),...(pilot.following?[W*.5,H*.52]:localPoint(e)))
  },{passive:false});
  pane.addEventListener('keydown',e=>{
   if(!scene||e.target.closest('button,input,select')||e.ctrlKey||e.metaKey)return;
@@ -653,11 +703,16 @@ window.BuildingView=(()=>{
  });
  $('modelTop').onclick=()=>{
   if(!scene)return;
-  if(top){resetCamera();return}
+  if(top){
+   const was=cam.beforeTop;
+   top=false;cam.yaw=was?.yaw??scene.spec.yaw;cam.pitch=was?.pitch??scene.spec.tilt;
+   choose(was?.floor??single);return
+  }
+  cam.beforeTop={floor:single,yaw:cam.yaw,pitch:cam.pitch};
   top=true;cam.yaw=0;cam.pitch=Math.PI/2;choose(single<0?scene.events[step].level:single)
  };
  $('modelReset').onclick=()=>{if(scene)resetCamera()};
- $('modelPan').onclick=()=>{if(scene){pan=!pan;buttons()}};
+ $('modelPan').onclick=()=>{if(scene){pan=true;buttons()}};
  $('modelIn').onclick=()=>{if(scene)magnify(cam.zoom*1.26)};
  $('modelOut').onclick=()=>{if(scene)magnify(cam.zoom/1.26)};
  $('buildingLevels').onclick=e=>{

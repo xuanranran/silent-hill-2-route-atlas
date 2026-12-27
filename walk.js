@@ -37,13 +37,13 @@ window.WalkView=(()=>{
  const projectBox=([x,y,a,b],z=0)=>[[x,y,z],[a,y,z],[a,b,z],[x,b,z]];
  const compileCache=new WeakMap();
  const actions={door:'换区',stair:'楼梯',ladder:'爬梯',drop:'落下',lift:'电梯',scene:'转场',next:'接续'};
- const special={r:'屋顶',b1:'支路一',b2:'支路二',b3:'支路三'};
+ const special={g1:'下层西侧',g2:'下层东侧',r:'屋顶',b1:'支路一',b2:'支路二',b3:'支路三'};
  function number(k){
   const [a,b]=k.split('-');return pad(a)+(b?' · '+(special[b]||'续'+b):'')
  }
  function page(v){
   const [n,i]=v.key.split('-');
-  return v.tags?v:byStep(+n-1,+i||0)
+  return v.tags?v:window.AtlasPilot?AtlasPilot.page(v.key,byStep(+n-1,+i||0)):byStep(+n-1,+i||0)
  }
  function shape(data){
   const flat=new Path2D(),edges=[];
@@ -114,10 +114,11 @@ window.WalkView=(()=>{
   return {at:mix(e.a,e.b,clamp((s-e.start)/e.len,0,1)),e}
  }
  let model=null,route,level,index,steps,step=0,progress=0,W=0,H=0,dpr=1,raf=0,dirty=true,last=0,delay=0;
+ let architecture=null,pilot=null;
  let deck=null,playing=false,chain=true,view='trail',pan=false,top=false,names=true,cam,hits=[],floorHits=[],fitCache=[],shown=[],projected=[];
  let gesture=null,contacts=new Map(),activePin=null,foes=null,belt=null,flowRuns=[];
  const area=()=>model.sections.filter(q=>!q.branch);
- const neighbour=n=>route.branch?model.sections.find(v=>v.key===(route.branch===1?'92-1':'100-1')):area()[index+n];
+ const neighbour=n=>route.branch?model.sections.find(v=>v.key===(route.yard?'87':route.branch===1?'92-1':'100-1')):area()[index+n];
  const current=()=>steps[step];
  const layers=()=>Object.values(model.floors).filter(f=>f.block===level.block);
  const stacked=()=>view==='stack';
@@ -212,10 +213,12 @@ window.WalkView=(()=>{
  function openWard(next,pin){
   if(!level.ward||route.key!=='54')return;
   const retain=wardStage&&view==='near'&&!activePin;
-  pause();clear();foes.clear();deck.visible(false);deck.clear();activePin=null;
+  pilot?.follow(false);pause();clear();foes.clear();deck.visible(false);deck.clear();activePin=null;
   wardStage=next;view='near';cam.lock=null;
   levelChanged();
+  const already=step===steps.length-1;
   setProgress(route.total,steps.length-1);
+  if(already)setStep(step,true);
   if(retain){arrange();cam.reframe=false}else{arrange();fit(true)}
   if(pin!=null)deck.focus(pin);
   bookmark();controls();queue()
@@ -334,11 +337,24 @@ window.WalkView=(()=>{
    for(const s of route.segs)if(s.start>a&&s.start<b)pts.push(s.a)
    // Include the room's reachable encounter in the close-up, especially
    // when the last bend goes off the side of a portrait-sized screen.
+   if(route.key==='64'&&current()?.i===15)pts.push(...route.nodes.slice(route.ix[15],route.ix[17]+1));
    const ids=route.frameFoes?.[current()?.i];
    if(ids)for(const [id,index,x,y,z]of level.actors||[]){
     if(!index&&ids.includes(id))pts.push([x-65,y-50,z+60],[x+65,y+50,z])
    }
-  }else pts.push(...route.nodes);
+  }else{
+   pts.push(...route.nodes);
+   if(route.yard){
+    for(const [uid,s,x,y,z] of level.actors)pts.push([x,y,z],[x,y,z+96]);
+    for(const [i,x,y,z] of level.pins)pts.push([x,y,z])
+   }
+   // A short walk past a boss may place its initial mark just outside the line's bounds.
+   for(const [uid,idx,x,y,z]of level.actors||[]){
+    if(route.p.foes.some(r=>r[0]===uid&&r[1]===idx)&&/^(frame|flesh|pyramid|mary|eddie|mandarin)$/.test(MapIcons.enc(uid)?.symbol||AtlasPilot.additions[uid]?.type||'')){
+     pts.push([x-62,y-50,z],[x+62,y+50,z+168])
+    }
+   }
+  }
   fitCache=pts;
   cam.reframe=true
  }
@@ -382,10 +398,75 @@ window.WalkView=(()=>{
   cam.x=W/2;cam.y=(head+H-foot)*.5;cam.k=k;cam.base=k;cam.reframe=true;
   queue()
  }
+ function pointHere(detail=false){
+  if(!inked()||!route)return;
+  if(detail){
+   foes?.clear();deck?.clear();activePin=null;cam.lock=null;
+   if(stacked()){view='trail';arrange();fit(true)}
+   cam.k=clamp(Math.max(cam.k,Math.min(W,H)/1260),cam.base*.34,Math.max(1.4,cam.base*9))
+  }
+  const here=pose(progress).at;
+  const [x,y]=project(here,level,33);
+  cam.x+=W*.5-x;cam.y+=H*.52-y;cam.reframe=false;dirty=true;
+  if(detail){controls();queue()}
+ }
+ function followTarget(on){
+  if(on)pointHere(true);
+  pilot.notice(on?'跟随已开启，播放或拖动进度条试试':'跟随已关闭，可自由移动视角')
+ }
+ function cameraPivot(){
+  // Invert the orthographic floor plane at the centre of the visible stage.
+  // Keep this point fixed across rotations after panning or pinching.
+  if(pilot?.following)return pose(progress).at;
+  if(cam.lock&&activePin)return cam.lock;
+  const z=pose(progress).at[2],cx=(W/2-cam.x)/cam.k;
+  const cy=((H/2-cam.y)/cam.k+(z+offset(level)-cam.cz)*cam.u)/Math.max(.05,cam.t);
+  return [cam.cx+cx*cam.c+cy*cam.s,cam.cy-cx*cam.s+cy*cam.c,z]
+ }
+ function turnNorth(){
+  const pivot=cameraPivot(),screen=project(pivot);
+  cam.yaw=0;axis();
+  const target=project(pivot);cam.x+=screen[0]-target[0];cam.y+=screen[1]-target[1];
+  cam.reframe=false;controls();queue()
+ }
+ function toggleTop(){
+  const pivot=cameraPivot(),screen=project(pivot);
+  if(!top){cam.lastView=[cam.yaw,cam.tilt];cam.yaw=0;cam.tilt=half;top=true}
+  else{[cam.yaw,cam.tilt]=cam.lastView||[-.43,.925];top=false}
+  if(stacked()){view='floor';arrange()}
+  axis();const to=project(pivot);cam.x+=screen[0]-to[0];cam.y+=screen[1]-to[1];cam.reframe=false;
+  if(pilot.following)pointHere();
+  controls();queue()
+ }
+ function phaseButtons(){
+  let group=$('walkPhases');
+  if(!group){
+   group=document.createElement('div');group.id='walkPhases';
+   group.setAttribute('role','group');group.setAttribute('aria-label','按遭遇阶段查看点位');
+   $('walkSteps').before(group)
+  }
+  const phases=route.p.foeSections,tag=route.key;
+  const special=route.yard?'两处随机落点共用 13 个候选点，单次最多 8 个。':tag==='67-4'?'仍是上一段追来的三角头，没有新增。':tag==='98'?'八角厅和隔栏是同一位三角头。菱形可切换位置。':tag.startsWith('88-')&&route.p.foes.length>1?'同一位首领，菱形是其他出场位置。':'';
+  group.hidden=!phases?.length&&!special;
+  if(group.hidden){group.replaceChildren();return}
+  group.innerHTML=(special?'<span class="storyBrief">'+special+'</span>':'')+(phases?.length?'<b>敌情</b><div class="instantStage"><button type="button" data-wave="-1">整段 <i></i></button>'+phases.map((p,i)=>'<button type="button" data-wave="'+i+'" title="'+esc(p.hint)+'">'+esc(p.title)+' <i></i></button>').join('')+'</div>':'');
+  group.onclick=e=>{const x=e.target.closest('[data-wave]');if(x)foes?.wave(+x.dataset.wave)};
+  phaseState(foes?.state())
+ }
+ function phaseState(info){
+  const group=$('walkPhases');
+  if(!info||!group||group.hidden||info.key!==route?.key)return;
+  group.querySelectorAll('button').forEach(b=>{
+   const k=+b.dataset.wave,on=info.mode==='route'?k===-1:info.mode==='zone'&&info.phase===k;
+   b.setAttribute('aria-pressed',String(on));
+   const i=b.querySelector('i');i.textContent=k<0?info.total:info.counts[k]??0;
+   if(on&&(b.offsetLeft<b.parentNode.scrollLeft||b.offsetLeft+b.offsetWidth>b.parentNode.scrollLeft+b.parentNode.clientWidth))b.parentNode.scrollLeft=Math.max(0,b.offsetLeft-b.parentNode.clientWidth*.23)
+  })
+ }
  function orbit(yaw,tilt){
-  const pivot=cam.lock||[cam.cx,cam.cy,cam.cz-offset(level)],at=project(pivot);
+  const pivot=gesture?.pivot||cameraPivot(),at=project(pivot);
   top=false;cam.yaw=yaw;cam.tilt=clamp(tilt,.19,stacked()?1.15:1.51);axis();
-  if(cam.reframe)fit();else{const pt=project(pivot);cam.x+=at[0]-pt[0];cam.y+=at[1]-pt[1]}
+  if(cam.reframe&&!gesture)fit();else{const pt=project(pivot);cam.x+=at[0]-pt[0];cam.y+=at[1]-pt[1];cam.reframe=false}
   controls();queue()
  }
  function zoom(value,x=W/2,y=H/2){
@@ -393,7 +474,7 @@ window.WalkView=(()=>{
   cam.x=x+(cam.x-x)*factor;cam.y=y+(cam.y-y)*factor;cam.k=k;cam.reframe=false;queue()
  }
  function focus(q){
-  pause();activePin=q;
+  pilot?.follow(false);pause();activePin=q;
   if(!q.uid)foes?.clear();
   if(stacked()){view='floor';arrange();fit(true)}
   cam.reframe=false;cam.lock=q.pt;cam.cx=q.pt[0];cam.cy=q.pt[1];cam.cz=q.pt[2];
@@ -594,11 +675,15 @@ window.WalkView=(()=>{
  }
  function drawScene(){
   grid();base.lineJoin='round';base.lineCap='round';
-  for(const f of shown)if(f!==level){
-   base.globalAlpha=f.z===level.z?.52:.27;
-   paintFloor(f,true)
+  const floors=[...shown.filter(f=>f!==level),level];
+  const drawn=architecture?.draw(floors.map(f=>({id:f.keyName,track:f===level&&!stacked()?route.segs:null,alpha:f===level?1:f.z===level.z?.47:.31,project:v=>project(v,f)})),{w:W,h:H,dpr,c:cam.c,s:cam.s,t:cam.t,u:cam.u,k:cam.k,ward:wardStage,gate:route.mid==='Toluca_Prison_OW_2F'&&['80-2','83-1','84-1'].includes(route.key)?1:route.mid==='LakeviewHotel_OW_2F'&&(route.key!=='107'||current()?.i>=13)?2:0});
+  if(!drawn){
+   for(const f of shown)if(f!==level){
+    base.globalAlpha=f.z===level.z?.52:.27;
+    paintFloor(f,true)
+   }
+   base.globalAlpha=1;paintFloor(level,false);pixels(base)
   }
-  base.globalAlpha=1;paintFloor(level,false);pixels(base);
   projected=route.segs.map(e=>{
    const a=project(e.a,level,33),b=project(e.b,level,33);
    return {...e,p:a,q:b,d:dist(a,b)}
@@ -667,7 +752,7 @@ window.WalkView=(()=>{
  }
  function compass(occupied){
   if(H<345||W<350)return;
-  const px=W-(W>660?40:29),py=H>446?196:H-79;
+  const px=W-(W>660?40:29),py=H>446?237:H-81;
   const u=[px,py],r=H>446?21:16;
   const a=Math.atan2(-cam.c*cam.t,cam.s);
   ink.save();ink.translate(px,py);ink.rotate(a);
@@ -816,7 +901,7 @@ window.WalkView=(()=>{
  function overlayFrame(){
   pixels(ink);ink.clearRect(0,0,W,H);hits=[];floorHits=[];leaders=[];flowRuns=[];
   const small=H<340;
-  const blocks=[[0,0,W,small?39:55],[0,H-(small?42:56),W,56],[W-64,0,64,small?135:169]];
+  const blocks=[[0,0,W,small?39:55],[0,H-(small?42:56),W,56],[W-62,0,62,small?165:220]];
   const vertical=levelLink();
   if(vertical){previewConnection(vertical);connector(vertical)}
   const nearRoute=drawRoute();
@@ -879,12 +964,20 @@ window.WalkView=(()=>{
   if(!inked())return;
   const r=stage.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2.3,Math.sqrt(5700000/Math.max(1,r.width*r.height)));
   if(!r.width||!r.height||!force&&r.width===W&&r.height===H&&ratio===dpr)return;
+  const snapshot=!force&&cam&&W&&H&&!cam.reframe&&!activePin?{pivot:cameraPivot(),scale:cam.k,yaw:cam.yaw,tilt:cam.tilt}:null;
   clear();W=r.width;H=r.height;dpr=ratio;
   for(const canvas of [solid,overlay]){
    canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio)
   }
   arrange();fit(true);
-  if(foes?.selected)focus(foes.selected);else if(deck.selected)focus(deck.selected)
+  if(snapshot){
+   cam.yaw=snapshot.yaw;cam.tilt=snapshot.tilt;axis();
+   cam.k=clamp(snapshot.scale,cam.base*.34,Math.max(1.4,cam.base*9));
+   const [x,y]=project(snapshot.pivot);cam.x+=W*.5-x;cam.y+=H*.5-y;cam.reframe=false;
+   queue()
+  }
+  if(foes?.selected)focus(foes.selected);else if(deck.selected)focus(deck.selected);else if(pilot?.following)pointHere();
+  if(!force)controls()
  }
  function bookmark(){
   const t=current();
@@ -905,6 +998,8 @@ window.WalkView=(()=>{
   $('walkBefore').disabled=!neighbour(-1);$('walkAfter').disabled=!neighbour(1);
   $('walkPrev').disabled=step===0&&!neighbour(-1);$('walkNext').disabled=step===steps.length-1&&!neighbour(1)&&progress===route.total;
   $('walkAuto').disabled=!!route.branch||!neighbour(1);
+  pilot?.sync(pan,top,cam.yaw);
+  if(current())pilot?.setIndex(step,steps.length);
   $('walkScene').dataset.view=view;
   $('walkScene').setAttribute('aria-label',level.name+'。拖动'+(pan?'平移':'旋转')+'，双指平移或缩放。')
  }
@@ -914,7 +1009,7 @@ window.WalkView=(()=>{
  }
  function fitMode(v,reset=false){
   if(!inked())return;
-  foes?.clear();deck.clear();activePin=null;clear();cam.lock=null;view=v;
+  pilot?.follow(false);foes?.clear();deck.clear();activePin=null;clear();cam.lock=null;view=v;
   if(reset){pan=false;top=false}
   if(stacked())top=false;
   arrange();fit(true);controls();bookmark()
@@ -923,13 +1018,15 @@ window.WalkView=(()=>{
   const f=level,raw=route,p=route.p;
   $('walkTitle').textContent=p.name;
   $('walkMeta').textContent='第 '+p.ch+' 章　/　'+model.name+'　·　'+f.name;
-  $('walkCounter').textContent=route.branch?'补给支路 '+route.branch:'段落 '+pad(index+1)+' / '+pad(area().length);
+  $('walkCounter').textContent=route.yard?'落点 · '+(route.branch===4?'西侧':'东侧'):route.branch?'补给支路 '+route.branch:'段落 '+pad(index+1)+' / '+pad(area().length);
   $('walkRoute').value=route.key;
   $('walkRoute').title=p.name;
   const next=neighbour(1);
-  const list=[...model.sections.filter(v=>v.branch&&(raw.key==='92-1'&&v.branch===1||raw.key==='100-1'&&v.branch>=2))];
-  const dest=next&&(route.branch?'回到魔方':next.mid!==raw.mid?floorOf(next).name+' · '+page(next).tags[0].label:page(next).name);
-  $('walkEnd').innerHTML=(list.length?'<div class="walkExtra">'+list.map(v=>'<button type="button" data-goto="'+v.key+'">'+esc(floorOf(v).name)+' ↗</button>').join('')+'</div>':'')+
+  const list=model.sections.filter(v=>v.branch&&v!==route&&v.key!==route.key&&(v.yard?raw.key==='87'||raw.key==='87-1'||route.yard:raw.key==='92-1'&&v.branch===1||raw.key==='100-1'&&v.branch>=2));
+  const choices=Object.entries(model.floors).filter(([mid])=>model.sections.some(r=>r.mid===mid&&!r.branch)||(mid===raw.mid&&raw.branch));
+  pilot?.layout(choices.map(([id,f])=>({id,title:f.name})),route.mid);
+  const dest=next&&(route.yard?'返回绞刑架':route.branch?'回到魔方':next.mid!==raw.mid?floorOf(next).name+' · '+page(next).tags[0].label:page(next).name);
+  $('walkEnd').innerHTML=(list.length?'<div class="walkExtra">'+list.map(v=>'<button type="button" data-goto="'+v.key+'">'+esc(v.yard?('选错绳·'+(v.branch===4?'西':'东')):floorOf(v).name)+' ↗</button>').join('')+'</div>':'')+
    (next?'<button type="button" class="walkContinue" data-goto="'+next.key+'"><b>'+esc(route.branch?'主线':actions[raw.link]||'下段')+'</b><span>'+esc(dest)+'</span> ›</button>':'<div class="walkFinish">本区最后一段</div>');
   const stepsBox=$('walkSteps');
   stepsBox.innerHTML=steps.map((t,i)=>{
@@ -939,7 +1036,7 @@ window.WalkView=(()=>{
   }).join('');
   stepsBox.scrollLeft=stepsBox.scrollTop=0
  }
- function setStep(i){
+ function setStep(i,keepCamera=false){
   step=clamp(i,0,steps.length-1);
   const t=current(),p=route.p;
   const help=t.note||t.action?.note||(t.action?.type==='save'?'在'+t.action.place+'的红色方块存档。':'');
@@ -966,7 +1063,7 @@ window.WalkView=(()=>{
    if(a.top<b.top||a.bottom>b.bottom)box.scrollTop+=(a.top+a.bottom-b.top-b.bottom)/2;
    if(a.left<b.left||a.right>b.right)box.scrollLeft+=(a.left+a.right-b.left-b.right)/2
   }
-  if(view==='near'){arrange();fit(true)}
+  if(view==='near'&&!pilot?.following&&!keepCamera){const preserve=!cam.reframe;arrange();fit(!preserve);if(preserve)cam.reframe=false}
   bookmark();controls()
  }
  function setProgress(s,forced){
@@ -983,7 +1080,8 @@ window.WalkView=(()=>{
   seek.setAttribute('aria-valuetext',current().label+'，'+Math.round(progress/route.total*100)+'%');
   // Manual zoom is retained while the marker moves. Pan only as the marker
   // reaches the viewport margin. Whole route playback normally needs no pan.
-  if(playing&&!gesture&&!cam.reframe){
+  if(pilot?.following&&!gesture)pointHere();
+  else if(playing&&!gesture&&!cam.reframe){
    const [x,y]=project(pose(progress).at,level,33);
    const dx=clamp(x,W*.19,W*.81)-x,dy=clamp(y,H*.22,H*.78)-y;
    if(dx||dy){cam.x+=dx;cam.y+=dy;dirty=true}
@@ -1000,10 +1098,11 @@ window.WalkView=(()=>{
   }
   if(route.key==='54'&&i===steps.length-1){openWard(1);return}
   setProgress(steps[i].at,i);
-  if(view!=='near'){
+  if(pilot?.following){pointHere()}
+  else if(view!=='near'){
    const [x,y]=project(pose(progress).at,level,33);
    if(x<52||x>W-60||y<68||y>H-62){cam.x+=W/2-x;cam.y+=H/2-y;cam.reframe=false;queue()}
-  }else{arrange();fit(true)}
+  }else if(cam.reframe){arrange();fit(true)}
   bookmark();controls()
  }
  function play(){
@@ -1013,7 +1112,7 @@ window.WalkView=(()=>{
   foes?.visible(false);foes?.clear();
   deck.visible(false);deck.clear();activePin=null;
   if(progress>=route.total-.001)jump(0);
-  playing=true;delay=last=0;if(view==='near'){arrange();fit(true)}controls();queue(false)
+  playing=true;delay=last=0;if(view==='near'&&!pilot?.following){arrange();fit(true)}controls();queue(false)
  }
  function points(){
   const all=level.pins.map(([id,x,y,z,place])=>{
@@ -1027,7 +1126,7 @@ window.WalkView=(()=>{
   deck.update(all,level.name+' · 物资与收藏')
  }
  function load(key,where=null,run=false){
-  clear();last=0;playing=run;delay=run?1050:0;activePin=null;
+  lastTap=null;clear();last=0;playing=run;delay=run?1050:0;activePin=null;
   const raw=model.sections.find(s=>s.key===key)||model.sections[0];
   index=area().indexOf(raw);route=compile(raw);level=floorOf(raw);steps=route.events;
   body.dataset.route=raw.key;
@@ -1036,23 +1135,26 @@ window.WalkView=(()=>{
   cam={yaw:-.4,tilt:.91,cx:0,cy:0,cz:0,x:0,y:0,k:1,base:1};
   if(stacked()&&layers().length<2)view='trail';
   if(!run)stage.focus({preventScroll:true});
-  deck.visible(false);header();levelChanged();
+  deck.visible(false);header();levelChanged();phaseButtons();
   let j=where?.end?steps.length-1:steps.findIndex(t=>where?.step!=null?t.step===where.step:where?.stop!=null?t.stop===where.stop:false);
   j=wardStage?steps.length-1:Math.max(0,j);
   step=j;resize(true);step=-1;
   if(where?.fraction>0)setProgress(route.total*where.fraction);else setProgress(where?.end?route.total:steps[j].at,j);
+  if(pilot.following)pointHere(true);
   if(where?.foe>=0)foes.focusById(where.foe,where.slot);
   else if(where?.pin>=0)deck.focus(where.pin);
   controls();bookmark();queue();
   if(where?.studio&&foes.selected)foes.studio(where.look)
  }
  function open(data,key,where){
-  model=data;pan=top=playing=false;chain=state.auto!==false;names=true;
+  model=AtlasPilot.decorate(data);
+  for(const [id,f] of Object.entries(model.floors))f.keyName=id;
+  pan=top=playing=false;chain=state.auto!==false;names=true;
   view=where?.step>0||where?.stop!=null?'near':'trail';
   $('walkSpeed').value=String(state.speed||1);if(!$('walkSpeed').value)$('walkSpeed').value='1';
   deck=PinDeck.deck(stage,$('walkPins'),()=>queue(false),focus,()=>{activePin=null;if(inked()&&current())bookmark()});
   foes=FoeDeck.mount(stage,$('walkFoes'),{
-   hash:()=>root.dataset.anchor,redraw:()=>queue(false),pause,focus,home:()=>fitMode('trail',true),release:()=>{activePin=null;if(inked()&&current())bookmark()},
+   phaseState,progress:()=>route?.total?progress/route.total:0,hash:()=>root.dataset.anchor,redraw:()=>queue(false),pause,focus,home:()=>fitMode('trail',true),release:()=>{activePin=null;if(inked()&&current())bookmark()},
    closePins:()=>{deck.visible(false);deck.clear()},
    phase:section=>{
     pause();foes.clear();deck.clear();foes.visible(false);
@@ -1061,13 +1163,21 @@ window.WalkView=(()=>{
    }
   });
   belt=RouteBelt.create(stage,$('walkBelt'),$('walkSpeed'));
+  pilot=AtlasPilot.mount(root,{
+   refresh:()=>queue(),retry:()=>architecture.retry(),risk:()=>route.p.risk,track:followTarget,north:turnNorth,
+   pan:v=>{pan=v;controls()},pause,locate:()=>pointHere(true),floor:mid=>{pause();selectFloor(model.floors[mid])},
+   nudge:(x,y)=>{cam.x+=x*44;cam.y+=y*44;cam.reframe=false;queue()},anchor:()=>root.dataset.anchor
+  });
+  architecture=SceneAtlas.mount(stage,()=>queue(),pilot.statusChange);
   const menu=arr=>arr.map(s=>'<option value="'+s.key+'">'+esc(number(s.key)+'　'+floorOf(s).name+'　'+page(s).name)+'</option>').join('');
   const extra=model.sections.filter(s=>s.branch);
-  $('walkRoute').innerHTML=menu(area())+(extra.length?'<optgroup label="可选补给">'+menu(extra)+'</optgroup>':'');
+  $('walkRoute').innerHTML=menu(area())+(extra.length?'<optgroup label="可选支路">'+menu(extra)+'</optgroup>':'');
   load(key,where)
  }
  function close(){
   playing=false;last=0;clear();cancelAnimationFrame(raf);raf=0;
+  pilot?.close();pilot=null;
+  architecture?.close();architecture=null;
   belt?.close();belt=null;foes?.close();foes=null;flowRuns=[];
   deck?.close();deck=null;model=route=level=null;fitCache=[];W=H=0;hits=[];floorHits=[];projected=[];shown=[];
   for(const c of [solid,overlay]){c.width=1;c.height=1}
@@ -1086,7 +1196,7 @@ window.WalkView=(()=>{
  function anchor(){
   const [a,b]=contacts.values();
   if(!a){gesture=null;return}
-  gesture={at:b?mix(a.p,b.p,.5):a.p,gap:b?dist(a.p,b.p):0,cam:{...cam},drag:!!b||a.drag}
+  gesture={pivot:cameraPivot(),at:b?mix(a.p,b.p,.5):a.p,gap:b?dist(a.p,b.p):0,cam:{...cam},drag:!!b||a.drag}
  }
  stage.addEventListener('pointerdown',e=>{
   if(!inked()||e.button>2)return;
@@ -1103,22 +1213,27 @@ window.WalkView=(()=>{
     if(foes?.point(...p))deck.point(-999,-999);else deck.point(...p)
    }return}
   v.p=p;
-  if(!v.moved&&dist(p,v.begin)<3)return;
+  if(!v.moved&&dist(p,v.begin)<(e.pointerType==='touch'?6:3))return;
   v.moved=true;
   const [a,b]=contacts.values(),target=b?mix(a.p,b.p,.5):a.p;
   const dx=target[0]-gesture.at[0],dy=target[1]-gesture.at[1],orig=gesture.cam;
   if(b&&gesture.gap>1){
+   pilot.follow(false);
    cam.k=clamp(orig.k*dist(a.p,b.p)/gesture.gap,cam.base*.34,Math.max(1.4,cam.base*9));
    cam.x=target[0]+(orig.x-gesture.at[0])*cam.k/orig.k;
    cam.y=target[1]+(orig.y-gesture.at[1])*cam.k/orig.k;
    cam.reframe=false;queue()
-  }else if(gesture.drag){cam.reframe=false;cam.x=orig.x+dx;cam.y=orig.y+dy;queue()}
+   if(cam.k<=cam.base*.34||cam.k>=Math.max(1.4,cam.base*9))anchor()
+  }else if(gesture.drag){pilot.follow(false);cam.reframe=false;cam.x=orig.x+dx;cam.y=orig.y+dy;queue()}
   else orbit(orig.yaw-dx*pi/Math.max(260,W*.71),orig.tilt-dy/Math.max(195,H*.61))
  });
  function end(e){
   const a=contacts.get(e.pointerId);if(!a)return;
-  contacts.delete(e.pointerId);anchor();
-  if(e.type!=='pointerup'||a.moved||!inked())return;
+  const multi=contacts.size>1;
+  contacts.delete(e.pointerId);
+  if(multi)for(const q of contacts.values()){q.moved=true;q.drag=true}
+  anchor();
+  if(e.type!=='pointerup'||a.moved||!inked()||e.button!==0)return;
   const [x,y]=xy(e),touch=e.pointerType!=='mouse';
   const label=hits.find(t=>!t.anchor&&contains(t.rect,x,y,touch?3:0));
   if(label){if(label.ward)openWard(label.ward);else jump(label.index);return}
@@ -1126,11 +1241,29 @@ window.WalkView=(()=>{
   if(level){if(level.key)load(level.key);else selectFloor(level.f);return}
   if(foes?.tap(x,y,touch)||deck.tap(x,y,touch))return;
   const stop=hits.find(t=>contains(t.rect,x,y,touch?5:2));
-  if(stop)jump(stop.index);else bookmark()
+  if(stop)jump(stop.index);
+  else{if(touch)doubleZoom(x,y);bookmark()}
  }
  for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,end);
  for(const event of ['contextmenu','gesturestart','gesturechange','touchmove'])stage.addEventListener(event,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
- stage.addEventListener('wheel',e=>{if(inked()){e.preventDefault();zoom(cam.k*Math.exp(-clamp(e.deltaY,-220,220)*.002),...xy(e))}},{passive:false});
+ let lastTap=null;
+ function doubleZoom(x,y){
+  const now=performance.now();
+  if(lastTap&&now-lastTap.at<330&&dist(lastTap.xy,[x,y])<25){
+   pilot.follow(false);zoom(cam.k*1.55,x,y);lastTap=null
+  }else lastTap={at:now,xy:[x,y]}
+ }
+ stage.addEventListener('dblclick',e=>{
+  if(!inked()||e.sourceCapabilities?.firesTouchEvents||e.pointerType==='touch')return;
+  const p=xy(e);if(hits.some(h=>contains(h.rect,...p,3)))return;
+  pilot.follow(false);zoom(cam.k*1.55,...p)
+ });
+ stage.addEventListener('wheel',e=>{
+  if(!inked())return;e.preventDefault();
+  const delta=e.deltaY*(e.deltaMode===1?19:e.deltaMode===2?H*.4:1);
+  const k=cam.k*Math.exp(-clamp(delta,-220,220)*(e.ctrlKey?.009:.002));
+  if(pilot.following)zoom(k,W*.5,H*.52);else zoom(k,...xy(e))
+ },{passive:false});
  stage.addEventListener('pointerleave',()=>{deck?.point(-999,-999);foes?.point(-999,-999)});
  root.addEventListener('keydown',e=>{
   if(!inked()||e.target.closest('button,select,input')||e.ctrlKey||e.metaKey)return;
@@ -1161,8 +1294,8 @@ window.WalkView=(()=>{
  $('walkReset').onclick=()=>fitMode('trail',true);
  $('walkIn').onclick=()=>zoom(cam.k*1.26);
  $('walkOut').onclick=()=>zoom(cam.k/1.26);
- $('walkTop').onclick=()=>{top=!top;fitMode(stacked()?'floor':view)};
- $('walkPan').onclick=()=>{pan=!pan;controls()};
+ $('walkTop').onclick=toggleTop;
+ $('walkPan').onclick=()=>{pan=true;controls()};
  $('walkNames').onclick=()=>{names=!names;controls();queue(false)};
  $('walkAuto').onclick=()=>{chain=!chain;controls()};
  $('walkPrev').onclick=()=>jump(step-1);

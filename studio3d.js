@@ -26,7 +26,11 @@ window.ModelStudio=(()=>{
    action('replay','重播','从头播放动作')+'</div>';
   document.body.append(dlg);
   const $=s=>dlg.querySelector(s),btn=k=>$('[data-cmd="'+k+'"]');
-  const glCanvas=$('.fsGL'),cpu=$('.fsCPU'),stage=$('.fsView'),seek=$('input'),speed=$('select');
+  const glCanvas=FigureStage.take('inspect',()=>{
+   if(!closed&&gpu){gpu=null;fallback();load()}
+  });
+  glCanvas.className='fsGL';$('.fsGL').replaceWith(glCanvas);
+  const cpu=$('.fsCPU'),stage=$('.fsView'),seek=$('input'),speed=$('select');
   const contacts=new Map();
   let gpu=null,closed=false,started=false,duration=1,seconds=0,ticket=0;
   let frame=0,previous=0,drawAt=0,dirty=true,source='',last='',mode='',locked=null;
@@ -106,7 +110,7 @@ window.ModelStudio=(()=>{
    const anchor=host.hash()+'-model'+(row.look?'-'+row.look:'');
    address=anchor;
    if(location.hash!==anchor)try{history.replaceState(history.state,'',anchor)}catch{}
-   return 'https://xuanranran.github.io/silent-hill-2-route-atlas/?v=590'+anchor
+   return 'https://xuanranran.github.io/silent-hill-2-route-atlas/?v=600'+anchor
   }
   async function copy(){
    const href=publishAddress(),b=btn('copy');
@@ -182,7 +186,7 @@ window.ModelStudio=(()=>{
    if(closed)return;
    closed=true;ticket++;observer.disconnect();detach?.();cancelAnimationFrame(frame);
    document.removeEventListener('visibilitychange',visibility);contacts.clear();
-   gpu?.close();gpu=null;cpu.width=glCanvas.width=1;
+   gpu?.close();gpu=null;cpu.width=1;FigureStage.give(glCanvas);
    // A different incoming hash belongs to the next view.
    if(location.hash===address)try{history.replaceState(history.state,'',host.hash())}catch{}
    if(dlg.open)dlg.close();
@@ -265,9 +269,7 @@ window.ModelStudio=(()=>{
   };
   dlg.oncancel=e=>{e.preventDefault();close()};dlg.onclose=close;
   try{gpu=FigureStage.context(glCanvas)}catch{}
-  glCanvas.addEventListener('webglcontextlost',e=>{
-   if(!closed&&gpu){e.preventDefault();gpu=null;fallback();load()}
-  });
+
   const observer=new ResizeObserver(resize);
   dlg.showModal();if(!gpu)fallback();
   observer.observe(stage);document.addEventListener('visibilitychange',visibility);

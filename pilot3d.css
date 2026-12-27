@@ -1,0 +1,349 @@
+/* Only the two 3D readers. Keep the paper reader's layout independent. */
+:is(#walk,#building)[open] {--key:#9aefd1;--br:#3b544e;--base:#101b1b;--bar:#172726;--hint:#a8c5bb;color:#f5f1e3;background:var(--base);width:calc(100vw - 28px);height:calc(100dvh - 26px);max-height:none;max-width:none;padding:0;overflow:hidden;border-radius:14px;border:1px solid var(--br);box-shadow:0 20px 70px #0006}
+:is(#walk,#building) :is(.walkHead,.modelHeader){background:#152523;height:auto;padding:10px 17px;gap:12px;min-height:62px;border-color:var(--br)}
+:is(#walk,#building) :is(.walkTitle,.modelHeader) h2{color:#fff8e6;letter-spacing:.015em;font-size:clamp(16px,1.32vw,23px);font-weight:650}
+:is(#walk,#building) :is(.walkTitle,.modelHeader) small{letter-spacing:.045em;color:#abc9bd}
+:is(#walk,#building) :is(.walkStage,.modelStage){background:radial-gradient(ellipse at 46% 44%,#263d39 0%,#1a302e 44%,#0c1d1c 100%)}
+:is(#walk,#building) :is(.walkSide,.modelSteps){background:#152220;border-color:var(--br)}
+:is(#walk,#building) :is(.walkCard,#modelCard){background:linear-gradient(109deg,#203a33,#1d322e);padding:15px 17px;border-color:var(--br)}
+:is(#walk,#building) :is(#walkHint,#modelHint){line-height:1.66;font-size:14px;color:#dee8dd;max-height:18dvh;overflow:auto;scrollbar-width:thin}
+:is(#walk,#building) :is(.walkFooter,.modelFooter){background:var(--bar);min-height:54px;padding:8px 15px;gap:8px;border-color:var(--br)}
+:is(#walk,#building) .pilotBar{display:flex;align-items:center;gap:13px;background:#101d1c;color:#d6e8dd;padding:7px 17px;min-width:0;white-space:nowrap;flex:none;border-bottom:1px solid var(--br);font-size:13px}
+:is(#walk,#building) :is(.sceneTabs,.sceneChoice,.pilotLayers,.pilotLinks,.pilotFloor,[data-ctl],#walkPan,#modelPan,#walkTop,#modelTop){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;line-height:1.3}
+:is(#walk,#building) :is(.pilotBar button,.pilotBar select,.pilotLinks button){font-size:13px;padding:6px 11px;min-height:32px;border:1px solid var(--br);border-radius:7px;color:#d9e4dc;line-height:1.4}
+:is(#walk,#building) .sceneTabs{padding:2px;border-radius:9px;border:1px solid #3b5851;background:#0b1817;gap:2px}
+:is(#walk,#building) .sceneTabs button{border:0;background:transparent;min-height:30px;border-radius:6px}
+:is(#walk,#building) :is(.sceneChoice,.pilotFloor){color:var(--hint);font-size:12px}
+:is(#walk,#building) .sceneChoice select{padding:4px 7px;background:var(--bar)}
+:is(#walk,#building) .sceneChoice:has(:disabled){opacity:.48}
+:is(#walk,#building) .pilotLayers{margin-left:auto}
+:is(#walk,#building) :is(button,.pilotFloor,select){transition:background-color .14s,color .14s,border-color .14s}
+:is(#walk,#building) :is(.pilotLayers,.pilotLinks) button{background:#152522}
+:is(#walk,#building) :is(.pilotBar,.pilotLinks,.walkTools,.modelDock) button:not(:disabled):hover{background:#314944;border-color:#78b59e;color:white}
+:is(#walk,#building) :is(.pilotLayers,.pilotLinks) button[aria-pressed=true]{background:#203e35;border-color:#548272;color:#acf4d4}
+:is(#walk,#building) :is(.sceneTabs,.walkTools,.modelDock) button[aria-pressed=true]{background:var(--key);color:#0c372d;border-color:var(--key)}
+:is(#walk,#building) .pilotLayers .motionToggle[aria-pressed=true]{color:#ffdaa9;border-color:#8c6441;background:#3c2b1e}
+:is(#walk,#building) .pilotStatus{display:flex;gap:6px;align-items:center;font-size:12px;color:#a0b9b2;letter-spacing:.02em}
+:is(#walk,#building) .pilotStatus::before{content:"";width:6px;height:6px;border-radius:100%;background:#79938a}
+:is(#walk,#building) [data-scene=scene] .pilotStatus::before{background:#95e5bd;box-shadow:0 0 7px #8effbe44}
+:is(#walk,#building) [data-scene=loading] .pilotStatus::before{background:#f4c877}
+:is(#walk,#building) [data-scene=failed] .pilotStatus button{color:#ffcfad}
+:is(#walk,#building) .pilotFloor{position:absolute;z-index:2;left:223px;top:14px;gap:5px;background:#122723ef;border:1px solid #76998caa;padding:0 8px;min-height:37px;color:#bce5d6;border-radius:8px}
+#walk .pilotFloor select{color:#e4f5e8;background:#142925;border:none;font-size:13px;max-width:156px;padding:2px;min-height:32px}
+:is(#walk,#building) .archCanvas{pointer-events:none}
+:is(#walk,#building) .pilotNotice{position:absolute;z-index:5;bottom:63px;left:50%;transform:translateX(-50%);background:#102422f7;box-shadow:0 3px 13px #0003;border:1px solid #537e73;color:#e4fff4;border-radius:9px;max-width:calc(100% - 24px);width:max-content;padding:8px 14px;font-size:13px;pointer-events:none}
+:is(#walk,#building) .pilotLink{background:#101817;color:#d6fff2;width:100%;padding:10px 15px;border:1px solid var(--br)}
+:is(#walk,#building) :is(.walkTools,.modelDock){padding:4px;border-radius:10px;gap:3px;background:#0e1f1ef5;border:1px solid #607f7288;box-shadow:0 2px 8px #0003;z-index:2}
+:is(#walk,#building) :is(.walkTools,.modelDock) button{color:#ebefe7;font-size:13px;border:none;background:transparent;padding:6px 10px;min-height:33px}
+:is(#walk,#building) :is(.walkTools,.modelDock) [data-ctl=follow][aria-pressed=false]{color:#abebd1;border:1px solid #52806f}
+:is(#walk,#building) :is(.walkTools,.modelDock) [data-ctl=north] svg{transform-origin:center}
+:is(#walk,#building) :is(.modelTools,.walkZoom) [data-ctl=panels]{width:45px;padding:4px 1px;display:flex;flex-direction:column;gap:2px;color:#dce7dd;background:#102421f5;font:12px/1.35 Body,sans-serif;min-height:47px}
+:is(#walk,#building) :is(#modelGuide,#walkGesture){display:none}
+:is(#walk,#building) :is(.walkLegend,.modelKey){background:#102421f0;border-radius:7px;color:#d4e4de;padding:5px 9px;font-size:12px;line-height:18px}
+#walk.wideStage .walkGrid,#building.wideStage .modelGrid{grid-template-columns:100%;grid-template-rows:100%}
+#walk.wideStage .walkSide,#building.wideStage .modelSteps{display:none}
+:is(#walk,#building) .playIndex{font:12.5px/1.3 ui-monospace,monospace;color:#b6d2c6;white-space:nowrap}
+#walkPhases{flex:none;padding:8px 12px;display:flex;align-items:center;gap:6px;background:#192a26;border-bottom:1px solid #405752;flex-wrap:wrap;min-width:0}
+#walkPhases>b{font-size:12px;color:#ffcead}
+#walkPhases .instantStage{position:relative;flex:1;min-width:0;display:flex;gap:4px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#walk #walkPhases button{padding:4px 8px;border:1px solid #4f665f;font-size:12px;line-height:1.5;min-height:30px}
+#walk #walkPhases button[aria-pressed=true]{color:#f9d4c0;background:#513328;border-color:#986048}
+#walkPhases i{font-style:normal;font-variant-numeric:tabular-nums}
+#walkPhases .storyBrief{flex:0 0 100%;font-size:12px;line-height:1.6;color:#f9d8ad}
+#walk .walkFloorWrap{display:flex}
+#walk #walkSteps button[aria-current=step]{background:#214539}
+#walk .walkFilter button{background:#102822ed}
+#walk #walkFoes{color:#ffd0b4;background:#38251eee}
+#walk #walkFoes[aria-expanded=true]{background:#ffd4b0;color:#452416}
+:is(#walk,#building) :is(.pinDrawer,.foeDrawer3d){box-shadow:0 12px 32px #0005}
+:is(#walk,#building) :is(.pinDetail,.foeDetail3d){max-width:calc(100% - 10px);max-height:calc(100% - 10px);overscroll-behavior:contain}
+:is(#walk,#building) [data-drag-mode=pan]{cursor:move}
+:is(#walk,#building) [data-drag-mode=rotate]{cursor:grab}
+:is(#walk,#building) [data-drag-mode]:active{cursor:grabbing}
+.pilotGuide{width:min(475px,94vw);max-height:89dvh;padding:0;color:#eaf2e8;background:#172725;border:1px solid #55766c;overflow:auto;scrollbar-width:thin}
+.pilotGuideHead{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;background:#203933;border-bottom:1px solid #46665e;position:sticky;top:0}
+.pilotGuideHead strong{font-size:18px}.pilotGuideHead button{font-size:20px;line-height:1.25;border-color:#57776b}
+.pilotGuideBody{padding:0 18px 14px}
+.pilotGuideBody section{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid #79988b36}
+.pilotGuideBody svg{margin-top:3px;flex:none;color:#9beacb}
+.pilotGuideBody b{font-size:14px;color:#bbedd7}
+.pilotGuideBody p{font-size:13px;line-height:1.65;margin:3px 0;color:#d1e2da}
+.pilotGuideBody .pilotKeys{margin:13px 0 0;color:#f1d0ab}
+@media(max-width:1280px){
+ #walk .pilotFloor{left:204px}
+ #walk .pilotFloor select{max-width:125px}
+ :is(#walk,#building) :is(.walkTools,.modelDock) button{padding-inline:8px}
+}
+@media(max-width:1090px){
+ :is(#walk,#building) :is(.walkTools,.modelDock) button{font-size:12px;padding-inline:7px;gap:4px}
+ :is(#walk,#building) .pilotBar{gap:8px;padding:6px 10px}
+ :is(#walk,#building) :is(.pilotBar button,.pilotBar select,.pilotLinks button){padding-inline:8px;font-size:12px}
+ :is(#walk,#building) :is(.walkLegend,.modelKey){display:none}
+ #walk .walkViews button{padding-inline:8px}
+ #walk .pilotFloor{left:193px}
+ #walk .pilotFloor select{max-width:99px}
+ :is(#walk,#building) .pilotLayers{gap:4px}
+}
+@media(max-width:960px),(max-height:560px){
+ :is(#walk,#building)[open]{height:100dvh;width:100vw;border:0;border-radius:0}
+ :is(#walk,#building) :is(.walkHead,.modelHeader){padding:calc(7px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 7px max(10px,env(safe-area-inset-left));min-height:0;gap:7px}
+ :is(#walk,#building) .pilotStatus{display:none}
+ :is(#walk,#building) .pilotLinks{gap:4px}
+ :is(#walk,#building) :is(.pilotBar,.pilotLinks) button svg{display:none}
+ :is(#walk,#building) :is(.walkCard,#modelCard){padding:9px 11px}
+ :is(#walk,#building) :is(#walkHint,#modelHint){font-size:13px}
+ :is(#walk,#building) :is(.walkFooter,.modelFooter){padding:7px max(8px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));min-height:0;gap:6px}
+ #walk .pilotFloor{position:static;margin:0 3px;padding-inline:4px;gap:1px;min-height:33px}
+ #walk .pilotFloor select{min-height:30px;padding:3px 1px;max-width:105px}
+ #walk .pilotFloor svg{display:none}
+ :is(#walk,#building) :is(.modelTools,.walkZoom) [data-ctl=panels]{width:37px;min-height:33px}
+ :is(#walk,#building) :is(.modelTools,.walkZoom) [data-ctl=panels] svg{display:none}
+ :is(#walk,#building) :is(.walkTools,.modelDock){gap:2px}
+}
+@media(max-width:850px){
+ :is(#walk,#building) :is(.walkTools,.modelDock) svg{display:none}
+}
+
+#walk .pilotFloor{position:static;gap:6px;min-height:34px;max-width:195px;flex:0 1 auto;margin:0}
+#walk .pilotFloor b{font-size:12px;font-weight:500;color:#b7d7cc}
+#walk .pilotFloor select{min-width:48px;max-width:135px;text-overflow:ellipsis;min-height:30px}
+:is(#walk,#building) .pilotBar :is(.sceneTabs,button,select){flex-shrink:0}
+#walk .pilotFloor select{flex-shrink:1}
+:is(#walk,#building) .pilotLayers{flex-shrink:0}
+@media(max-width:1080px){
+ #walk .pilotFloor{max-width:149px}
+ #walk .pilotFloor svg{display:none}
+}
+@media(max-width:930px){
+ #walk .pilotFloor{max-width:116px}
+ #walk .pilotFloor b{display:none}#walk .pilotFloor svg{display:inline}
+ #walk .walkActions{gap:4px}
+ :is(#walk,#building) .pilotBar{gap:7px;justify-content:flex-start}
+ :is(#walk,#building) .sceneChoice{gap:4px}
+ :is(#walk,#building) :is(.pilotBar button,.pilotBar select){padding-inline:6px}
+ :is(#walk,#building) :is(#walkNames,.motionToggle) span{display:none}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:700px) and (min-height:551px){
+ #walkPhases{padding:5px 10px;max-height:78px;overflow:auto;gap:4px}
+ #walkPhases .instantStage{scrollbar-width:none}
+ #walk #walkPhases button{padding:3px 8px;font-size:12px;min-height:30px}
+ :is(#walk,#building) :is(.walkCard,#modelCard){padding:7px 11px}
+ :is(#walk,#building) :is(#walkHint,#modelHint){max-height:3.2em;min-height:0;line-height:1.54}
+ :is(#walk,#building) .playIndex{display:none}
+}
+@media(max-width:690px){
+ :is(#walk,#building) .pilotBar{flex-wrap:wrap;gap:5px;justify-content:space-between;align-content:center;padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left))}
+ :is(#walk,#building) .pilotLayers{margin:0;gap:5px}
+ :is(#walk,#building) .sceneTabs{gap:2px;padding:2px}
+ :is(#walk,#building) :is(.pilotBar button,.pilotLinks button,.pilotBar select){font-size:12px;min-height:30px;padding:4px 7px}
+ :is(#walk,#building) .pilotLayers button{min-height:32px}
+ :is(#walk,#building) .sceneTabs button{min-height:28px}
+ :is(#walk,#building) .pilotBar .pilotFloor{order:1;flex:1 1 76px;max-width:139px;min-height:32px;padding:0 4px}
+ :is(#walk,#building) .pilotBar .pilotFloor>select{min-width:36px;flex:1;font-size:12px;padding:0}
+ :is(#walk,#building) .pilotBar .pilotLayers{order:2;margin-left:auto}
+ :is(#walk,#building) .pilotBar .sceneChoice{flex:1 0 auto;gap:4px}
+ :is(#walk,#building) .pilotBar .sceneChoice select{flex:1;min-width:47px}
+ :is(#walk,#building) .modelHeader .modelTopActions{flex-wrap:wrap}
+ :is(#walk,#building) :is(.walkTools,.modelDock){padding:3px;gap:2px;left:8px;bottom:7px}
+ :is(#walk,#building) :is(.walkTools,.modelDock) button{font-size:12px;min-height:35px;padding-inline:9px}
+ #walk .walkActions{gap:4px}
+ #walk .walkActions button{font-size:12px;padding-inline:7px}
+ #walk #walkClose{font-size:20px;padding:2px;width:32px}
+ #building .modelHeader{display:flex;flex-wrap:wrap}
+ #building .modelHeader>div:nth-child(2){flex:1;min-width:80px}
+ #building .modelTopActions{flex-wrap:nowrap;gap:4px}
+ #building .modelTopActions button{font-size:12px;padding-inline:7px}
+ #building #buildingClose{font-size:20px;padding:2px;width:32px}
+}
+@media(max-width:600px){
+ #walk .walkTitle{grid-column:1/-1}
+ #walk .walkHead{row-gap:6px;column-gap:4px}
+ #walk .walkTitle h2{font-size:15.5px}
+ #walk .walkNav{min-width:0;max-width:100%;height:34px}
+ #walk .walkNav button{min-height:30px;padding:3px 8px}
+ #walk .walkSwitch{min-width:65px;padding:0 17px 0 5px;font-size:12px}
+ #walk .walkSwitch:after{right:6px}
+ #walk .pilotBar .motionToggle span,#walk #walkNames span{display:inline}
+ #walk .walkExtra{min-width:0}
+ #walk #walkEnd{min-width:0;overflow:auto;scrollbar-width:thin}
+ #walk #walkEnd:has(.walkExtra){flex-wrap:wrap}
+ #walk #walkEnd:has(.walkExtra) .walkExtra{flex:1}
+ #walk #walkEnd:has(.walkExtra) .walkContinue{flex:1;min-width:85px}
+ #walk .walkExtra button{padding-inline:5px}
+ #building .modelTopActions{width:100%;justify-content:space-between}
+ #building .modelHeader>div:nth-child(2){flex-basis:100%}
+ #building .modelHeader .modelIcon{display:none}
+ #building .modelTopActions button{min-height:32px}
+ :is(#walk,#building) :is(.pilotBar button,.pilotBar select){font-size:12px}
+ :is(#walk,#building) .sceneChoice select{font-size:12px}
+ .pilotGuideBody .pilotKeys{display:none}
+}
+@media(max-width:380px){
+ :is(#walk,#building) :is(.walkTools,.modelDock){left:5px}
+ :is(#walk,#building) :is(.walkTools,.modelDock) button{padding-inline:7px}
+ :is(#walk,#building) .pilotBar{gap:4px;padding-inline:6px}
+ :is(#walk,#building) .pilotBar .pilotLayers{gap:3px}
+ :is(#walk,#building) .pilotBar button{padding:3px 5px;font-size:11px}
+ #walk .pilotBar .motionToggle span,#walk #walkNames span{display:none}
+ :is(#walk,#building) .sceneChoice{font-size:11.5px}
+ #building .modelTopActions button{font-size:11px;padding-inline:5px}
+ #building .modelTopActions button#buildingPins{padding-inline:5px}
+}
+@media(max-height:660px) and (orientation:portrait){
+ #walkMeta,#buildingDistrict{display:none}
+ #walk .walkTitle{gap:0}
+ #walk :is(.pilotBar,.walkHead){padding-block:4px;row-gap:3px}
+ #walk .walkCard{padding:5px 10px}
+ #walk #walkStatus{top:8px}
+ #walk #walkHint{max-height:1.6em}
+ #walk #walkSteps{padding-block:4px}
+ #walk #walkEnd{padding-block:3px}
+ #walk .walkZoom{gap:2px}
+ #walk .walkZoom button{min-height:28px;line-height:1.1;font-size:12px}
+ #walk #walkPhases{padding-block:3px}
+ #walk #walkPhases .storyBrief{display:none}
+ #walk #walkIn,#walk #walkOut{font-size:18px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ :is(#walk,#building) :is(.walkHead,.modelHeader){display:flex;flex-wrap:nowrap;gap:6px;padding-block:4px}
+ :is(#walk,#building) :is(.walkHead,.modelHeader) .modelIcon{display:none}
+ :is(#walk,#building) :is(.walkHead,.modelHeader) h2{font-size:14px}
+ :is(#walk,#building) :is(.walkHead,.modelHeader) small{display:none}
+ #building .modelHeader>div:nth-child(2){min-width:0;flex:1}
+ #building .modelHeader .modelTopActions{width:auto;flex-wrap:nowrap}
+ :is(#walk,#building) .pilotBar{flex-wrap:nowrap;min-height:38px;padding:3px max(6px,env(safe-area-inset-right)) 3px max(6px,env(safe-area-inset-left));gap:6px;overflow:auto;scrollbar-width:none}
+ :is(#walk,#building) .sceneTabs{padding:1px}
+ :is(#walk,#building) .pilotBar button,:is(#walk,#building) .pilotBar select{min-height:27px;padding:3px 6px;font-size:12px}
+ #walk .pilotBar .sceneChoice,#building .pilotBar .sceneChoice{flex:none}
+ #walk .pilotBar .pilotFloor{order:0;min-height:29px;flex:0 1 111px}
+ #walk .pilotBar .pilotFloor>select{min-height:27px}
+ :is(#walk,#building) .pilotBar .motionToggle span,#walk #walkNames span{display:none}
+ :is(#walk,#building) :is(.walkCard,#modelCard){padding:6px 10px}
+ :is(#walk,#building) :is(#walkHint,#modelHint){font-size:12px;max-height:3.1em;line-height:1.5;min-height:0}
+ :is(#walk,#building) :is(.walkTools,.modelDock){bottom:4px;left:max(6px,env(safe-area-inset-left));padding:2px}
+ :is(#walk,#building) :is(.walkTools,.modelDock) button{min-height:29px;padding:3px 8px}
+ :is(#walk,#building) :is(.modelFooter,.walkFooter){padding-block:4px;min-height:40px}
+ #walkPhases{padding:3px 7px}
+ #walk #walkPhases button{padding:3px 6px;font-size:11px;min-height:28px}
+ #walkPhases .storyBrief{display:none}
+ #walk .walkZoom,.modelTools{gap:4px;right:max(7px,env(safe-area-inset-right))}
+ #walk .walkViews,#building #buildingLevels{left:max(7px,env(safe-area-inset-left))}
+ #walk .walkFilter{right:calc(47px + env(safe-area-inset-right))}
+ .walkGrid,.modelGrid{padding-right:env(safe-area-inset-right)}
+ :is(#walk,#building) :is(.modelTools,.walkZoom) button{font-size:11px;min-height:28px}
+ #walk .walkTitle{min-width:0}
+ #walk .walkNav{flex:none}
+ #walk #walkEnd{padding:5px 7px}
+ #walk .walkExtra{flex-wrap:wrap}
+ :is(#walk,#building) .playIndex{display:none}
+}
+@media(max-width:760px) and (max-height:550px) and (orientation:landscape){
+ #walk .walkGrid,#building .modelGrid{grid-template-columns:minmax(0,1fr) 196px;grid-template-rows:100%}
+ #walk #walkFoes,#walk #walkPins{padding-inline:6px}
+ #walk .walkViews button{padding-inline:6px}
+ :is(#walk,#building).wideStage :is(.walkGrid,.modelGrid){grid-template-columns:100%}
+ #walk .walkTools button,#building .modelDock button{font-size:11px;padding-inline:6px}
+ #walk .walkTools svg,#building .modelDock svg{display:none}
+ #walk .motionToggle,.pilotBar #walkNames{white-space:nowrap}
+ #walk .pilotBar{gap:4px}
+ #walk .pilotBar .pilotFloor>svg{display:none}
+}
+@media(prefers-reduced-motion:reduce){:is(#walk,#building) button{transition:none}}
+
+
+/* Keep every field operable even with full Chinese names and text scaling. */
+#walk .walkZoom button[data-ctl=panels],#building .modelTools button[data-ctl=panels]{font:12px/1.25 Body,sans-serif;padding:5px 2px;min-height:34px;gap:3px}
+#walk .walkZoom button[data-ctl=panels] svg,#building .modelTools button[data-ctl=panels] svg{display:none}
+#walk #walkCounter{white-space:nowrap}
+#building .pilotBar #buildingLevels{position:relative;top:auto;left:auto;bottom:auto;right:auto;padding:2px;gap:2px;display:flex;flex-shrink:0}
+#building .pilotBar #buildingLevels button{padding:4px 11px;min-height:30px;font-size:13px}
+#building .pilotBar .pilotLayers{margin-left:auto}
+#walk .pilotBar .pilotFloor select{padding:0 3px;min-height:30px}
+#walk .walkEnd button{overflow:hidden}
+:is(#walk,#building) .pilotBar[data-scene=loading] [data-ctl=scene]{color:#ffe4ba;background:#543d29}
+#walk .walkHead .walkNav{flex-shrink:0}
+@media(max-width:965px){
+ #building .pilotBar #buildingLevels button{padding:4px 9px;min-height:29px;font-size:12px}
+ #walk .walkZoom button[data-ctl=panels],#building .modelTools button[data-ctl=panels]{min-height:32px}
+}
+@media(max-width:700px){
+ #building .pilotBar #buildingLevels button{padding:4px 6px}
+ #building .pilotBar #buildingLevels{order:1;max-width:100%}
+ #walk .pilotBar .sceneTabs,#building .pilotBar .sceneTabs{min-width:112px}
+ #walk .pilotBar .sceneChoice select,#building .pilotBar .sceneChoice select{min-width:59px}
+ #walk .walkSwitch{min-width:72px;white-space:nowrap}
+ #walk .pilotFloor select{min-width:42px}
+ #walk .pilotBar .pilotFloor{max-width:145px}
+ #building .modelHeader #buildingDistrict{max-width:100%;width:100%}
+}
+@media(max-width:380px){
+ #walk .walkSwitch{padding:0 12px 0 3px}
+ #walk .walkSwitch:after{right:5px}
+ #walk .walkSwitch #walkCounter{font-size:11px}
+ #walk .walkHead .walkNav button{padding:3px 5px}
+ #walk .walkHead .walkNav{width:max-content}
+ #walk .pilotBar .sceneChoice select,#building .pilotBar .sceneChoice select{min-width:53px;padding:4px}
+ #walk .pilotBar .sceneTabs,#building .pilotBar .sceneTabs{min-width:100px}
+ #walk .walkZoom button[data-ctl=panels]{min-height:29px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #walk .walkZoom button[data-ctl=panels],#building .modelTools button[data-ctl=panels]{min-height:28px}
+ #walk .pilotBar .pilotFloor select{min-height:27px}
+}
+
+
+#walk .pilotBar .pilotFloor #walkLevel{width:100%;max-width:140px;min-width:36px;flex:1 1 55px}
+#walk .pilotBar .pilotFloor{width:max-content;min-width:87px;justify-content:flex-start;flex-shrink:1}
+#walk .pilotFloor>svg{flex:none}
+#walk .walkExtra{display:flex;gap:4px}
+#walk #walkEnd .walkExtra button{padding-inline:5px;min-width:0}
+#walk #walkEnd:has(.walkExtra [data-goto^="87-g"]) .walkExtra{flex-wrap:nowrap}
+@media(max-width:940px){
+ #walk #walkEnd .walkExtra button{font-size:12px;padding-inline:4px}
+ #walk .pilotBar .pilotFloor{min-width:71px;max-width:133px}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:700px) and (min-height:551px){
+ #walk #walkEnd:has(.walkExtra) .walkExtra{flex:1 0 auto}
+ #walk #walkEnd:has(.walkExtra) .walkExtra button{padding-inline:5px;font-size:11px}
+ #walk #walkEnd:has(.walkExtra) .walkContinue{flex:1 1 auto;min-width:64px;width:0}
+}
+@media(max-width:359px){
+ #walk .walkViews{left:5px}
+ #walk .walkViews button{padding-inline:4px;font-size:11px}
+ #walk .walkFilter{right:49px;gap:3px}
+ #walk .walkZoom{right:5px}
+ #walk #walkFoes,#walk #walkPins{padding-inline:3px;min-width:49px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #walkBody .walkGrid,#building .modelGrid{min-height:0;overflow:hidden}
+ #walk #walkEnd .walkExtra button{font-size:10.8px;padding-inline:2px;min-height:28px}
+ #walk .walkContinue{min-height:29px;padding-block:3px}
+ #walk #walkPhases{padding-block:2px}
+ #walk #walkEnd{max-height:80px;overflow:auto;padding:4px 6px}
+ #walk .walkSide{overflow:auto}
+ #walk .pilotBar .pilotFloor{min-width:67px;max-width:112px}
+}
+@media(max-height:355px) and (orientation:landscape){
+ #walk .walkCard{padding:3px 8px}
+ #walk #walkStatus{font-size:10px}
+ #walk #walkCurrent{font-size:13px;margin-block:1px}
+ #walk #walkHint{max-height:1.5em;font-size:11.5px}
+ #walk #walkEnd .walkContinue{font-size:11.5px}
+ #walk .walkExtra{flex-wrap:nowrap}
+}
+
+
+#building .pilotBar #buildingLevels [aria-pressed=true]{background:#99ebcd;color:#12372d}
+:is(#walk,#building) :is(.walkCard,#modelCard){position:relative}
+:is(#walk,#building) .pilotDetails{position:absolute;right:10px;bottom:7px;font:12px/1.4 Body,sans-serif;color:#a2f6d6;min-height:29px;border-color:#5b897b;background:#16352e;padding:3px 8px}
+:is(#walk,#building) :is(#walkHint,#modelHint)[data-long]{padding-right:49px;scrollbar-width:none}
+.pilotGuideBody .stepReading{white-space:pre-line;font-size:15px;line-height:1.9;margin-block:15px}
+.pilotGuideBody .stepCaution{color:#ffd4b3;border-top:1px solid #425c55;padding-top:10px;margin-bottom:5px}
+@media(max-height:355px) and (orientation:landscape){
+ #walk .pilotDetails,#building .pilotDetails{bottom:3px;min-height:21px;font-size:11px;padding:1px 6px}
+}
+@media(max-width:430px){
+ #building #buildingDistrict{max-width:100%;width:100%}
+ #walk #walkPhases .instantStage{gap:3px}
+ #walk #walkPhases button{padding-inline:6px}
+}
