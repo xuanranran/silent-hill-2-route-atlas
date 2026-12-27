@@ -62,7 +62,7 @@ window.AtlasPilot=(()=>{
   row.innerHTML='<div class="sceneTabs" role="group" aria-label="建筑样式">'+
     button('scene','原生材质','用游戏材质和关卡构件显示剖面')+button('plan','简图','切换为轻量楼层示意图')+'</div>'+
     select('height','墙高',[[1,'自动'],[.42,'低墙'],[1.35,'高墙'],[0,'贴地']])+
-    select('light','光线',[[1,'标准'],[1.19,'明亮'],[.87,'柔暗']])+
+    select('light','光线',[[1,'标准'],[1.19,'明亮'],[.87,'柔暗'],[0,'原色']])+
     '<span class="pilotStatus" role="status"></span><div class="pilotLayers"></div>';
   grid.before(row);made.push(row);
   put(head.firstElementChild,'before','<div class="pilotLinks">'+button('guide','操作','查看 3D 操作说明','help')+button('share','分享','复制当前 3D 位置链接')+'</div>');
@@ -153,10 +153,17 @@ window.AtlasPilot=(()=>{
   }
   resize.observe(caption);changes.observe(caption,{childList:true,subtree:true,characterData:true});
   details.onclick=()=>how(true);
+  function finishNote(){
+   if(surface!=='scene')return '选择「原生材质」查看建筑贴图。贴图载入前可先看简图。';
+   if(stage.dataset.finish==='diagram')return '湖面只标明航向。此段没有建筑贴图。';
+   const total=Number(stage.dataset.levelCount),areas=Number(stage.dataset.areaCount);
+   const origin=areas===0?'当前楼层按关卡记录匹配材质。':areas===total?'当前剖面采用同区贴图作参照。':'当前显示的 '+total+' 层中，有 '+areas+' 层采用同区贴图作参照。';
+   return origin+'「光线」选「原色」可查看贴图与染色，关闭图册给它们添加的光影。墙顶和部分缺失表面采用示意色。看不清门洞时可降低墙高。'
+  }
   function how(long=false){
    if(popup?.open)return;host.pause();
    const help=document.createElement('dialog');popup=help;help.className='pilotGuide';help.setAttribute('aria-label','3D 操作说明');
-   const gestures=[['rotate','旋转','鼠标左键或单指拖动。左右转向，上下调俯仰。'],['pan','平移','选「平移」后直接拖动。也可以双指一起拖、按住 Shift 拖动或用鼠标右键。'],['here','缩放与定位','滚轮或双指缩放，双击空白处放大。点「定位」回到当前箭头，点「复位」查看整段。'],['follow','跟随','开启后，播放、拖动进度条或切换步骤会把箭头保持在视野中。手动平移暂停跟随。'],['floor',city?'楼层与整栋':'楼层与分步',city?'选择 1F、2F 等查看单层。选「整栋」对照上下楼的路线。':'「本段」看完整路线，「分步」放大操作。「本层」看楼面，「分层」看上下楼。用楼层菜单直接切换。'],['scene','建筑和光线','原生材质来自关卡绑定的贴图。同区材质表示楼梯等剖面借用了本区其他构件的贴图。墙顶、部分缺失表面与光照按图册简化。近处遮挡时降低墙高，性能不足时切「简图」。'],['arrow','敌情与物资','点敌人或物资图标查看详情。沿线按位置累计，当前阶段跟随进度。点敌人卡上的「动态原模」可放大查看。']];
+   const gestures=[['rotate','旋转','鼠标左键或单指拖动。左右转向，上下调俯仰。'],['pan','平移','选「平移」后直接拖动。也可以双指一起拖、按住 Shift 拖动或用鼠标右键。'],['here','缩放与定位','滚轮或双指缩放，双击空白处放大。点「定位」回到当前箭头，点「复位」查看整段。'],['follow','跟随','开启后，播放、拖动进度条或切换步骤会把箭头保持在视野中。手动平移暂停跟随。'],['floor',city?'楼层与整栋':'楼层与分步',city?'选择 1F、2F 等查看单层。选「整栋」对照上下楼的路线。':'「本段」看完整路线，「分步」放大操作。「本层」看楼面，「分层」看上下楼。用楼层菜单直接切换。'],['scene','建筑和光线',finishNote()],['arrow','敌情与物资','点敌人或物资图标查看详情。沿线按位置累计，当前阶段跟随进度。点敌人卡上的「动态原模」可放大查看。']];
    help.innerHTML='<div class="pilotGuideHead"><strong>3D 操作</strong><button type="button" aria-label="关闭操作说明">×</button></div><div class="pilotGuideBody">'+gestures.map(([s,t,d])=>'<section>'+icon(s)+'<div><b>'+t+'</b><p>'+d+'</p></div></section>').join('')+'<p class="pilotKeys">方向键旋转　W A S D 平移　＋ / − 缩放　空格播放<br>F 跟随　N 朝北　M 平移模式　Home 复位　Esc 返回</p></div>';
    if(long===true){
     help.setAttribute('aria-label','完整步骤说明');
@@ -170,7 +177,7 @@ window.AtlasPilot=(()=>{
    help.onclose=()=>{help.remove();popup=null};help.showModal()
   }
   async function share(){
-   const href='https://xuanranran.github.io/silent-hill-2-route-atlas/?v=600'+(state.ng?'&ng=1':'')+host.anchor();
+   const href='https://xuanranran.github.io/silent-hill-2-route-atlas/?v=601'+(state.ng?'&ng=1':'')+host.anchor();
    try{
     if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(href);notice('已复制当前位置的 3D 链接');return}
    }catch{}
@@ -186,7 +193,11 @@ window.AtlasPilot=(()=>{
    here:()=>host.locate(),rotate:()=>host.pan(false)
   };
   for(const [k,fn]of Object.entries(cmd))key(k).onclick=fn;
-  row.querySelectorAll('select[data-set]').forEach(el=>el.onchange=()=>{SceneAtlas.set(el.dataset.set,+el.value);host.refresh()});
+  row.querySelectorAll('select[data-set]').forEach(el=>el.onchange=()=>{
+   SceneAtlas.set(el.dataset.set,+el.value);
+   if(el.dataset.set==='light'&&el.value==='0'&&stage.dataset.finish!=='diagram')notice('原色 · 显示贴图与染色，关闭图册光影');
+   host.refresh()
+  });
   function keys(e){
    if(e.target.closest('input,select,textarea,[contenteditable]')||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented)return;
    let next=true;

@@ -2,6 +2,9 @@
 // Floor-only packets. The paper view does not request these or own a GL context.
 window.SceneAtlas=(()=>{
  const pending=new Map(),cache=new Map(),skins=new Map(),surfaceCache=new Map();
+ // Only request new packets for the revisions that changed. Keep existing browser caches for other floors.
+ const revised={"panels":["Hospital_OW_1F","Hospital_OW_3F","Hospital_OW_BF","Hospital_FW_1F","LakeviewHotel_FW_3F","LakeviewHotel_OW_1F","LakeviewHotel_OW_2F","LakeviewHotel_OW_3F","Scene_LabBoss","Woodside_3F","town-theater-0","town-theater-1"],"tiles":["Hospital_OW_1F","Hospital_OW_3F","Hospital_FW_1F","LakeviewHotel_FW_3F","LakeviewHotel_OW_1F","LakeviewHotel_OW_2F","LakeviewHotel_OW_3F","Woodside_3F","town-theater-0","town-theater-1"]};
+ const version=(group,id)=>revised[group]?.includes(id)?'601':'600';
  const colors=[
   ['978268','c7ba98','706c52','4c382a','cab791'], // Wood Side
   ['8b7767','c2ad91','685045','47312b','c7aa88'],
@@ -169,7 +172,11 @@ window.SceneAtlas=(()=>{
    ink+=((.07+.34*metal)*(1.-roughness*.77))*gloss;
    ink+=vec3(.75,.94,1.)*(.02+.09*metal)*pow(1.-max(0.,dot(n,eye)),3.);
    if(covered)ink=ink*1.04+.036;
-   ink*=light;
+   // Display the tinted albedo layers without the atlas lighting pass. Keep the
+   // cut-edge tint, route, and automatic occlusion for orientation.
+   if(light==0.0){
+    if(covered)ink=realPaint;
+   }else ink*=light;
    if(opacity<.99)ink=mix(vec3(.14,.19,.18),ink,.7);
    float alpha=opacity;
    if(automatic && viewHeight>34. && orbit.z>.1 && orbit.w>.025){
@@ -178,7 +185,7 @@ window.SceneAtlas=(()=>{
     float cover=smoothstep(34.,78.,viewHeight);
     alpha*=1.-.86*cut*cover;
    }
-   color=vec4(clamp(ink,.014,.987),alpha);
+   color=vec4(light==0.0&&covered?clamp(ink,0.,1.):clamp(ink,.014,.987),alpha);
  }`;
  const fail=()=>Error('场景暂不可用');
  function register(id,meta,v){
@@ -216,7 +223,7 @@ window.SceneAtlas=(()=>{
      resolve(v)
     }catch(e){reject(e)}finally{pending.delete(id)}
    };
-   s.src='assets/scene/'+id+'.js?v=600';s.async=true;
+   s.src='assets/scene/'+id+'.js?v='+version('panels',id);s.async=true;
    s.onerror=()=>entry.done(null);s.onload=()=>entry.done(null);document.head.append(s)
   });
   return entry.promise
@@ -248,7 +255,7 @@ window.SceneAtlas=(()=>{
      yes(card)
     }catch(e){no(e)}
    };
-   el.src='assets/surface/'+id+'.js?v=600';el.async=true;
+   el.src='assets/surface/'+id+'.js?v='+version('tiles',id);el.async=true;
    el.onload=el.onerror=()=>ticket.finish(null);document.head.append(el)
   });
   return ticket.task
@@ -395,7 +402,7 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
   const saved=JSON.parse(localStorage.getItem('sh2-architecture-1'));
   if(saved&&Object.hasOwn(choices,saved.mode))pref.mode=saved.mode;
   if([0,.42,1,1.35].includes(saved?.height))pref.height=saved.height;
-  if([.87,1,1.19].includes(saved?.light))pref.light=saved.light
+  if([0,.87,1,1.19].includes(saved?.light))pref.light=saved.light
  }catch{}
  function set(key,v){
   pref[key]=v;
@@ -443,7 +450,9 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
      if(all.some(t=>t.status==='rejected'))throw fail();
      init();gpu.install(list);props=list.reduce((k,v)=>k+v.meta[10],0)
     }finally{for(const item of list)item.dispose()}
-    const main=list.find(t=>!t.small)||list[0];
+    const main=list.find(t=>t.id===(keys.find(t=>!t.small)||keys[0]).id);
+    stage.dataset.levelCount=String(list.length);
+    stage.dataset.areaCount=String(list.filter(t=>t.meta[11]).length);
     stage.dataset.finish=main.meta[11]?'area':main.meta[12]===0?'diagram':'level';
     ready=true;signal('scene');refresh()
    }catch(e){
@@ -462,7 +471,7 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
     canvas.hidden=false;return true
    }catch(e){console.warn('场景绘制',e.message);unavailable('暂时切换到简图');return false}
   }
-  return {draw,retry(){key='';refresh()},close(){closed=true;request++;release();delete stage.dataset.scene;delete stage.dataset.finish},get status(){return status}}
+  return {draw,retry(){key='';refresh()},close(){closed=true;request++;release();delete stage.dataset.scene;delete stage.dataset.finish;delete stage.dataset.levelCount;delete stage.dataset.areaCount},get status(){return status}}
  }
  return {register,surface,mount,pref,set}
 })();

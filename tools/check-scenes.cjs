@@ -69,9 +69,23 @@ for(const id of ids){
  if(estimated)reference++;else if(slots)placed++;else water++;
  if(id!=='Scene_Crossing')assert(data.surface[2].length>100,id);
  for(let q=0;q<lut.length;q+=4)assert(Number.isFinite(lut.readFloatLE(q)));
+ for(let q=0;q<lut.length;q+=64){
+  const x=lut.readFloatLE(q),y=lut.readFloatLE(q+4),width=lut.readFloatLE(q+8);
+  if(!width)continue;
+  assert(x>=0&&y>=0&&width>0&&x+width<=1.000001&&y+width<=1.000001,id+' texture bounds');
+  assert(lut.readFloatLE(q+12)>=1&&lut.readFloatLE(q+12)<=4);
+  assert(lut.readFloatLE(q+16)>0&&lut.readFloatLE(q+20)>0);
+  if(lut.readFloatLE(q+24))assert(data.surface[3].length>100,id+' normal map')
+ }
  points3d+=p;triangles+=n/3;roomCount+=c;shaded+=Number(!!data.surface[2])
 }
 assert.deepEqual([ids.size,placed,reference,water,shaded],[73,63,9,1,72]);
 const html=text('index.html');assert(!/<script src="(scene3d|pilot3d|walk|assets\/scene|assets\/surface)/.test(html));
 assert(text('app.js').includes("'pilot3d.js'")&&text('app.js').includes("'scene3d.js'"));
+assert.equal(triangles,3534390);assert.equal(roomCount,9117);
+const revisions=JSON.parse(text('scene3d.js').match(/const revised=(\{.*\});/)[1]);
+for(const names of Object.values(revisions))assert(names.every(k=>ids.has(k))&&names.length===new Set(names).size);
+assert.equal(revisions.panels.length,12);assert.equal(revisions.tiles.length,10);
+assert(revisions.tiles.every(k=>revisions.panels.includes(k)));
+assert(text('pilot3d.js').includes("[0,'原色']")&&text('scene3d.js').includes('if(covered)ink=realPaint;'));
 console.log({floors:ids.size,placed,reference,water,shaded,points3d,triangles,props:roomCount,sections:route.size,events,phases,encounterAnchors:stamps.size});
