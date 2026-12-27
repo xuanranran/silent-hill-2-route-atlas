@@ -1158,8 +1158,17 @@ window.WalkView=(()=>{
    closePins:()=>{deck.visible(false);deck.clear()},
    phase:section=>{
     pause();foes.clear();deck.clear();foes.visible(false);
-    const at=route.marks[route.ix[section.start]];
-    fitMode('trail',true);setProgress(at);controls();bookmark()
+    const stages=route.p.foeSections,index=stages.indexOf(section);
+    const at=route.marks[route.ix[section.start]],next=stages[index+1];
+    const end=next?route.marks[route.ix[next.start]]:Infinity;
+    // Toggling the current phase should filter in place, not step back to
+    // the previous room. Another phase opens its first actual instruction.
+    if(progress+.0001>=at&&progress+.0001<end){controls();bookmark();return}
+    const start=steps.find(t=>t.at+.0001>=at&&t.at+.0001<end);
+    const following=pilot.following;
+    fitMode('trail',true);setProgress(start?.at??at);
+    if(following)pilot.follow(true,true);
+    controls();bookmark()
    }
   });
   belt=RouteBelt.create(stage,$('walkBelt'),$('walkSpeed'));

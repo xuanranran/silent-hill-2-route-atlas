@@ -1147,7 +1147,7 @@ const FloorTour=(()=>{
   if(cache.has(name))return cache.get(name);
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
-   const url=name+'?v='+(name.startsWith('assets/3d/')?'590':'600');
+   const url=name+'?v='+(name.startsWith('assets/3d/')?'590':name==='walk.js'?'600.1':'600');
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
    node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};
