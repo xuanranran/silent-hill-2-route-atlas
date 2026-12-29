@@ -7,7 +7,7 @@ for(const f of ['data','routes','rooms'])vm.runInContext(read(f+'.js'),sandbox);
 const {BOOK,PLATES,WALK_FLOORS,ROOMS}=sandbox.window;
 for(const f of ['figures3d','pieces3d','enemy3d','belt3d','building','walk','app'])new vm.Script(read(f+'.js'));
 const index=read('index.html');
-assert(index.includes('app.js?v=601')&&index.includes('south.js?v=600')&&index.includes('id="modelBelt"'));
+assert(index.includes('app.js?v=621')&&index.includes('south.js?v=610')&&index.includes('id="modelBelt"'));
 assert(!index.includes('src="figures3d')&&!index.includes('src="walk.js'));
 const rooms=JSON.parse(read('enemy3d.js').match(/const town=(.*);/)[1]);
 const seen=new Set(),spawns=new Set(),kinds=new Set(),coverage=new Set(),variants=new Set();
@@ -25,7 +25,11 @@ function check(row,mid){
  assert(!seen.has(uid+'-'+j));seen.add(uid+'-'+j);kinds.add(symbols.get(uid));
  if(!j)spawns.add(uid);variants.add(variant)
 }
-const files=fs.readdirSync(path.join(dir,'assets','3d')).filter(q=>q.endsWith('.js'));
+// The city packets can show an actor on multiple overlapping views. Their per-view uniqueness,
+ // route order, labels and poses are checked by check-scenes.cjs.
+const allFiles=fs.readdirSync(path.join(dir,'assets','3d')).filter(q=>q.endsWith('.js'));
+assert.equal(allFiles.length,15);
+const files=allFiles.filter(f=>!['road.js','fog.js','hill.js','return.js'].includes(f));
 for(const f of files)vm.runInContext(read('assets/3d/'+f),sandbox);
 for(const g of Object.values(WALK_FLOORS)){
  for(const [mid,f]of Object.entries(g.floors)){

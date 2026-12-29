@@ -9,9 +9,9 @@ const {BOOK,PLATES,ROOMS}=ctx.window,flow=vm.runInContext('RouteFlow',ctx);
 const html=read('index.html'),s=read('south.js');
 const object=name=>JSON.parse(s.match(new RegExp('const '+name+'=(.*);\\r?\\n'))[1]);
 const tiles=object('tiles'),rims=object('contours'),warped=object('warped');
-assert(html.includes('south.js?v=600')&&!html.includes('<script src="building.js'));
+assert(html.includes('south.js?v=610')&&!html.includes('<script src="building.js'));
 assert(html.includes('<g id="streetRooms" pointer-events="none">'));
-assert(s.includes('building.js?v=600'));
+assert(s.includes('building.js?v=610'));
 for(const k of ['roomView','building','modelSeek','modelPlay','buildingSolid','buildingWay','buildingOpen','garageTrip'])assert(html.includes('id="'+k+'"'));
 const names=Object.keys(tiles),numbers=s=>s.match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g).map(Number);
 const same=(v,w,m=.0001)=>assert(v.length===w.length&&v.every((x,i)=>Math.abs(x-w[i])<m),v+' / '+w);
@@ -51,7 +51,7 @@ for(const b of indoors)for(const [j,f]of b.floors.entries()){
   links++
  }
 }
-assert.equal(levels,35);assert.equal(links,102);assert.equal(doors,115);
+assert.equal(levels,35);assert.equal(links,102);assert.equal(doors,118);
 for(const name of ['saveOW','lakeside']){
  const item=ROOMS.find(t=>t.id===name).floors[0];
  assert(warped[name]&&warped[name].ports.length===item.ports.length);

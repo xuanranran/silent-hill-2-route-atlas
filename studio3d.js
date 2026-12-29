@@ -110,7 +110,7 @@ window.ModelStudio=(()=>{
    const anchor=host.hash()+'-model'+(row.look?'-'+row.look:'');
    address=anchor;
    if(location.hash!==anchor)try{history.replaceState(history.state,'',anchor)}catch{}
-   return 'https://xuanranran.github.io/silent-hill-2-route-atlas/?v=601'+anchor
+   return 'https://xuanranran.github.io/silent-hill-2-route-atlas/?v=621'+(state.ng?'&ng=1':'')+anchor
   }
   async function copy(){
    const href=publishAddress(),b=btn('copy');

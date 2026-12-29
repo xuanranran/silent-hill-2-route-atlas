@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>场景对照 · 寂静岭 2 南谷行路图册</title>
+<style>
+:root{--paper:#f6f0df;--muted:#a8bdb2;--border:#304942;--accent:#97ecd1;--back:#101c19;--panel:#172823;--gold:#e8c690;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--back);color:var(--paper);font-family:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,a,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,a{border:0;background:none;font:inherit;color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.5em}
+button:focus-visible,a:focus-visible,.view:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{width:min(1830px,100%);margin:auto;padding:0 clamp(14px,2.65vw,48px) 24px}
+header{display:flex;align-items:center;gap:13px;padding:22px 0 19px;border-bottom:1px solid var(--border)}
+.logo{width:38px;height:38px;color:var(--accent)}
+.brand{font:600 21px/1.1 "Songti SC",SimSun,serif;letter-spacing:.19em}
+header small{display:block;color:var(--muted);font-size:11px;letter-spacing:.26em;margin-top:7px}
+.headerlink{margin-left:auto;color:var(--accent);font-weight:550;font-size:14px;min-height:38px;border:1px solid #3d5b51;padding:0 16px;border-radius:7px}
+.headerlink:hover{background:#203b33}
+h1,h2,p{margin:0}
+.split{display:grid;grid-template-columns:minmax(0,1fr) clamp(244px,19vw,307px);gap:clamp(18px,2vw,34px);padding-top:20px}
+.main,.aside{min-width:0}
+.head{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:14px}
+.head .topline{font-size:12px;letter-spacing:.12em;color:var(--muted);margin-bottom:6px}
+h1{font-size:clamp(20px,1.65vw,28px);line-height:1.37;letter-spacing:.055em}
+#record{color:var(--accent);font:600 13px/1.3 ui-monospace,monospace;margin-right:11px;letter-spacing:.078em}
+.modes{display:flex;gap:2px;padding:4px;background:#0b1513;border:1px solid var(--border);border-radius:9px;flex:none}
+.modes button{padding:7px clamp(8px,1.15vw,18px);font-size:13px;color:var(--muted);border-radius:5px;min-height:33px}
+.modes button:hover{color:var(--paper)}
+.modes button[aria-pressed=true]{background:var(--accent);color:#0c3027;font-weight:650}
+.stage{display:grid;place-items:center;border:1px solid #38514a;border-radius:12px;background:#0c1816;overflow:hidden}
+.view{position:relative;isolation:isolate;--split:33%;width:100%;max-width:calc(max(370px,100svh - 293px) * var(--ratio,1.715));aspect-ratio:var(--ratio,1.715);overflow:hidden;line-height:0;touch-action:pan-y pinch-zoom}
+.view:focus-within{outline-offset:-3px}
+.view img{position:absolute;inset:0;display:block;width:100%;height:100%;user-select:none;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.view input{position:absolute;inset:0;width:100%;margin:0;height:100%;opacity:0;z-index:4;cursor:ew-resize;touch-action:pan-y pinch-zoom}
+.rail{width:2px;background:var(--accent);position:absolute;inset:0 auto 0 var(--split);transform:translateX(-50%);box-shadow:0 0 0 1px #061a1599;pointer-events:none}
+.handle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#153d31;box-shadow:0 4px 14px #0006,0 0 0 3px #193c3599}
+.handle svg{width:24px;height:24px;stroke-width:2}
+.view[data-mode=old] .rail,.view[data-mode=new] .rail,.view[data-mode=old] .afterTag,.view[data-mode=new] .beforeTag{display:none}
+.readout{display:flex;justify-content:space-between;align-items:center;font-size:12px;line-height:1.55;gap:10px;letter-spacing:.035em;color:var(--muted);padding:11px 0}
+.readout span{display:flex;align-items:center;gap:6px}
+.readout .afterTag{color:var(--accent)}
+.dot{height:7px;width:7px;background:currentColor;border-radius:50%}
+.note{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:15px 0;border-top:1px solid var(--border)}
+.note p{font-size:14px;color:#d3e0d6;line-height:1.84;max-width:66em}
+.open{flex:none;background:var(--accent);color:#143b30;font-size:14px;font-weight:650;padding:12px 16px;border-radius:7px}
+.open:hover{background:#b0f7e1}
+.aside{border-left:1px solid var(--border);padding-left:clamp(14px,1.6vw,27px);display:flex;flex-direction:column}
+.aside h2{font-size:16px;letter-spacing:.1em;font-weight:600}
+.railTop{display:flex;justify-content:space-between;align-items:center;gap:12px;height:50px;margin-bottom:11px}
+.arrows{display:flex;gap:7px;align-items:center}
+.arrows button{height:34px;width:34px;border:1px solid #36564d;border-radius:7px;color:var(--accent)}
+.arrows button:hover{background:#294039}
+#list{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#446b60 transparent;display:flex;flex-direction:column;gap:6px;max-height:calc(100svh - 210px);min-height:350px;padding:2px 6px 2px 0}
+#list button{text-align:left;justify-content:flex-start;min-width:0;flex:none;border:1px solid transparent;border-radius:9px;padding:9px 10px;gap:12px}
+#list button:hover{background:#1b322c}
+#list button[aria-current=true]{border-color:#427063;background:#203d35;color:#a7f3dc}
+#list img{width:31%;max-width:83px;aspect-ratio:1.35;object-fit:cover;display:block;border-radius:5px}
+#list b{display:block;line-height:1.45;font-size:14px;font-weight:580;margin-bottom:4px}
+#list small{font-size:11.5px;letter-spacing:.02em;color:var(--muted)}
+footer{border-top:1px solid var(--border);padding-top:15px;margin-top:18px;color:#95aa9f;font-size:12px;display:flex;justify-content:space-between;line-height:1.75;gap:12px}
+footer a{color:var(--accent);flex:none}
+@media(max-width:1000px),(max-height:600px){
+header{padding:13px 0}.split{grid-template-columns:minmax(0,1fr);gap:10px;padding-top:13px}
+.aside{padding:0;border:0;border-top:1px solid var(--border)}
+#list{flex-direction:row;overflow-x:auto;overflow-y:hidden;min-height:0;max-height:none;gap:8px;padding:0 0 8px;scroll-snap-type:x proximity}
+#list button{width:155px;display:flex;align-items:flex-start;flex-direction:column;padding:7px 7px 10px;gap:7px;scroll-snap-align:start}
+#list img{max-width:100%;width:100%;aspect-ratio:1.71}
+#list b{font-size:13px;margin-bottom:2px}.railTop{margin:3px 0}
+.view{max-width:none}.note{padding:10px 0}
+}
+@media(max-width:640px){
+.logo{width:31px;height:31px}.brand{font-size:18px}.headerlink{font-size:12px;padding:0 10px;gap:4px}
+header{gap:8px}header small{font-size:10px}.head{align-items:stretch;flex-direction:column;margin-bottom:10px}
+.head .topline{margin-bottom:4px;font-size:11px}
+.modes{width:100%}.modes button{flex:1;padding:4px;min-height:32px}
+.handle{width:32px;height:32px}.handle svg{width:20px;height:20px}
+.readout{font-size:10.5px;gap:3px}.readout span{gap:4px}.dot{width:5px;height:5px}
+.note{flex-direction:column;gap:11px;align-items:stretch}.note p{font-size:13px}
+footer{flex-wrap:wrap}#list button{width:139px}.open{padding:11px 14px}
+}
+@media(prefers-reduced-motion:no-preference){button,a{transition:background .14s ease,color .14s ease}}
+
+.view .loading:not([hidden]){position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px;color:var(--paper);background:#0a1614da;line-height:1.5}
+.loading button:not([hidden]){display:inline-flex;background:var(--accent);border-radius:6px;color:#11231e;padding:8px 13px}
+.view .loading [hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg viewBox="0 0 40 40" class="logo" aria-hidden="true"><path d="m3 10 11-6 12 5 11-5v26l-11 6-12-5-11 5zM14 4v27M26 9v27"/><path d="m8 24 7-9 7 7 9-11"/></svg>
+<div><div class="brand">南谷行路图册</div><small>寂静岭 2　·　3D 场景对照</small></div>
+<a class="headerlink" href="guide3d.html?v=621">完整目录<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+</header>
+<div class="split">
+<section class="main" aria-label="同机位对照">
+<div class="head">
+<div><div class="topline"><span id="record"></span><span id="area"></span></div><h1 id="title"></h1></div>
+<div class="modes" role="group" aria-label="画面对比">
+<button type="button" data-mode="old">改版前</button>
+<button type="button" data-mode="both" aria-pressed="true">拖动对照</button>
+<button type="button" data-mode="new">改版后</button>
+</div>
+</div>
+<div class="stage"><div class="view" id="view">
+<div class="loading" role="status" hidden><span>正在载入两张对照图…</span><button id="reload" hidden type="button">重试</button></div>
+<img id="after" alt=""><img id="before" alt="">
+<span class="rail" aria-hidden="true"><span class="handle"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></span></span>
+<input id="divider" type="range" min="0" max="100" value="33" aria-label="左侧旧版所占比例" aria-valuetext="旧版 33%">
+</div></div>
+<div class="readout"><span class="beforeTag"><i class="dot"></i>旧版 6.1</span><span id="hint">左右拖动分隔线</span><span class="afterTag">新版 6.2<i class="dot"></i></span></div>
+<div class="note"><p id="desc"></p><a class="open" id="jump" href="index.html?v=621#walk-7">进入这段 3D 路线<svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
+</section>
+<aside class="aside"><div class="railTop"><h2>场景索引</h2><div class="arrows"><button id="prev" type="button" aria-label="上一处"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button id="next" type="button" aria-label="下一处"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div><div id="list"></div></aside>
+</div>
+<footer><span>同一机位的图册截图。细部按关卡数据绘制，部分外观为示意。通行和收集以图册内的标记为准。</span><a href="index.html?v=621">回到平面图　↗</a></footer>
+</main>
+<script>
+'use strict';
+const atlas="index.html?v=621",scenes=[{"anchor":"7","name":"尼利街","area":"南谷东部 · 表世界","category":"街区与沿街店铺","note":"沿卡茨街向西，看砖墙、窗框和高低屋面如何接到同一条街。去程仍用薄荷绿，折返仍用蓝色。","ratio":1.713574,"left":"assets/compare/01-old.jpg","right":"assets/compare/01-new.jpg","thumb":"assets/compare/01-thumb.jpg"},{"anchor":"1-world","name":"南谷全景","area":"公路 · 东部 · 西部","category":"地形与湖岸","note":"从左侧西部街区一路看到右侧的观景台。湖面横跨地区边界，城区和林地使用同一套地面与照明。","ratio":1.837116,"left":"assets/compare/02-old.jpg","right":"assets/compare/02-new.jpg","thumb":"assets/compare/02-thumb.jpg"},{"anchor":"1","name":"观景台与森林水井","area":"公路与墓园","category":"高差与树冠","note":"山坡和林间小路依照实测高差铺设。自动模式下，路线前的树冠会让出视野。切换到「原高」可以查看完整树形。","ratio":1.837116,"left":"assets/compare/03-old.jpg","right":"assets/compare/03-new.jpg","thumb":"assets/compare/03-thumb.jpg"},{"anchor":"34","name":"瑰水公园","area":"南谷西部 · 表世界","category":"步道与水面","note":"池塘、石路和湖边栈桥各自使用对应的表面。沿步道可以分辨长椅、廊架和围栏。","ratio":1.713574,"left":"assets/compare/04-old.jpg","right":"assets/compare/04-new.jpg","thumb":"assets/compare/04-thumb.jpg"},{"anchor":"8-sbigjay","name":"大杰咖啡馆","area":"南谷东部 · 室内","category":"吧台与后厨","note":"吧台中段按摆放记录接回。桌上的托盘、餐具和后厨货架可以帮助认出房间，真正要拿的字条仍由任务标记提示。","ratio":1.713574,"left":"assets/compare/05-old.jpg","right":"assets/compare/05-new.jpg","thumb":"assets/compare/05-thumb.jpg"},{"anchor":"10","name":"索尔街公寓","area":"南谷东部 · 多层建筑","category":"首层办公室","note":"从入口穿过办公室到楼梯间。木地板、地毯、柜门和窗沿采用相同的比例。「整栋路线」可查看三层之间如何衔接。","ratio":1.713574,"left":"assets/compare/06-old.jpg","right":"assets/compare/06-new.jpg","thumb":"assets/compare/06-thumb.jpg"},{"anchor":"38","name":"医院接待处","area":"布鲁克黑文医院 · 表世界","category":"地砖与门框","note":"地毯到金属柜的位置和门洞宽度来自原来的场景坐标。沿地砖转入接待处，金色门槛提示门的位置。","ratio":1.713574,"left":"assets/compare/07-old.jpg","right":"assets/compare/07-new.jpg","thumb":"assets/compare/07-thumb.jpg"},{"anchor":"73","name":"历史资料馆","area":"历史资料馆 · 展厅","category":"展柜与地毯","note":"展柜、地毯和长木板在同一套光照下显示。展厅通道、破口和楼梯入口仍与路线对应。","ratio":1.713574,"left":"assets/compare/08-old.jpg","right":"assets/compare/08-new.jpg","thumb":"assets/compare/08-thumb.jpg"},{"anchor":"83","name":"监狱医务室","area":"托卢卡监狱 · 野猪区","category":"隔间与楼梯","note":"沿蓝色折返线找到楼梯门。墙脚、柜边和楼梯踏步的明暗能帮助辨认高差。门是否可通行请查看「通行」。","ratio":1.713574,"left":"assets/compare/09-old.jpg","right":"assets/compare/09-new.jpg","thumb":"assets/compare/09-thumb.jpg"},{"anchor":"11-step-9","name":"林边公寓正门","area":"南谷东部 · 建筑入口","category":"门扇与立面","note":"门框、台阶、砖墙和街灯使用同一组材质。门扇沿用原铰链和任务状态，墙高选择「原高」可以核对立面。","ratio":1.803408,"left":"assets/compare/10-old.jpg","right":"assets/compare/10-new.jpg","thumb":"assets/compare/10-thumb.jpg"},{"anchor":"35-step-2-stack","name":"杰克旅馆","area":"南谷西部 · 多层建筑","category":"停车场与楼层","note":"一楼停车场与二楼客房使用各自的地面材质。为了看清走线，整栋视图会拉开楼板间距。","ratio":1.713574,"left":"assets/compare/11-old.jpg","right":"assets/compare/11-new.jpg","thumb":"assets/compare/11-thumb.jpg"}];
+const el=id=>document.getElementById(id);
+const views=Array.from(document.querySelectorAll('button[data-mode]'));
+const range=el('divider'),viewer=el('view');
+let current=0,lastSplit=33;
+function position(v){
+ const p=Math.max(0,Math.min(100,Number(v))),mode=p===0?'new':p===100?'old':'both';
+ if(mode==='both')lastSplit=p;
+ viewer.style.setProperty('--split',p+'%');
+ viewer.dataset.mode=mode;range.value=String(p);range.setAttribute('aria-valuetext','改版前 '+p+'%，改版后 '+(100-p)+'%');
+ for(const b of views)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+ el('hint').textContent=mode==='old'?'改版前 · 6.1.0':mode==='new'?'改版后 · 6.2.1':'左右拖动分隔线';
+}
+range.addEventListener('input',()=>position(range.value));
+for(const b of views)b.onclick=()=>position(b.dataset.mode==='old'?100:b.dataset.mode==='new'?0:lastSplit);
+const list=el('list');
+let ticket=0;
+const statusBox=document.querySelector('.loading');
+function requestImages(s){
+ const turn=++ticket;
+ viewer.setAttribute('aria-busy','true');statusBox.hidden=false;
+ statusBox.querySelector('span').textContent='正在载入两张对照图…';el('reload').hidden=true;
+ const fetchOne=src=>new Promise((ok,bad)=>{
+   const p=new Image();p.onload=()=>ok(p);p.onerror=bad;p.src=src
+ });
+ Promise.all([fetchOne(s.left),fetchOne(s.right)]).then(([before,after])=>{
+  if(turn!==ticket)return;
+  el('before').src=before.src;el('after').src=after.src;
+  viewer.setAttribute('aria-busy','false');statusBox.hidden=true
+ }).catch(()=>{
+  if(turn!==ticket)return;
+  viewer.setAttribute('aria-busy','false');statusBox.querySelector('span').textContent='图片未能载入';
+  el('reload').hidden=false
+ })
+}
+el('reload').onclick=()=>requestImages(scenes[current]);
+function show(i,focus=false){
+ current=(i+scenes.length)%scenes.length;
+ const s=scenes[current];
+ viewer.style.setProperty('--ratio',s.ratio);
+ requestImages(s);
+ el('before').alt=s.name+' · 改版前';el('after').alt=s.name+' · 改版后';
+ el('record').textContent=String(current+1).padStart(2,'0')+' / '+scenes.length;
+ el('title').textContent=s.name;el('area').textContent=s.area;
+ el('desc').textContent=s.note;el('jump').href=atlas+'#walk-'+s.anchor;
+ for(const [j,btn]of [...list.children].entries())btn.setAttribute('aria-current',String(j===current));
+ const selected=list.children[current];
+ if(focus)selected.focus({preventScroll:true});
+ const rect=selected.getBoundingClientRect(),outer=list.getBoundingClientRect();
+ if(rect.top<outer.top||rect.bottom>outer.bottom)list.scrollTop+=rect.top-outer.top-10;
+ if(rect.left<outer.left||rect.right>outer.right)list.scrollLeft+=rect.left-outer.left-3;
+}
+for(const [i,s]of scenes.entries()){
+ const b=document.createElement('button'),image=new Image(),note=document.createElement('span'),title=document.createElement('b'),sub=document.createElement('small');
+ b.type='button';image.alt='';image.decoding='async';image.loading='lazy';image.src=s.thumb;title.textContent=s.name;sub.textContent=s.category;
+ note.append(title,sub);b.append(image,note);b.onclick=()=>show(i);list.append(b)
+}
+el('prev').onclick=()=>show(current-1);el('next').onclick=()=>show(current+1);
+list.addEventListener('keydown',e=>{
+ if(['ArrowDown','ArrowRight','ArrowUp','ArrowLeft'].includes(e.key)){
+  e.preventDefault();show(current+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1),true);
+ }
+});
+position(33);
+function fromLink(){const idx=scenes.findIndex(s=>'#walk-'+s.anchor===location.hash);show(Math.max(0,idx))}
+fromLink();window.addEventListener('hashchange',fromLink);
+</script>
+</body></html>

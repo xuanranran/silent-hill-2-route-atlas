@@ -1,0 +1,107 @@
+/* All styles are limited to the 3D readers and their orientation sheet. */
+:is(#walk,#building) .wayControls{position:absolute;inset:0;z-index:2;pointer-events:none;font:600 13px/1.35 Body,"Microsoft Yahei UI",sans-serif}
+:is(#walk,#building) .wayControls button{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:5px;justify-content:center;border:1px solid #6e9589aa;background:#112822f7;border-radius:9px;margin:0;box-shadow:0 2px 9px #051b1533;color:#eaf4e9;padding:6px 12px;font:inherit;min-height:31px;touch-action:manipulation}
+:is(#walk,#building) .wayControls button:hover{background:#234739;border-color:#9deccf}
+:is(#walk,#building) .wayControls [hidden]{display:none}
+:is(#walk,#building) .wayControls .wayMini{left:15px;bottom:68px;width:clamp(153px,12.2vw,175px);height:133px;padding:0;overflow:hidden;background:#102521f2;display:flex;flex-direction:column;gap:0}
+:is(#walk,#building) .wayMiniHead{height:29px;display:flex;align-items:center;width:100%;gap:7px;padding:4px 9px;border-bottom:1px solid #83c3aa42;white-space:nowrap;min-height:25px}
+:is(#walk,#building) .wayMiniHead b{color:#adead4;font-size:12px}
+:is(#walk,#building) .wayMiniHead i{font:18px/1.1 Body,sans-serif;margin-left:auto;color:#c0dcd1}
+:is(#walk,#building) .wayMiniHead span{min-width:0;font:11px/1.2 Body,sans-serif;overflow:hidden;text-overflow:ellipsis;color:#c7d8d1}
+:is(#walk,#building) .wayControls .wayMiniPlane{width:100%;display:block;height:calc(100% - 29px);background:linear-gradient(120deg,#0e1c1b50,#193831a0)}
+:is(#walk,#building) .wayControls[data-view=long] .wayMini{height:76px}
+:is(#walk,#building) .wayControls .wayNearby,:is(#walk,#building) .wayControls .wayReturn{top:59px;left:15px;color:#c0f1de}
+:is(#walk,#building) .wayControls .wayReturn{left:102px;color:#ffdfa0}
+:is(#walk,#building) .wayControls .wayNearby[hidden]+.wayReturn{left:15px}
+:is(#walk,#building) .wayControls[data-view=small] .wayMini{top:58px;left:15px;bottom:auto;width:auto;height:31px;background:#112822f7}
+:is(#walk,#building) .wayControls[data-view=small] .wayMiniHead{height:30px;border:0}
+:is(#walk,#building) .wayControls[data-view=small] :is(.wayMiniPlane,.wayFloor){display:none}
+:is(#walk,#building) .wayControls[data-view=small] .wayNearby{left:98px}
+:is(#walk,#building) .wayControls[data-view=small] .wayReturn{left:185px}
+:is(#walk,#building) .wayControls[data-view=small] .wayNearby[hidden]+.wayReturn{left:98px}
+:is(#walk,#building) .wayNext{position:absolute;top:55px;left:50%;transform:translateX(-50%);color:#fff3cf;background:#392d1eea;border:1px solid #fedc96;padding:6px 11px;border-radius:7px}
+.waySheet{--border:#47675c;--mint:#a3efd3;--paper:#f5eddc;position:fixed;inset:0;margin:auto;padding:0;max-height:none;max-width:none;width:min(1190px,95vw);height:min(860px,92dvh);color:var(--paper);background:#12201e;overflow:hidden;border:1px solid var(--border);border-radius:15px;box-shadow:0 19px 63px #0007;overscroll-behavior:contain}
+.waySheet[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.waySheet::backdrop{background:#020b09a8;backdrop-filter:blur(5px)}
+.waySheet .wayHead,.waySheet .wayFoot,.waySheet .wayEndpoints{display:flex;align-items:center;gap:14px;padding:12px 18px}
+.wayHead{background:#1c312d;justify-content:space-between}
+.wayHeading{min-width:0}
+.wayHeading small,.wayHeading strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wayHeading small{font-size:13px;color:var(--mint);margin-bottom:4px;letter-spacing:.025em}
+.wayHeading strong{font-size:clamp(16px,1.5vw,22px)}
+.waySheet .wayEndpoints{padding-block:8px;font-size:14px;color:#d3e7dc;border-block:1px solid var(--border)}
+.wayEndpoints i{color:#94e4c9;font:18px/1 Body}
+.wayEndpoints span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wayEndpoints span:last-child,.wayFoot i{color:#ffce88}
+.waySheet button,.waySheet select{font:600 14px/1.3 Body,'Microsoft Yahei UI',sans-serif;padding:8px 10px;color:#e9f1e7;border-radius:7px;min-height:36px;border:1px solid #416157;background:#19312b;cursor:pointer;touch-action:manipulation}
+.waySheet button:hover{background:#2e4b42;border-color:#70bda5}
+.waySheet .wayClose{font-size:25px;min-width:40px;line-height:1;padding:5px;border:none;background:transparent}
+.wayBody{display:grid;grid-template-columns:minmax(0,1fr) clamp(248px,23vw,309px);min-height:0}
+.wayPaper{position:relative;min-height:0;isolation:isolate;background-color:#102622;background-image:linear-gradient(#82bba411 1px,transparent 1px),linear-gradient(90deg,#82bba411 1px,transparent 1px);background-size:32px 32px}
+.waySheet .wayWide{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+.waySize{position:absolute;top:10px;left:11px;display:flex;border:1px solid #4b6d63;border-radius:8px;background:#132822;padding:2px;gap:2px}
+.waySheet .waySize button{border:none;background:transparent;font-size:13px;min-height:29px;padding-block:3px}
+.waySheet :is(.wayTabs,.waySize) [aria-pressed=true]{color:#12352c;background:var(--mint);border-color:transparent}
+.waySide{display:flex;min-height:0;flex-direction:column;border-left:1px solid var(--border);overflow:hidden}
+.wayTabs{display:flex;flex:none;gap:6px;padding:10px}
+.wayTabs button{flex:1 1 auto;white-space:nowrap}
+.wayRows{position:relative;min-height:0;padding:0 8px 10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.waySheet .wayRow{display:flex;text-align:left;align-items:center;width:100%;min-height:48px;gap:11px;border:none;border-bottom:1px solid #314b443d;border-radius:4px;background:transparent;padding:10px 11px}
+.waySheet .wayRow:hover,.waySheet .wayRow[aria-current]{background:#25443b;color:var(--mint)}
+.waySheet .wayRow[aria-current]{box-shadow:inset 3px 0 var(--mint)}
+.wayRow i{font:13px Body;color:#9cc2b2;min-width:20px}
+.wayRow b,.wayRow small{display:block}
+.wayRow b{font-weight:550;line-height:1.45}
+.wayRow small{font-size:12px;color:#9eb8b0;margin-top:2px}
+.wayGo{margin-left:auto;color:var(--mint);font-size:20px}
+.wayEmpty{padding:14px;color:#bed2c8;line-height:1.8}
+.waySheet .wayFoot{font:13px/1.5 Body,sans-serif;color:#c3d8d1;justify-content:space-between;border-top:1px solid var(--border);padding-block:9px}
+.waySheet .wayFoot select{font-size:12px;min-height:32px;max-width:130px}
+.wayFoot b{color:var(--mint)}
+@media(max-width:900px),(max-height:571px){
+ :is(#walk,#building) .wayControls[data-view=small] :is(.wayMini,.wayNearby,.wayReturn),:is(#walk,#building) .wayControls :is(.wayNearby,.wayReturn){top:48px;padding:5px 8px;min-height:29px;font-size:12px}
+ :is(#walk,#building) .wayControls[data-view=small] .wayMini{padding:0;left:9px}
+ :is(#walk,#building) .wayControls[data-view=small] .wayNearby{left:85px}
+ :is(#walk,#building) .wayControls[data-view=small] .wayReturn{left:154px}
+ :is(#walk,#building) .wayControls[data-view=small] .wayNearby[hidden]+.wayReturn{left:85px}
+ .waySheet .wayFoot{font-size:12px}
+}
+@media(max-width:690px) and (orientation:portrait){
+ .waySheet{width:calc(100vw - 14px);height:calc(100dvh - 16px);border-radius:12px}
+ .wayBody{grid-template-columns:100%;grid-template-rows:55% minmax(0,1fr)}
+ .waySheet .wayHead,.waySheet .wayFoot,.waySheet .wayEndpoints{padding:8px 12px;gap:8px}
+ .waySide{border-left:none;border-top:1px solid var(--border)}
+ .wayTabs{padding-block:7px}.wayTabs button{min-height:32px;padding-block:5px}
+ .waySheet .wayFoot select{width:99px;flex:none}
+ .waySheet .wayRow{min-height:44px;padding-block:7px}
+}
+@media(max-height:495px) and (orientation:landscape){
+ .waySheet{width:calc(100vw - 18px);height:calc(100dvh - 12px);border-radius:10px}
+ .wayBody{grid-template-columns:minmax(0,1fr) 205px}
+ .waySheet .wayHead,.waySheet .wayEndpoints,.waySheet .wayFoot{padding:4px 11px;gap:8px}
+ .wayHeading small,.waySheet .wayEndpoints{display:none}
+ .wayTabs{padding:6px;gap:3px}
+ .waySheet button,.waySheet select{font-size:12px;padding:4px 7px;min-height:28px}
+ :is(#walk,#building) .wayControls[data-view=small] :is(.wayMini,.wayNearby,.wayReturn){top:40px}
+ .waySheet .wayRow{min-height:36px;padding:6px 7px}
+}
+
+
+:is(#walk,#building) .wayControls:not([data-view=small])[data-corner=right] .wayMini{left:auto;right:15px}
+:is(#walk,#building) .wayControls:not([data-view=small])[data-corner=top] .wayMini{bottom:auto;top:101px}
+:is(#walk,#building) .wayControls:not([data-view=small])[data-corner=top]:has(.wayNearby[hidden]+.wayReturn[hidden]) .wayMini{top:65px}
+
+.waySheet[open]{grid-template-columns:minmax(0,1fr)}
+.waySheet .wayHead,.waySheet .wayEndpoints,.waySheet .wayFoot,.waySheet .wayBody,.waySheet .waySide,.waySheet .wayRow>span{min-width:0}
+.waySheet .wayHeading{flex:1 1 auto}
+.waySheet .wayClose{flex:none}
+.waySheet .wayFoot .wayPreference{flex:none}
+.waySheet .wayRow>span:not(.wayGo){white-space:normal;overflow-wrap:anywhere}
+.waySheet .waySide{border-radius:0}
+@media(max-width:375px){.waySheet .wayFoot span{font-size:11px;line-height:1.5}.waySheet .wayTabs{gap:3px}.waySheet .wayFoot{padding:5px 8px}}
+
+:is(.waySheet) .wayEndpoints{min-width:0;justify-content:space-between;gap:10px}
+.wayEndpoints .wayPair{display:flex;min-width:0;flex:1;align-items:center;justify-content:center;gap:12px;overflow:hidden}
+.waySheet .wayLink{min-width:0;max-width:29%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;background:#1d3831;color:#c2e9da;font-size:13px;min-height:32px;padding:4px 9px}
+@media(max-width:750px){.waySheet .wayEndpoints{gap:5px;padding:5px 8px}.waySheet .wayLink{padding:4px 7px;font-size:12px}.wayEndpoints .wayPair{font-size:12px;gap:6px}.waySheet .wayEndpoints:has(.wayLink) .wayPair{display:none}.waySheet .wayLink{max-width:49%}}
+@media(max-height:495px) and (orientation:landscape){.waySheet .wayEndpoints{display:none}}

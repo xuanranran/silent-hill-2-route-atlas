@@ -1,7 +1,302 @@
 'use strict';
+/* Main story order is independent of the requested model groups. The two yard outcomes,
+   insides and garage detours never become a compulsory step in continuous playback. */
+window.AtlasJourney=(()=>{
+ const [story,sides]=[[["1","01","观景台 → 森林水井","观景台与森林","road",""],["2","01","水井 → 墓园 → 牧场","墓园与牧场","road",""],["3","01","翻窗取钥匙 → 开围栏","汽车配件店","road",""],["4","01","围栏 → 威尔茨路","河畔小路","road",""],["5","01","花店 → 马丁街车库","花店与马丁街","road",""],["6","01","取得收音机 → 咖啡馆","花店与马丁街","road",""],["7","01","咖啡馆 → 尼利酒吧","尼利街与索尔街","road",""],["8","01","酒吧 → 妙乐唱片店","尼利街与索尔街","road",""],["9","01","唱片店 → 索尔街公寓","尼利街与索尔街","road",""],["10","01","公寓 → 返回点唱机","尼利街与索尔街","road",""],["11","01","酒吧后巷 → 林边公寓","尼利街与索尔街","road",""],["12","02","公寓大厅 → 主楼梯","1F","woodside",""],["13","02","202 室 → 手电筒","2F","woodside",""],["14","02","202 室 → 主楼梯","2F","woodside",""],["15","02","滑道庭院 → 112 室","1F","woodside",""],["16","02","前台 → 东廊 → 108 室","1F","woodside",""],["17","02","213 室 → 217 室取枪","2F","woodside",""],["18","02","取 212 钥匙 → 阳台 → 208","2F","woodside",""],["19","02","衣柜暗道 → 保险箱 → 小楼梯钥匙","2F","woodside",""],["20","02","205 室 → 北楼梯","2F","woodside",""],["21","02","三楼走廊 → 垃圾滑道","3F","woodside",""],["22","02","庭院取硬币 → 116 室 → 泳池","1F","woodside",""],["23","02","泳池 → 硬币柜","1F","woodside",""],["24","02","201 室 → 红门","2F","woodside",""],["25","03","破墙 → 212 室时钟","2F","bluecreek",""],["26","03","时钟 → 中庭上楼","2F","bluecreek",""],["27","03","303 室 → 收音机 → 305 室","3F","bluecreek",""],["28","03","拆阀门 → 返回 307","3F","bluecreek",""],["29","03","时钟房 → H 门 → 浴室","2F","bluecreek",""],["30","03","拼天鹅 → 跷跷板","2F","bluecreek",""],["31","03","110 室 → 安吉拉 → 楼梯","1F","bluecreek",""],["32","03","装分针 → 飞蛾房 → 装秒针","2F","bluecreek",""],["33","03","一楼 S 门 → 三角头","1F","bluecreek",""],["34","04","蓝溪公寓 → 瑰水公园","公园与地下通道","hill",""],["35","04","杰克旅馆 → 卡茨街","杰克旅馆附近","hill",""],["36","04","断路 → 后院 → 天堂夜总会","卡茨街与夜总会","hill",""],["37","04","月光树林 → 剧院 → 医院","树林与剧院","hill",""],["38","05","绕过接待台 → 开门取钥匙","1F","hospital",""],["39","05","出接待办公室 → 东楼梯","1F","hospital",""],["40","05","泵房 → 锅炉房 → 空油桶","B1","hospital",""],["41","05","推车装油 → 返回发电机","B1","hospital",""],["42","05","院长办公室 → 更衣室 → L1 钥匙","2F","hospital",""],["43","05","L1 → 杂物间 → 一楼","2F","hospital",""],["44","05","医疗档案室 → 回二楼","1F","hospital",""],["45","05","东楼梯 → 西北楼梯","2F","hospital",""],["46","05","5 号诊室 → X 光室","3F","hospital",""],["46-1","05","西北楼梯 → 二楼东楼梯","2F","hospital",""],["46-2","05","东楼梯 → 一楼大厅","1F","hospital",""],["47","05","内科病区 → 淋浴间 → 药房","1F","hospital",""],["48","05","维修口 → 排水 → 泳池手环","1F","hospital",""],["49","05","泳池 → 厨房 → 返回二楼","1F","hospital",""],["50","05","护士站 → 治疗室 → 西北楼梯","2F","hospital",""],["51","05","拼 X 光片 → D1 室","3F","hospital",""],["52","05","装手环 → 储藏室 → 保险箱","2F","hospital",""],["53","05","西北楼梯 → 屋顶入口","3F","hospital",""],["53-r","05","屋顶小屋 → 日记 → 坠落剧情","屋顶","hospital",""],["54","05","落回三楼 → 血肉之唇","3F","hospital",""],["55","06","里世界病房 → 电梯","1F","hospital-ow",""],["56","06","锁链箱 → 护士站 → 三楼","2F","hospital-ow",""],["57","06","手术椅 → D1 梯子","3F","hospital-ow",""],["58","06","厨房 → 极乐之钥 → 原梯","1F","hospital-ow",""],["59","06","手术椅 → 青金石眼钥匙","3F","hospital-ow",""],["60","06","卫生间 → M2 → 回锁链箱","2F","hospital-ow",""],["61","06","东走廊 → 观察室 → 院长室","2F","hospital-ow",""],["62","06","治疗担架 → 发电机 → 返回","3F","hospital-ow",""],["63","06","三道锁 → 地下电梯","2F","hospital-ow",""],["64","06","地下室 → 维修室 → 洗衣房","B1","hospital-ow",""],["65","06","锅炉房 → 泵房 → 铜戒指","B1","hospital-ow",""],["66","06","泳池 → 医生休息室 → 铅戒指","1F","hospital-ow",""],["67","06","女像门 → 安装两枚戒指","2F","hospital-ow",""],["67-1","06","女像门后 → 平台存档","女像门后上段","hospital-ow",""],["67-2","06","离开红方块 → 继续下楼","女像门后下段","hospital-ow",""],["67-3","06","长梯底 → 推门 → 追逐拐角","三角头追逐","hospital-ow",""],["67-4","06","西廊坍塌 → 绕西端 → 电梯","三角头追逐","hospital-ow",""],["68","06","接待处 → 离开医院","1F","hospital-ow",""],["69","07","医院后巷 → 湖畔餐厅 → 隧道","医院后巷与餐厅","fog",""],["70","07","房车 → 尼利酒吧 → 电话亭","酒吧与洗衣店","fog",""],["71","07","卡茨街 → 北侧隧道","酒吧与洗衣店","fog",""],["72","08","瑰水公园 → 历史资料馆","公园至资料馆","return",""],["73","08","资料馆 → 存档 → 展厅破口","展厅","history",""],["73-1","08","展厅破口 → 长楼梯 → 地下门厅","长楼梯","history",""],["73-2","08","楼梯底 → 地下回廊 → 跳井","地下回廊","history",""],["73-3","08","井底 → 破墙 → 虫房 → 地栅","井底与虫房","history",""],["74","09","食堂 → 武器库 → 小教堂","主楼 1F","prison",""],["75","09","庭院天平 → 无头蛇门","主楼 1F","prison",""],["76","09","无头蛇门 → 证人室","无头蛇区 1F","prison",""],["76-1","09","电闸 → 电椅 → E1","无头蛇区 1F","prison",""],["77","09","E1 → E19 → E10 → 武器库钥匙","无头蛇区 1F","prison",""],["78","09","开枪柜 → 天平 → 无角牛门","主楼 1F","prison",""],["79","09","C 区 → 警卫室 → D5","2F","prison",""],["80","09","D5 → 近路 → C4 → 厕所","2F","prison",""],["80-1","09","更衣室 → 淋浴房重砝码","2F","prison",""],["80-2","09","淋浴房 → C 区 → 北梯","2F","prison",""],["81","09","北梯 → 庭院天平 → 无眼野猪门","主楼 1F","prison",""],["82","09","探访室 → 翻窗 → 男厕","野猪区 1F","prison",""],["82-1","09","男厕 → 医务室后间","野猪区 1F","prison",""],["83","09","医务室 → 上层钥匙开楼梯门","野猪区 1F","prison",""],["83-1","09","二楼西侧 → 典狱长楼梯","2F","prison",""],["84","09","典狱长办公室 → 后间 → 打字机","3F","prison",""],["84-1","09","三楼下来 → C 区 → 北楼梯","2F","prison",""],["85","09","庭院天平 → 无翼鸽门","主楼 1F","prison",""],["86","09","无翼鸽门 → 控制室","B1","prison",""],["86-1","09","控制室 → F6 → F9 与 F10","B1","prison",""],["87","09","F10 爬梯 → 天平平衡 → 绞刑架","主楼 1F","prison",""],["87-1","09","选绳落下 → 停尸间 → 第一处方洞","停尸间","prison",""],["87-2","09","禁闭走廊 → 第二处方洞","禁闭走廊","prison",""],["87-3","09","第二次落地 → 进电梯 → 下行","电梯上层","prison",""],["88","10","电梯出口 → 报纸门 → 公寓","电梯与报纸门","labyrinth",""],["88-1","10","抽象爸爸 → 环形走廊 → 追安吉拉","追逐区","labyrinth",""],["88-2","10","追安吉拉 → 公寓 → 第一台电视","追逐区","labyrinth",""],["88-3","10","第一台电视 → 侧身穿缝 → 第二台电视","追逐区","labyrinth",""],["88-4","10","第二台电视 → 坍塌走廊 → 第三台电视","追逐区","labyrinth",""],["88-5","10","第三台电视 → 大风扇 → 决战","追逐区","labyrinth",""],["89","10","见玛丽亚 → 旋转魔方","中心区","labyrinth",""],["90","10","吊笼 → 南侧墙洞取灯芯","腐烂区域","labyrinth",""],["91","10","铁钥匙 → 冰箱 → 浴缸房","腐烂区域","labyrinth",""],["92","10","关热水阀 → 烧绳回魔方","腐烂区域","labyrinth",""],["92-1","10","腐烂区出口 → 魔方中门","中心区","labyrinth",""],["93","10","上层 · 存档点 → Ⅱ梯","荒芜上层","labyrinth",""],["94","10","下层 · Ⅱ梯 → Ⅰ梯","荒芜下层","labyrinth",""],["95","10","手铐门 → Ⅲ梯","荒芜上层","labyrinth",""],["96","10","取小钥匙 → 返回Ⅰ梯","荒芜下层","labyrinth",""],["97","10","开手铐 → 推餐车 → Ⅳ梯","荒芜上层","labyrinth",""],["98","10","Ⅳ梯 → 铁丝网 → 八角厅","荒芜下层","labyrinth",""],["99","10","电箱取钢丝钳 → 原梯下楼","荒芜上层","labyrinth",""],["100","10","绕八角厅 → 剪铁丝 → 离开","荒芜下层","labyrinth",""],["100-1","10","荒芜区出口 → 魔方右门","中心区","labyrinth",""],["101","10","毁灭区域 · 三间封锁房","毁灭区域","labyrinth",""],["102","10","中心 → 巨剑走廊 → 墓地","中心区","labyrinth",""],["103","10","墓穴落点 → 下长阶 → 血门","墓穴长阶","lake",""],["103-1","10","推血门 → 前室补给 → 进入冷库","前室与屠宰间","lake",""],["103-2","10","冷库 → 听声避枪 → 滑门出口","艾迪","lake",""],["103-3","10","冷库出口 → 港口存档 → 上船","港口码头","lake",""],["103-4","10","托卢卡湖 → 对岸灯光 → 酒店码头","划船方向","lake",""],["104","11","码头 → 庭院 → 酒店","庭院","hotel",""],["105","11","接待处 → 八音盒 → 湖岸餐厅","1F","hotel",""],["106","11","东翼杂物间 → 大厅上二楼","1F","hotel",""],["107","11","阅读室 → 书架 → 厅堂","2F","hotel",""],["108","11","202 镜子 → 201 白雪公主","2F","hotel",""],["109","11","折回厅堂 → 日落翼","2F","hotel",""],["110","11","会议室 → 剪链钳 → 应急楼梯","3F","hotel",""],["111","11","217 阳台 → 餐厅上方天窗","2F","hotel",""],["112","11","回餐厅 → 取开罐器 → 出门","1F","hotel",""],["113","11","剪链开门 → 鱼雕像取灯泡","庭院","hotel",""],["114","11","返回东翼 → 穿过 107","1F","hotel",""],["115","11","凉亭 → 取壁炉钥匙","庭院","hotel",""],["115-1","11","107 室 → 一楼大厅主梯","1F","hotel",""],["115-2","11","二楼大厅 → 西楼梯上三楼","2F","hotel",""],["116","11","开壁炉 → 317 → 油漆罐","3F","hotel",""],["117","11","梳妆镜 → 员工电梯","2F","hotel",""],["118","11","员工区三色宝石 → 先取蓝宝石","员工区 1F","hotel",""],["118-1","11","冷藏室 → 厨房绿宝石","员工区 1F","hotel",""],["118-2","11","厨房 → 餐厅 → 冷藏室","员工区 1F","hotel",""],["118-3","11","食品室 → 西窗回休息室","员工区 1F","hotel",""],["118-4","11","休息室 → 经理室红宝石","员工区 1F","hotel",""],["119","11","宝石盒 → 保险箱 → 地下室","员工区 1F","hotel",""],["120","11","楼梯间 → 维修室取泵阀","B1","hotel",""],["120-1","11","维修室 → 贮酒间","B1","hotel",""],["120-2","11","泵阀 → 锅炉房 → 酒吧厨房","B1","hotel",""],["121","11","小美人鱼 → 大厅楼梯","酒吧 B1","hotel",""],["122","11","回大厅 → 取回装备","1F","hotel",""],["123","11","员工电梯柜 → 主楼梯","2F","hotel",""],["124","11","八音盒 → 三楼走廊钥匙","1F","hotel",""],["124-1","11","二楼大厅 → 西楼梯上三楼","2F","hotel",""],["125","11","三楼走廊 → 312 室","3F","hotel",""],["126","12","312 室 → 304 门前破洞","3F","hotel-ow",""],["127","12","卫生间 → 阅读室 → 电梯","2F","hotel-ow",""],["128","12","积水地下室 → 楼梯间","B1","hotel-ow",""],["129","12","经理办公室 → 电视间 → 九格存档","员工区 1F","hotel-ow",""],["130","12","九格存档室 → 双三角头","九格存档室与双三角头","final",""],["130-1","12","取两枚蛋 → 安装 → 穿过蛋门","九格存档室与双三角头","final",""],["130-2","12","蛋门后双门 → 独白长廊","独白长廊","final",""],["130-3","12","出长廊 → 两侧栈道 → 楼梯口","金属栈道下层","final",""],["130-4","12","东侧楼梯 → 外侧长梯 → 北平台","金属楼梯上层","final",""],["130-5","12","北平台 → 折返梯 → 顶层直梯","金属楼梯上层","final",""],["130-6","12","爬梯上来 → 床边 → 最终战","顶层房间","final",""],["130-7","12","最终战 → 顶层拉开距离","顶层房间","final",""],["130-8","12","坠入下层 → 绕隔墙 → 躲避突袭","铁网下层","final",""],["130-9","12","地面追击 → 侧移反击","地面阶段","final",""],["130-10","12","靠近倒地位置 → 最后一击 → 结局","收尾","final",""]],[["5-sflower","01","花店","花店","road","5"],["5-smartin","01","马丁街车库与住宅","马丁街车库与住宅","road","5"],["5-sgate","01","瓦克斯路铁门","瓦克斯路铁门","road","5"],["6-smartin","01","马丁街车库与住宅","马丁街车库与住宅","road","6"],["6-scoffee","01","德克萨斯咖啡馆","德克萨斯咖啡馆","road","6"],["6-smartinSt","01","马丁街北段 · 血迹","马丁街北段 · 血迹","road","6"],["6-smartinSt2","01","马丁街北段 · 路边字条","马丁街北段 · 路边字条","road","6"],["7-scoffee","01","德克萨斯咖啡馆","德克萨斯咖啡馆","road","7"],["7-sbar","01","尼利酒吧 · 大厅","尼利酒吧 · 大厅","road","7"],["7-sbar2","01","尼利酒吧 · 后屋","尼利酒吧 · 后屋","road","7"],["8-sbar","01","尼利酒吧 · 大厅","尼利酒吧 · 大厅","road","8"],["8-sbar2","01","尼利酒吧 · 后屋","尼利酒吧 · 后屋","road","8"],["8-smusic","01","妙乐唱片店","妙乐唱片店","road","8"],["8-sbigjay","01","大杰咖啡馆","大杰咖啡馆","road","8"],["8-spet","01","宠物中心与珠宝店 · 宠物中心","宠物中心与珠宝店 · 宠物中心","road","8"],["8-spet2","01","宠物中心与珠宝店 · 珠宝店","宠物中心与珠宝店 · 珠宝店","road","8"],["8-smarket","01","大市场","大市场","road","8"],["8-skatz","01","林边公寓门前与卡茨街 · 门前","林边公寓门前与卡茨街 · 门前","road","8"],["8-skatz2","01","林边公寓门前与卡茨街 · 西端","林边公寓门前与卡茨街 · 西端","road","8"],["9-smusic","01","妙乐唱片店","妙乐唱片店","road","9"],["9-sburger","01","欢乐汉堡店","欢乐汉堡店","road","9"],["9-srv","01","索尔街房车","索尔街房车","road","9"],["9-ssanders","01","桑德斯街卡车与橱窗 · 橱窗","桑德斯街卡车与橱窗 · 橱窗","road","9"],["9-ssanders2","01","桑德斯街卡车与橱窗 · 卡车","桑德斯街卡车与橱窗 · 卡车","road","9"],["10-sbar","01","尼利酒吧 · 大厅","尼利酒吧 · 大厅","road","10"],["10-sbar2","01","尼利酒吧 · 后屋","尼利酒吧 · 后屋","road","10"],["10-smarket","01","大市场","大市场","road","10"],["10-ssanders","01","桑德斯街卡车与橱窗 · 橱窗","桑德斯街卡车与橱窗 · 橱窗","road","10"],["10-ssanders2","01","桑德斯街卡车与橱窗 · 卡车","桑德斯街卡车与橱窗 · 卡车","road","10"],["11-sbar","01","尼利酒吧 · 大厅","尼利酒吧 · 大厅","road","11"],["11-sbar2","01","尼利酒吧 · 后屋","尼利酒吧 · 后屋","road","11"],["11-skatz","01","林边公寓门前与卡茨街 · 门前","林边公寓门前与卡茨街 · 门前","road","11"],["11-skatz2","01","林边公寓门前与卡茨街 · 西端","林边公寓门前与卡茨街 · 西端","road","11"],["11-scar","01","酒吧后巷与绿色汽车","酒吧后巷与绿色汽车","road","11"],["34-garage","04","加油站取杆 → 千斤顶车库","加油站与千斤顶车库","hill","34"],["34-sbluestairs","04","蓝溪公寓出口停车场","蓝溪公寓出口停车场","hill","34"],["34-spark","04","瑰水公园 · 日间","瑰水公园 · 日间","hill","34"],["35-sbowl","04","皮特保龄球馆","皮特保龄球馆","hill","35"],["35-sgarage","04","千斤顶车库","千斤顶车库","hill","35"],["35-sbaldwin","04","鲍德温宅邸门廊","鲍德温宅邸门廊","hill","35"],["35-sjack","04","加油站后院","加油站后院","hill","35"],["35-sflight","04","卡罗尔街旧门","卡罗尔街旧门","hill","35"],["35-sroadend","04","内森大道西端","内森大道西端","hill","35"],["35-sdoghouse","04","卡茨街犬舍后院","卡茨街犬舍后院","hill","35"],["36-sheaven","04","天堂夜总会 · 后门与化妆间","天堂夜总会 · 后门与化妆间","hill","36"],["36-sheaven2","04","天堂夜总会 · 舞厅与前门","天堂夜总会 · 舞厅与前门","hill","36"],["36-sdoghouse","04","卡茨街犬舍后院","卡茨街犬舍后院","hill","36"],["37-sheaven","04","天堂夜总会 · 后门与化妆间","天堂夜总会 · 后门与化妆间","hill","37"],["37-sheaven2","04","天堂夜总会 · 舞厅与前门","天堂夜总会 · 舞厅与前门","hill","37"],["37-smoon","04","月光树林","月光树林","hill","37"],["69-ssaveOW","07","医院后巷车库与存档室","医院后巷车库与存档室","fog","69"],["69-slakeside","07","湖畔餐厅","湖畔餐厅","fog","69"],["70-srvOW","07","索尔街房车","索尔街房车","fog","70"],["70-sburgOW","07","欢乐汉堡店","欢乐汉堡店","fog","70"],["70-sbarOW","07","尼利酒吧","尼利酒吧","fog","70"],["70-slaundry","07","洗衣店与电话亭","洗衣店与电话亭","fog","70"],["71-slaundry","07","洗衣店与电话亭","洗衣店与电话亭","fog","71"],["71-slost","07","卡茨街路口车辆","卡茨街路口车辆","fog","71"],["71-stunnel","07","北侧隧道口","北侧隧道口","fog","71"],["72-garage","08","加油站取杆 → 千斤顶车库","加油站与千斤顶车库","return","72"],["72-smotelNight","08","杰克旅馆 · 夜访","杰克旅馆 · 夜访","return","72"],["72-sbowl","08","皮特保龄球馆","皮特保龄球馆","return","72"],["72-sparkNight","08","瑰水公园 · 夜访","瑰水公园 · 夜访","return","72"],["87-g1","09","选错绳 · 西侧落点 → 爬梯返回","绞刑台下层","prison","87"],["87-g2","09","选错绳 · 东侧落点 → 爬梯返回","绞刑台下层","prison","87"],["92-b1","10","魔方支路 · 桌上补给","桌上补给","labyrinth",""],["100-b2","10","魔方支路 · 柜边补给","柜边补给","labyrinth",""],["100-b3","10","魔方支路 · 步枪子弹","步枪子弹","labyrinth",""]]];
+ const byKey=new Map(),ordered=[];
+ for(const [rows,optional] of [[story,false],[sides,true]]){
+  rows.forEach(([key,ch,title,level,group,back],no)=>{
+   const [number,part]=key.split('-'),n=+number;
+   const p={key,ch,n,part,title,level,group,back,optional,no,external:true};
+   byKey.set(key,p);if(!optional)ordered.push(p)
+  })
+ }
+ const descriptor=k=>byKey.get(k);
+ const adjacent=(key,by)=>{const q=byKey.get(key);return q&&!q.optional?ordered[q.no+by]:null};
+ function marks(length,edges){
+  const a=new Array(length).fill(0);
+  for(const s of edges)if(s.source>=1&&s.source<length)a[s.source]=s.start+s.len;
+  for(let i=1;i<length;i++)a[i]=Math.max(a[i],a[i-1]);
+  return a
+ }
+ function encode(a,progress){
+  let i=1;while(i+1<a.length&&a[i]<progress-1e-5)i++;
+  return [i,Math.max(0,Math.min(1,(progress-a[i-1])/Math.max(.000001,a[i]-a[i-1])))]
+ }
+ function decode(a,cursor){
+  const [i,t]=cursor;return a[i-1]+(a[i]-a[i-1])*t
+ }
+ function mount(host){
+  const id=s=>document.getElementById(s),button=id('walkDirectory'),dialog=document.createElement('dialog');
+  dialog.id='journeyPanel';dialog.setAttribute('aria-labelledby','journeyTitle');
+  dialog.innerHTML='<div class="tripTop"><h2 id="journeyTitle">全程路线</h2><span>12 章 · 130 张主图</span><button type="button" data-exit aria-label="关闭路线目录">×</button></div>'+
+   '<div class="tripFind"><label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="tripFind" aria-label="搜索全程路线" placeholder="搜索地点、步骤或图号" autocomplete="off"></label><button id="tripHere" type="button">当前段</button></div>'+
+   '<div class="tripGrid"><div class="tripChapters" aria-label="章节"></div><section><div class="tripTabs"><div role="group" aria-label="路线分类"><button type="button" data-list="story">主线</button><button type="button" data-list="optional">支路与室内</button></div><small role="status"></small></div><div id="tripRows"></div></section></div>';
+  document.body.append(dialog);
+  const chapters=dialog.querySelector('.tripChapters'),field=id('tripFind'),list=id('tripRows'),stats=dialog.querySelector('[role=status]');
+  const chapterTitles=new Map(BOOK.chapters.map(c=>[c.id,c.name]));
+  const safe=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const chapterBtns=BOOK.chapters.map(({id,name})=>'<button type="button" data-chapter="'+id+'"><span>'+id+'</span>'+safe(name)+'</button>').join('');
+  chapters.innerHTML='<button type="button" data-chapter=""><span>全</span>全部章节</button>'+chapterBtns;
+  const folded=s=>String(s).toLocaleLowerCase().replace(/[\s·‧，。→-]/g,'');
+  let selected,category='story',chapter='';
+  const cache=new Map();
+  function match(q,needle){
+   if(!needle)return true;
+   if(/^\d{1,3}$/.test(needle)&&q.n===+needle)return true;
+   if(!cache.has(q.key)){
+    const page=q.optional||q.part==='r'?null:byStep(q.n-1,+q.part||0);
+    cache.set(q.key,folded([q.title,q.level,chapterTitles.get(q.ch),...page?.tags?.map(v=>v.label)||[]].join(' ')))
+   }
+   return cache.get(q.key).includes(needle)
+  }
+  function showRows(scroll=false){
+   const needle=folded(field.value);
+   const valid=q=>(!chapter||q.ch===chapter)&&match(q,needle);
+   const a=ordered.filter(valid),b=Array.from(byKey.values()).filter(q=>q.optional&&valid(q));
+   if(needle&&category==='story'&&!a.length&&b.length)category='optional';
+   if(!b.length&&category==='optional')category='story';
+   const rows=category==='story'?a:b;
+   for(const el of chapters.children)el.setAttribute('aria-pressed',String(el.dataset.chapter===chapter));
+   for(const el of dialog.querySelectorAll('[data-list]')){
+    el.setAttribute('aria-pressed',String(el.dataset.list===category));
+    el.disabled=el.dataset.list==='optional'&&!b.length;
+    el.textContent=el.dataset.list==='optional'?'支路与室内 '+b.length:'主线 '+a.length
+   }
+   stats.textContent=rows.length+' 段';
+   let previous='';
+   list.innerHTML=rows.map(q=>{
+    const head=previous!==q.ch&&!chapter?'<h3>'+q.ch+'　'+safe(chapterTitles.get(q.ch))+'</h3>':'';
+    previous=q.ch;
+    const part=q.optional?'支路':q.part==='r'?'屋顶':q.part?'续 '+q.part:'';
+    const title=q.title===q.level&&q.optional?'从第 '+q.n+' 图进入':q.level;
+    return head+'<button type="button" data-visit="'+q.key+'"'+(q===selected?' aria-current="step"':'')+'><span>'+String(q.n).padStart(2,'0')+'</span><span><b>'+safe(q.title)+'</b><small>'+safe(title)+(part?'　·　'+safe(part):'')+'</small></span><i>'+(q===selected?'当前':'›')+'</i></button>'
+   }).join('')||'<p class="tripEmpty">没有匹配的路线。换个地点或图号试试。</p>';
+   list.scrollTop=0;
+   if(scroll){
+    chapters.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    list.querySelector('[aria-current]')?.scrollIntoView({block:'center',inline:'nearest'})
+   }
+  }
+  function here(){
+   if(!selected)return;
+   chapter=selected.ch;category=selected.optional?'optional':'story';field.value='';showRows(true)
+  }
+  function open(){
+   if(!selected||dialog.open)return;
+   host.pause();dialog.showModal();here();dialog.querySelector('[data-exit]').focus({preventScroll:true})
+  }
+  function set(key){
+   selected=byKey.get(key);if(!selected)return;
+   id('journeyIndex').textContent=String(selected.n).padStart(2,'0')+' / 130';
+   button.style.setProperty('--journey',selected.n/130*100+'%');
+   button.title='全程目录 · 第 '+selected.ch+' 章 · '+selected.title
+  }
+  field.oninput=()=>{chapter='';category='story';showRows()};
+  field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();list.querySelector('[data-visit]')?.click()}};
+  dialog.addEventListener('click',e=>{
+   const b=e.target.closest('button');
+   if(!b){if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}return}
+   const d=b.dataset;
+   if(d.exit!==undefined)dialog.close();
+   else if(b.id==='tripHere')here();
+   else if(d.chapter!==undefined){chapter=d.chapter;field.value='';showRows()}
+   else if(d.list){category=d.list;showRows()}
+   else if(d.visit){dialog.close();if(d.visit!==selected.key)host.go(d.visit)}
+  });
+  button.onclick=open;
+  return {set,open,close(){button.onclick=null;if(dialog.open)dialog.close();dialog.remove()}}
+ }
+ const chapter=(id,space=true)=>ordered.filter(t=>t.ch===id&&(space||t.key!=='53-r'));
+ return {descriptor,adjacent,chapter,mount,marks,encode,decode}
+})();
+
+'use strict';
+// A single open task in a one-column chapter index. No second list of the same steps.
+window.RouteRail=(()=>{
+ const $=id=>document.getElementById(id);
+ const two=n=>String(n).padStart(2,'0');
+ const el=(tag,cls,text,parent)=>{const node=document.createElement(tag);node.className=cls;if(text!=null)node.textContent=text;if(parent)parent.append(node);return node};
+ const mobile=matchMedia('(max-width:760px),(max-width:960px) and (orientation:portrait)');
+ function make(host){
+  const space=host.space,root=space?$('walk'):document.body;
+  const board=space?root.querySelector('.walkSide'):$('guideBoard');
+  const rail=el('section','routeRail',null,board);
+  rail.id=space?'walkRail':'paperRail';rail.setAttribute('aria-label','章节和任务步骤');
+  const head=el('div','railHead',null,rail),label=el('label','railChapter',null,head);
+  const num=el('span','chapterNo','',label),name=el('b','chapterName','',label);
+  el('i','railCaret','',label);
+  const selector=el('select','changeChapter',null,label);selector.setAttribute('aria-label','选择主线章节');
+  selector.replaceChildren(...BOOK.chapters.map(q=>new Option('第 '+q.id+' 章　'+q.name,q.id)));
+  const close=el('button','railClose','×',head);close.setAttribute('aria-label','收起章节路线');
+  const line=el('div','progressLine',null,rail),progress=el('i','',null,line);
+  const entries=el('div','railEntries',null,rail);
+  const content=el('div','stepGroup',null,rail);
+  const phase=el('div','railPhase',null,content),access=el('div','railShortcuts',null,content);
+  const steps=space?$('walkSteps'):$('taskSteps');
+  content.append(steps);
+  const bottom=el('div','railTravel',null,rail);
+  const prev=space?$('walkBefore'):el('button','railPrior','‹ 上一段',bottom);
+  const next=space?$('walkAfter'):el('button','railLater','下一段 ›',bottom);
+  if(space){prev.textContent='‹ 上一段';next.textContent='下一段 ›';bottom.append(prev,next);root.querySelector('.walkNav').hidden=true}
+  const mobileButton=el('button','railTrigger','');
+  mobileButton.setAttribute('aria-expanded','false');mobileButton.setAttribute('aria-controls',rail.id);
+  const mobileStage=el('span','railTriggerTitle','',mobileButton);
+  const mobileHint=el('b','railTriggerAction','章节路线',mobileButton);el('i','railMore','›',mobileHint);
+  if(space)root.querySelector('.walkFooter').before(mobileButton);else $('control').before(mobileButton);
+  const cover=el('button','railVeil','');cover.type='button';cover.hidden=true;cover.tabIndex=-1;cover.setAttribute('aria-label','关闭章节路线');
+  if(space)$('walkBody').append(cover);else document.body.append(cover);
+  let active=null,activeButton=null,focusKey='',task=null,roster=[],lastStep=-1;
+  function focused(){return board.classList.contains('railOpen')}
+  function setOpen(on){
+   const was=focused();on=on&&mobile.matches;
+   if(!mobile.matches&&root.classList.contains('wideStage'))root.querySelector('[data-ctl=panels]')?.click();
+   board.classList.toggle('railOpen',on);cover.hidden=!on;
+   mobileButton.setAttribute('aria-expanded',String(on));
+   if(on){
+    host.pause();activeButton?.setAttribute('aria-expanded','true');content.hidden=false;
+    requestAnimationFrame(()=>{locate(true);activeButton?.focus({preventScroll:true})})
+   }else if(was)mobileButton.focus({preventScroll:true})
+  }
+  function locate(header=false){
+   if(!entries.isConnected||!entries.clientHeight||content.hidden||mobile.matches&&!focused())return;
+   const a=entries.getBoundingClientRect();
+   const b=(steps.querySelector('[aria-current]')||activeButton)?.getBoundingClientRect();
+   const c=activeButton?.getBoundingClientRect();
+   if(!b||!c)return;
+   const top=c.top-a.top,bottom=b.bottom-a.top;
+   if(header){
+    const space=Math.max(0,Math.min(60,a.height*.09));
+    entries.scrollTop+=Math.max(top-space,bottom-a.height+26)
+   }else if(b.top<a.top+2||b.bottom>a.bottom-7){
+    entries.scrollTop+=b.top-a.top-a.height*.36
+   }
+  }
+  function go(key){
+   if(key===focusKey)return;
+   setOpen(false);host.go(key)
+  }
+  function setChapter(id){
+   const row=AtlasJourney.chapter(id,space)[0];
+   if(row)go(row.key)
+  }
+  function refresh(key){
+   const data=AtlasJourney.descriptor(key);if(!data){rail.hidden=mobileButton.hidden=true;return}
+   rail.hidden=false;mobileButton.hidden=false;
+   const changed=focusKey!==key;focusKey=key;task=data;
+   const chapter=BOOK.chapters.find(v=>v.id===task.ch);
+   selector.value=data.ch;
+   num.textContent='第 '+data.ch+' 章';name.textContent=chapter?.name||'路线';
+   roster=AtlasJourney.chapter(data.ch,space);
+   const list=new Map();
+   for(const q of roster){
+    if(!list.has(q.n))list.set(q.n,[]);
+    list.get(q.n).push(q)
+   }
+   const ix=Array.from(list.keys()).indexOf(task.n);
+   progress.style.width=((ix+1)/list.size*100)+'%';
+   line.title='本章第 '+(ix+1)+' 段，共 '+list.size+' 段';
+   const priorScroll=entries.scrollTop,oldOpen=!content.hidden;
+   rail.append(content);entries.replaceChildren();phase.replaceChildren();access.replaceChildren();
+   if(space){
+    content.append($('walkEnd'));$('walkEnd').classList.toggle('optional',data.optional)
+   }
+   steps.hidden=false;
+   if(changed)lastStep=-1;
+   const items=document.createDocumentFragment();
+   for(const [j,arr]of Array.from(list.values()).entries()){
+    const q=arr[0],currentTask=task.n===q.n;
+    const box=el('div','railItem'+(currentTask?' selected':''),null,items);
+    const row=el('button','railTask',null,box);
+    row.type='button';row.dataset.to=q.key;
+    el('i','railNo',two(j+1),row);
+    const title=q.n===130?'双三角头 → 长廊 → 最终战':q.title;
+    el('span','railText',title,row);row.title=title;
+    if(arr.length>1)el('small','railPieces',arr.length+' 段',row);
+    el('i','railChevron','',row);
+    row.onclick=()=>{
+     if(!currentTask){go(q.key);return}
+     if(data.optional){go(data.back||q.key);return}
+     content.hidden=!content.hidden;row.setAttribute('aria-expanded',String(!content.hidden));
+     if(!content.hidden)locate(true)
+    };
+    if(!currentTask)continue;
+    activeButton=row;active=box;
+    row.setAttribute('aria-current','step');
+    content.hidden=changed?false:!oldOpen;box.append(content);row.setAttribute('aria-expanded',String(!content.hidden));
+    if(data.optional){
+     const back=el('button','railReturn','‹ 返回主线',phase);
+     back.onclick=()=>go(task.back||q.key);
+     el('span','railBranch',task.title,phase)
+    }else if(arr.length>1){
+     const picker=el('select','railPart',null,phase);
+     picker.setAttribute('aria-label','分段路线');picker.replaceChildren(...arr.map((k,j)=>{
+      const short=k.title===title?k.level:k.title;
+      return new Option('第 '+(j+1)+' 段　'+short,k.key)
+     }));
+     picker.value=key;picker.onchange=()=>go(picker.value)
+    }
+    phase.hidden=!phase.childElementCount;
+    if(!space&&isRoute()&&MapIcons.tasks(sheet()).length){
+     const keys=el('button','railKeys','',access);
+     const sync=()=>{const on=MapIcons.selectedTasks()&&!state.hiddenIcons.includes('quest');keys.textContent=on?'隐藏任务道具':'显示任务道具';keys.setAttribute('aria-pressed',String(on))};
+     sync();
+     keys.onclick=()=>{const on=keys.getAttribute('aria-pressed')!=='true';MapIcons.chooseRoute(on);
+      if(on)state.hiddenIcons=state.hiddenIcons.filter(k=>k!=='quest');
+      persist();draw();sync()}
+    }
+    access.hidden=!access.childElementCount;
+   }
+   entries.append(items);
+   if(!space){
+    prev.disabled=!!task.optional||!AtlasJourney.adjacent(key,-1);next.disabled=!!task.optional||!AtlasJourney.adjacent(key,1);
+    if(task.optional){prev.disabled=false;prev.textContent='‹ 回到主线';prev.onclick=()=>go(task.back)}
+    else{prev.textContent='‹ 上一段';prev.onclick=()=>move(-1)}
+    next.onclick=()=>move(1)
+   }
+   if(!changed)entries.scrollTop=priorScroll;else requestAnimationFrame(()=>locate(true))
+  }
+  function at(ix,text,count){
+   if(ix===lastStep&&mobileStage.dataset.name===text)return;
+   mobileStage.dataset.name=text;lastStep=ix;
+   mobileStage.textContent=two(ix+1)+' / '+two(count)+'　'+text;
+   requestAnimationFrame(()=>locate(false))
+  }
+  function hidePanel(){
+   setOpen(false);rail.hidden=true;mobileButton.hidden=true
+  }
+  selector.onchange=()=>setChapter(selector.value);
+  mobileButton.onclick=()=>setOpen(!focused());close.onclick=cover.onclick=()=>setOpen(false);
+  const exit=e=>{if(e.key==='Escape'&&focused()){e.preventDefault();e.stopPropagation();setOpen(false)}};
+  window.addEventListener('keydown',exit,true);
+  const resize=()=>setOpen(false);
+  mobile.addEventListener('change',resize);
+  const closeOnStep=e=>{
+   if(e.target.closest('[data-task],[data-visit-room],[data-event],[data-rendezvous]')&&focused())setOpen(false)
+  };
+  steps.addEventListener('click',closeOnStep);
+  if(space){
+   prev.addEventListener('click',resize);next.addEventListener('click',resize)
+  }
+  function shutdown(){
+   setOpen(false);mobile.removeEventListener('change',resize);window.removeEventListener('keydown',exit,true);
+   steps.removeEventListener('click',closeOnStep);
+   if(space){
+    next.removeEventListener('click',resize);prev.removeEventListener('click',resize);
+    board.append(steps,$('walkEnd'));
+    root.querySelector('.walkNav').prepend(prev);root.querySelector('.walkNav').append(next)
+   }
+   rail.remove();mobileButton.remove();cover.remove()
+  }
+  return {refresh,show:()=>{if(mobile.matches)setOpen(true);else{if(space&&root.classList.contains('wideStage'))root.querySelector('[data-ctl=panels]')?.click();content.hidden=false;activeButton?.setAttribute('aria-expanded','true');locate(true)}},hidePanel,at,close:shutdown}
+ }
+ return {make}
+})();
+
+'use strict';
 const D=window.BOOK,plates=window.PLATES.map(p=>p.newGamePlus?{...p}:p),$=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 const M=Object.fromEntries(D.maps.map(m=>[m.id,m])),chapters=Object.fromEntries(D.chapters.map(c=>[c.id,c]));
-const modes={route:'主线走线',atlas:'图例地图',memo:'备忘录',photo:'奇怪照片',glimpse:'旧日回响',supply:'沿途物资'};
+const modes={route:'路线',atlas:'地图总览',memo:'备忘录',photo:'奇怪照片',glimpse:'旧日回响',supply:'沿途物资'};
 const extras={quest:'任务道具',weapon:'武器',save:'存档点',enemy:'敌人位置'};
 const diffs={light:'简单',standard:'标准',hard:'困难'};
 const state={i:0,part:0,mode:'route',difficulty:'standard',combat:'standard',ng:false,riskLayer:'near',style:'smooth',hints:'on',goals:false,speed:1,auto:true,dwell:'brief',extra:'quest',hiddenIcons:[],allCandidates:false,history:{},color:'mint'};
@@ -179,7 +474,7 @@ function inkBounds(){
    return {x,y,w:r-x,h:b-y,block:true}
   }
   const rect=node.getBoundingClientRect();
-  return {title:node.parentNode===$('print')?node.textContent.replace(/\s/g,''):'',
+  return {site:node.dataset.roomName||'',title:node.parentNode===$('print')?node.textContent.replace(/\s/g,''):'',
     x:(rect.x-box.left)*scale+extent[0],y:(rect.y-box.top)*scale+extent[1],w:rect.width*scale,h:rect.height*scale}
  });
  return baseInk
@@ -286,8 +581,16 @@ function drawFrame(live){
   $('subtitle').classList.remove('turn');
   return
  }
- obstacles=RoomGuide.miniPlan()?[]:inkBounds().map(onScreen).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
+ obstacles=RoomGuide.miniPlan()?[]:inkBounds().filter(n=>!n.site||!South.enabled()||scale>=1.38).map(onScreen).filter(r=>r[0]+r[2]>0&&r[0]<w&&r[1]<h&&r[1]+r[3]>0);
  labels=[];points=[];guideLines=[];stepTips=[];
+ // Keep leader labels outside the zoom pad, especially on phones in landscape.
+ if(h<305){
+  const viewport=$('paper').getBoundingClientRect();
+  for(const el of document.querySelectorAll('#paper .zoom,#paper #original')){
+   const b=el.getBoundingClientRect();
+   if(b.width&&b.height)obstacles.push([b.left-viewport.left-4,b.top-viewport.top-3,b.width+8,b.height+6,28])
+  }
+ }
  ParkPaths.reserveGround();
  if(isRoute())routeMap();else if(MapIcons.full())MapIcons.drawMain();else placeMap();
  South.notes();ParkPaths.annotate();RoomNav.drawAreas()
@@ -819,7 +1122,7 @@ function position(redrawn=false){
  heading.classList.toggle('turn',progress||!!RouteStops.caption());
  walker.style.display=conveyor.indoor||South.allowsVertex(vertex)?'':'none';
  walker.setAttribute('transform','translate('+pose.point.join(' ')+') rotate('+(pose.angle+90)+')');
- $('seek').value=Math.round(fraction*1000);
+ $('seek').value=Math.round(fraction*1000);window.AtlasUI?.at(vertex);
  if(redrawn||!flowFrame||!running)renderArrows()
 }
 function placeMap(){
@@ -959,6 +1262,7 @@ function row(n,part=0,branch=false){
  return b
 }
 function fillList(reset=true){
+ if(isRoute()&&window.AtlasUI){$('list').replaceChildren();return}
  const main=isRoute(),s=sheet(),host=$('list'),rows=main?entries.filter(q=>q.page.ch===s.ch):items.filter(matches);
  $('count').textContent=main?pad(rows.findIndex(q=>q.page===(garageMode?plates[state.i]:s))+1)+' / '+pad(rows.length):rows.length+' / '+items.length;
  const prior=host.scrollTop;host.replaceChildren(...rows.flatMap(q=>main?(q.page.garageRoute?[row(q.i,q.part),row(q.i,0,true)]:[row(q.i,q.part)]):[row(q)]));
@@ -992,6 +1296,18 @@ function showCubeHint(){
  b.setAttribute('aria-label','查看魔方三面。'+lead+cube.name+'，'+cube.shape+'，'+cube.door);
  b.onclick=()=>openDialog('迷宫魔方 · 对准入口',cubeCard())
 }
+function chapterNumber(n){
+ const chapter=plates[n-1]?.ch;
+ return pad(plates.slice(0,n).filter(p=>p.ch===chapter).length)
+}
+function chapterCaption(id,place){
+ const raw=chapters[id]?.name||'',basic=v=>String(v||'').replace(/布鲁克黑文|托卢卡监狱(?=监狱)/g,'').replace(/托卢卡监狱/g,'监狱').replace(/湖景酒店/g,'酒店').replace(/[\s·•→／/]/g,'');
+ const c=basic(raw),used=new Set();
+ const extra=String(place||'').replace(/([一-龥])(\d+F|[BR]\d*F?)(?=$|[ ·])/g,'$1 · $2').split(/\s*[·•]\s*/).flatMap(t=>t.split(/\s+(?=(?:[1234]F|RF|B1|BF|GF|EF)$)/)).filter(t=>{
+  const k=basic(t);if(!k||c.includes(k)||used.has(k))return false;used.add(k);return true
+ });
+ return '第 '+id+' 章　/　'+[raw,...extra].filter(Boolean).join(' · ')
+}
 function renderUI(){
  const main=isRoute(),s=sheet(),ch=chapters[s.ch];
  RoomGuide.sync();
@@ -1004,7 +1320,7 @@ function renderUI(){
  $('expand').hidden=atlas;$('locate').hidden=atlas;
  document.body.classList.toggle('atlasView',atlas);
  document.querySelector('.routeMessages').hidden=atlas;
- if(atlas){MapIcons.renderPanel();return}
+   if(atlas){MapIcons.renderPanel();window.AtlasUI?.refresh();return}
  $('area').innerHTML=main?D.chapters.map(c=>'<option value="'+c.id+'">'+c.id+'　'+esc(c.name)+'</option>').join(''):'<option value="all">全部地点</option>'+D.maps.filter(m=>items.some(p=>p.map===m.id)).map(m=>'<option value="'+m.id+'">'+esc(m.title)+'</option>').join('');
  $('area').value=main?s.ch:scope;
  $('indexTitle').textContent=main?'章节路线':state.mode==='supply'?extras[state.extra]:modes[state.mode];
@@ -1012,12 +1328,12 @@ function renderUI(){
  $('back').textContent=main?'上一章':'上一处';$('forward').textContent=main?'下一章':'下一处';
  $('back').disabled=main&&s.ch==='01';$('forward').disabled=main&&s.ch==='12';
  $('auto').setAttribute('aria-pressed',String(state.auto));$('speed').value=String(state.speed);
- $('number').textContent=main?(pad(plates.slice(0,state.i+1).filter(q=>q.ch===s.ch).length)):selected.number?pad(selected.number):'图';
+ $('number').textContent=main?chapterNumber(state.i+1):selected.number?pad(selected.number):'图';
  $('title').textContent=main?s.name:selected.name;
  if(main&&garageMode)$('number').textContent='支';
  $('garageTrip').hidden=!main||![33,34,71].includes(state.i);
  $('garageTrip').textContent=garageMode?'回主线':'车库支线';
- $('subtitle').textContent=main?'第 '+s.ch+' 章　/　'+ch.name+'　·　'+(s.visit?.title||(mi?short(mi):'场景顺序示意')):modes[state.mode]+'　/　'+mi.title;
+ $('subtitle').textContent=main?chapterCaption(s.ch,s.visit?.title||(mi?short(mi):ch.name)):modes[state.mode]+'　/　'+mi.title;
  $('subtitle').dataset.mapTitle=$('subtitle').textContent;
  $('subtitle').classList.remove('turn');
  if(main&&plates[state.i].continuations?.length){
@@ -1041,19 +1357,14 @@ function renderUI(){
    $('areaDetails').onclick=()=>EncounterLayer.focus(p.enc);
   }else brief.querySelectorAll('button').forEach(b=>b.onclick=bigPicture)
  }
- fillList()
+ fillList();window.AtlasUI?.refresh()
 }
 function openDialog(title,html,large=false){
- resetGesture();stop();$('dialogTitle').textContent=title;$('content').innerHTML=html;$('dialog').classList.toggle('preview',large);
+ resetGesture();stop();window.WalkView?.pause();$('dialog').dataset.panel='';$('dialogTitle').textContent=title;$('content').innerHTML=html;$('dialog').classList.toggle('preview',large);
  if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0
 }
 function bigPicture(){
  const p=selected;openDialog(p.name,'<img src="'+esc(icon(p))+'" alt="'+esc(p.name)+'"><p class="note">'+esc(mi.title)+'　'+esc(p.media?.caption||extras[p.category]||'')+(p.media?.source?'　<a target="_blank" rel="noopener" href="'+esc(p.media.source)+'">图片来源 ↗</a>':'')+'</p>',true)
-}
-function settings(){
- const field=(key,title,opts)=>'<label class="setting">'+title+'<select data-pref="'+key+'">'+Object.entries(opts).map(([k,v])=>'<option value="'+k+'" '+(String(state[key])===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
- openDialog('图册设置',field('combat','战斗难度',diffs)+field('difficulty','谜题难度',diffs)+field('ng','周目',{false:'普通首轮',true:'新游戏＋'})+field('goals','目标标注',{false:'隐藏目标圈、指示和手写字',true:'显示全部目标文字与指示'})+field('hints','通行标记',{on:'门洞、存档与本段封锁',full:'全部室内封锁与门锁',off:'隐藏通行标记'})+field('dwell','存档与巡逻提醒',{brief:'稍停后继续',manual:'停下等我继续',notify:'只提示，继续走'})+field('color','路线配色',{mint:'旧图薄荷绿 / 蓝',red:'深红笔迹 / 蓝'})+field('style','界面字体',{smooth:'清晰黑体',song:'游戏宋体'})+'<p class="note">新游戏＋会在第 1 章的牧场段加入电锯，并切换相应的备忘录。战斗难度用于切换首领战补给配置。普通地点缺少难度开关时保留标记。谜题难度调整密码和物品变体。图上笔记为静态参考，开门与敌人出现时机取决于剧情。虚线只表示室内行动方向。<br><a href="REPORT.md" target="_blank">查看核对范围</a></p>');
- $('content').querySelectorAll('select').forEach(b=>b.onchange=()=>{state[b.dataset.pref]=['ng','goals'].includes(b.dataset.pref)?b.value==='true':b.value;if(b.dataset.pref==='ng')applyCampaign(state.ng);document.body.classList.toggle('song',state.style==='song');persist();mode(state.mode)})
 }
 const prisonScales=[
  [75,'无头蛇','初始','最重','小教堂祭坛'],
@@ -1081,15 +1392,30 @@ function help(id=sheet().ch){
  });
  $('ending').onclick=()=>openDialog('结局条件',D.endings.map(e=>'<article><h3>'+esc(e.name)+(e.ng?' · 新游戏＋':'')+'</h3>'+esc(e.notes)+'</article>').join(''))
 }
-$('extra').onclick=()=>{openDialog('单独查看物资与敌人','<div class="options">'+Object.entries(extras).map(([id,title])=>'<button data-extra="'+id+'">'+title+'</button>').join('')+'</div><p class="note">药品和弹药已移到主线地图。点「地图筛选」选择种类，或切到「图例地图」查看整层。</p>');$('content').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.extra=b.dataset.extra;$('dialog').close();mode('supply')})};
 $('area').onchange=e=>{stop();if(isRoute())go(plates.findIndex(p=>p.ch===e.target.value));else{scope=e.target.value;$('search').value='';chooseItem(items.find(matches))}};
-$('search').oninput=()=>fillList(false);$('close').onclick=()=>$('dialog').close();$('more').onclick=()=>help();$('options').onclick=settings;
+$('search').oninput=()=>fillList(false);$('close').onclick=()=>$('dialog').close();$('more').onclick=()=>help();$('options').onclick=()=>AtlasUI.settings();
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>mode(b.dataset.mode));
 for(const [k,dx]of [['back',-1],['forward',1]])$(k).onclick=()=>{stop();if(isRoute())go(plates.findIndex(s=>s.ch===pad(+sheet().ch+dx)));else browse(dx)};
 $('play').onclick=play;$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('auto').onclick=()=>{state.auto=!state.auto;$('auto').setAttribute('aria-pressed',String(state.auto));persist()};
 $('speed').onchange=e=>{state.speed=+e.target.value;persist()};$('seek').oninput=e=>{stop();South.follow();if(ParkPaths.active())ParkPaths.restore();if(leg!==null||EncounterLayer.focused()){resetLeg();EncounterLayer.reset();fit()}if(original){original=false;setBase();draw()}fraction=+e.target.value/1000;waiting=0;RouteStops.seek();syncLink();position();setPlay()};
 $('garageTrip').onclick=()=>{stop();if(garageMode)go(state.i);else go(state.i===71?71:33,0,true,true)};
-$('expand').onclick=()=>document.body.classList.toggle('open');
+function paperExpand(on){
+ resetGesture();
+ const body=document.body,toggle=$('expand');
+ const old=manualCamera;
+ body.classList.toggle('open',on);
+ toggle.title=on?'收起地图':'展开地图';
+ toggle.setAttribute('aria-label',toggle.title);
+ toggle.setAttribute('aria-pressed',String(on));
+ if(old)draw();
+ else if(leg!==null)zoomLeg(leg);
+ else if(!ParkPaths.active()&&!South.get()&&!EncounterLayer.focused()&&!RouteStops.spotlight())fit(!isRoute())
+}
+$('expand').onclick=()=>paperExpand(!document.body.classList.contains('open'));
+new MutationObserver(()=>{
+ const on=document.body.classList.contains('open'),button=$('expand');
+ button.title=on?'收起地图':'展开地图';button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',String(on))
+}).observe(document.body,{attributes:true,attributeFilter:['class']});
 $('original').onclick=()=>{stop();resetLeg();EncounterLayer.reset();original=!original;setBase(true);draw()};
 $('locate').onclick=()=>{resetLeg();original=false;EncounterLayer.reset();setBase();fit()};$('fit').onclick=()=>{resetLeg();EncounterLayer.reset();fit(true)};
 function zoomTo(k,x=0,y=0){resetGesture();ParkPaths.manual();South.manualCamera();manualCamera=true;const z=Math.min(South.zoomMax(),Math.max(1,zoom*k)),r=scale*(1-zoom/z);center[0]+=x*r;center[1]+=y*r;zoom=z;draw()}
@@ -1101,11 +1427,23 @@ const resetGesture=mainMotion.reset;
 // chapter only on demand. Use scripts rather than fetch so file:// works.
 const FloorTour=(()=>{
  const catalog=[
-  [12,24,'woodside'],[25,33,'bluecreek'],[38,54,'hospital'],[55,68,'hospital-ow'],
+  [1,11,'road'],[12,24,'woodside'],[25,33,'bluecreek'],[34,37,'hill'],[38,54,'hospital'],[55,68,'hospital-ow'],
+  [69,71,'fog'],[72,72,'return'],
   [73,73,'history'],[74,87,'prison'],[88,102,'labyrinth'],[103,103,'lake'],
   [104,125,'hotel'],[126,129,'hotel-ow'],[130,130,'final']
  ];
  const chapters=new Map(),levels=new Map(),cache=new Map();
+ const streetNumbers={"sites":{"flower":{"floors":1,"visits":[5]},"martin":{"floors":1,"visits":[5,6]},"coffee":{"floors":1,"visits":[6,7]},"bar":{"floors":2,"visits":[7,8,10,11]},"music":{"floors":1,"visits":[8,9]},"burger":{"floors":1,"visits":[9]},"bigjay":{"floors":1,"visits":[8]},"pet":{"floors":2,"visits":[8]},"market":{"floors":1,"visits":[8,10]},"rv":{"floors":1,"visits":[9]},"rvOW":{"floors":1,"visits":[70]},"burgOW":{"floors":1,"visits":[70]},"barOW":{"floors":1,"visits":[70]},"laundry":{"floors":1,"visits":[70,71]},"saveOW":{"floors":1,"visits":[69]},"lakeside":{"floors":1,"visits":[69]},"motelNight":{"floors":1,"visits":[72]},"bowl":{"floors":1,"visits":[35,72]},"garage":{"floors":1,"visits":[35]},"baldwin":{"floors":1,"visits":[35]},"heaven":{"floors":2,"visits":[36,37]},"gate":{"floors":1,"visits":[5]},"martinSt":{"floors":2,"visits":[6]},"katz":{"floors":2,"visits":[8,11]},"sanders":{"floors":2,"visits":[9,10]},"car":{"floors":1,"visits":[11]},"lost":{"floors":1,"visits":[71]},"tunnel":{"floors":1,"visits":[71]},"bluestairs":{"floors":1,"visits":[34]},"park":{"floors":1,"visits":[34]},"parkNight":{"floors":1,"visits":[72]},"jack":{"floors":1,"visits":[35]},"flight":{"floors":1,"visits":[35]},"roadend":{"floors":1,"visits":[35]},"doghouse":{"floors":1,"visits":[35,36]},"moon":{"floors":1,"visits":[37]}},"byKey":{"flower":["flower",0],"martin":["martin",0],"coffee":["coffee",0],"bar":["bar",0],"bar2":["bar",1],"music":["music",0],"burger":["burger",0],"bigjay":["bigjay",0],"pet":["pet",0],"pet2":["pet",1],"market":["market",0],"rv":["rv",0],"rvOW":["rvOW",0],"burgOW":["burgOW",0],"barOW":["barOW",0],"laundry":["laundry",0],"saveOW":["saveOW",0],"lakeside":["lakeside",0],"motelNight":["motelNight",0],"bowl":["bowl",0],"garage":["garage",0],"baldwin":["baldwin",0],"heaven":["heaven",0],"heaven2":["heaven",1],"gate":["gate",0],"martinSt":["martinSt",0],"martinSt2":["martinSt",1],"katz":["katz",0],"katz2":["katz",1],"sanders":["sanders",0],"sanders2":["sanders",1],"car":["car",0],"lost":["lost",0],"tunnel":["tunnel",0],"bluestairs":["bluestairs",0],"park":["park",0],"parkNight":["parkNight",0],"jack":["jack",0],"flight":["flight",0],"roadend":["roadend",0],"doghouse":["doghouse",0],"moon":["moon",0]},"items":{"46":["1","2"],"345":["2"],"859":["2"],"346":["3"],"347":["4"],"348":["4"],"15":["5","6","5-sflower"],"35":["5","6","5-sgate"],"37":["5","6","6-smartinSt"],"38":["5","6","6-smartinSt"],"39":["5","6","7","8","9","10","11","6-smartinSt2"],"40":["5","6","7","8","9","10","11","6-smartinSt2"],"41":["5","6","7","8","9","10","11","6-smartinSt2"],"654":["5","6","5-smartin","6-smartin"],"655":["5","6","5-smartin","6-smartin"],"656":["5","6","5-smartin","6-smartin"],"865":["5","6","7","8","9","10","11","6-scoffee","7-scoffee"],"1047":["5","6","7","8","9","10","11"],"1048":["5","6","5-smartin","6-smartin"],"1051":["5","6","7","8","9","10","11","6-scoffee","7-scoffee"],"1052":["5","6","5-sflower"],"1063":["5","6","7","8","9","10","11"],"1065":["5","6","7","8","9","10","11"],"1066":["5","6","7","8","9","10","11","11-scar"],"1067":["5","6","7","8","9","10","11","11-scar"],"1068":["5","6","7","8","9","10","11"],"1069":["5","6","7","8","9","10","11"],"1070":["5","6","7","8","9","10","11"],"886":["6","6-scoffee","7-scoffee"],"18":["7","8","9","10","11","9-ssanders","10-ssanders"],"19":["7","8","9","10","11","9-srv"],"20":["7","8","9","10","11","9-srv"],"21":["7","8","9","10","11","9-srv"],"22":["7","8","9","10","11","9-srv"],"23":["7","8","9","10","11","9-srv"],"24":["7","8","9","10","11","9-srv"],"25":["7","8","9","10","11","8-smarket","10-smarket"],"26":["7","8","9","10","11","8-smarket","10-smarket"],"27":["7","8","9","10","11","8-smarket","10-smarket"],"28":["7","8","9","10","11","8-smarket","10-smarket"],"29":["7","8","9","10","11","8-smarket","10-smarket"],"30":["7","8","9","10","11","8-smarket","10-smarket"],"31":["7","8","9","10","11","8-skatz","11-skatz"],"33":["7","8","9","10","11","8-skatz","11-skatz"],"42":["7","8","9","10","11"],"43":["7","8","9","10","11","9-sburger"],"44":["7","8","9","10","11","8-sbigjay"],"45":["7","8","9","10","11"],"355":["7","8","9","10","11"],"356":["7","8","9","10","11"],"357":["7","8","9","10","11"],"653":["7","8","9","10","11","9-sburger"],"657":["7","8","9","10","11","8-smusic","9-smusic"],"660":["7","8","9","10","11","8-smusic","9-smusic"],"661":["7","8","9","10","11","7-sbar","8-sbar","10-sbar","11-sbar"],"662":["7","8","9","10","11","7-sbar2","8-sbar2","10-sbar2","11-sbar2"],"663":["7","8","9","10","11","7-sbar2","8-sbar2","10-sbar2","11-sbar2"],"664":["7","8","9","10","11","7-sbar","8-sbar","10-sbar","11-sbar"],"844":["7","8","9","10","11","8-skatz","11-skatz"],"846":["7","8","9","10","11","8-spet2"],"847":["7","8","9","10","11"],"861":["7","8","9","10","11","8-skatz","11-skatz"],"864":["7","8","9","10","11","8-sbigjay"],"1043":["7","8","9","10","11","8-sbigjay"],"1044":["7","8","9","10","11","8-sbigjay"],"1045":["7","8","9","10","11","9-sburger"],"1046":["7","8","9","10","11","9-sburger"],"1049":["7","8","9","10","11","8-smusic","9-smusic"],"1050":["7","8","9","10","11","8-smusic","9-smusic"],"1054":["7","8","9","10","11"],"1055":["7","8","9","10","11","9-ssanders","10-ssanders"],"1056":["7","8","9","10","11"],"1057":["7","8","9","10","11"],"1058":["7","8","9","10","11"],"1060":["7","8","9","10","11"],"1061":["7","8","9","10","11"],"1062":["7","8","9","10","11","8-skatz2","11-skatz2"],"1064":["7","8","9","10","11"],"1071":["7","8","9","10","11"],"1072":["7","8","9","10","11"],"1073":["7","8","9","10","11"],"1074":["7","8","9","10","11"],"1077":["7","8","9","10","11"],"1078":["7","8","9","10","11"],"1079":["7","8","9","10","11"],"1080":["7","8","9","10","11"],"1081":["7","8","9","10","11"],"1082":["7","8","9","10","11"],"1083":["7","8","9","10","11"],"1369":["7","8","9","10","11"],"1370":["7","8","9","10","11"],"36":["8","8-spet"],"658":["8","8-smusic","9-smusic"],"659":["8","8-smusic","9-smusic"],"845":["8","8-spet2"],"358":["9"],"872":["10"],"894":["10","7-sbar","8-sbar","10-sbar","11-sbar"],"873":["11","11-scar"],"32":["8-skatz2","11-skatz2"],"34":["8-skatz2","11-skatz2"],"16":["9-ssanders2","10-ssanders2"],"17":["9-ssanders2","10-ssanders2"],"1053":["9-ssanders2","10-ssanders2"],"341":["34","34-sbluestairs"],"342":["34","34-sbluestairs"],"343":["34","34-sbluestairs"],"344":["34","34-sbluestairs"],"349":["34","34-garage","72","72-sparkNight"],"350":["34"],"351":["34","34-spark"],"352":["34","72"],"353":["34","34-spark","72","72-sparkNight"],"362":["34","34-garage","35-sgarage","72-garage"],"363":["34","34-garage","35-sgarage","72-garage"],"364":["34","34-garage","72-garage"],"365":["34","34-garage","35-sgarage","72-garage"],"366":["34","34-garage","35-sgarage","72-garage"],"367":["34","34-garage","35-sgarage","72-garage"],"368":["34","34-garage","35-sgarage","72-garage"],"369":["34","35","34-garage"],"371":["34","35","34-garage","72"],"373":["34","35","34-garage"],"374":["34","35","34-garage"],"375":["34","35","34-garage"],"376":["34","35","34-garage"],"377":["34","35","34-garage"],"379":["34","35","34-garage"],"380":["34","35","34-garage"],"381":["34","35","34-garage"],"382":["34","35","34-garage"],"383":["34","35","34-garage","72","72-smotelNight"],"860":["34","35","34-garage"],"1371":["34","35","34-garage"],"1372":["34","35","34-garage"],"370":["35","35-sbaldwin"],"372":["35","35-sbaldwin"],"378":["35","34-garage","72"],"385":["35","35-sdoghouse","36-sdoghouse"],"896":["35"],"47":["36","37","36-sheaven","37-sheaven"],"48":["36","37","36-sheaven","37-sheaven"],"49":["36","37","36-sheaven","37-sheaven"],"50":["36","37","36-sheaven","37-sheaven"],"51":["36","37","36-sheaven","37-sheaven"],"52":["36","37","36-sheaven2","37-sheaven2"],"384":["36"],"386":["36"],"387":["36"],"388":["36"],"389":["36"],"391":["36"],"1373":["36"],"1374":["36"],"1375":["36"],"1376":["36"],"1377":["36"],"1378":["36"],"1379":["36"],"1380":["36"],"1381":["36"],"1384":["36"],"1386":["36"],"1388":["36"],"1390":["36"],"1392":["36"],"244":["37"],"245":["37"],"246":["37"],"247":["37"],"394":["37"],"395":["37","37-smoon"],"396":["37","37-smoon"],"400":["37","34-garage","35-sjack","72","72-garage"],"401":["37","34-garage","35-sjack","72","72-garage"],"402":["37","34-garage","35-sjack","72-garage"],"403":["37","34-garage","35-sjack","72-garage"],"404":["37","34-garage","35-sjack","72-garage"],"678":["37"],"679":["37"],"1397":["37","34-garage","35-sjack"],"1401":["37","34-garage","35-sjack"],"1402":["37","34-garage","35-sjack"],"1403":["37","34-garage","35-sjack"],"1405":["37","34-garage","35-sjack"],"1410":["37","34-garage","35-sjack"],"399":["34-garage","35-sjack","72-garage"],"406":["34-garage","35-sbowl","72","72-sbowl"],"407":["34-garage","35-sbowl","72","72-sbowl"],"408":["34-garage","35-sbowl","72","72-sbowl"],"412":["34-garage","35-sbowl","72","72-sbowl"],"413":["34-garage","35-sbowl","72","72-sbowl"],"414":["34-garage","35-sbowl","72","72-sbowl"],"415":["34-garage","35-sbowl","72-sbowl"],"1395":["34-garage"],"1399":["34-garage"],"1400":["34-garage"],"1404":["34-garage","35-sjack"],"1406":["34-garage"],"1407":["34-garage"],"1408":["34-garage"],"1409":["34-garage"],"1411":["34-garage"],"405":["35-sflight"],"416":["35-sroadend"],"417":["35-sroadend"],"418":["35-sroadend"],"66":["69"],"631":["69"],"632":["69","69-ssaveOW"],"633":["69","69-ssaveOW"],"634":["69","69-ssaveOW"],"635":["69","69-ssaveOW"],"636":["69"],"637":["69"],"638":["69"],"639":["69","69-ssaveOW"],"640":["69"],"641":["69"],"642":["69"],"643":["69"],"644":["69","69-slakeside"],"645":["69","69-slakeside"],"646":["69","69-slakeside"],"647":["69"],"648":["69"],"649":["69"],"650":["69"],"651":["69"],"652":["69"],"1003":["69"],"1004":["69"],"1005":["69"],"1006":["69"],"1007":["69"],"1008":["69"],"1009":["69"],"1010":["69","69-ssaveOW"],"1011":["69"],"1012":["69"],"1013":["69"],"1014":["69"],"1015":["69","69-ssaveOW"],"1016":["69"],"1017":["69","69-ssaveOW"],"1026":["69"],"1027":["69"],"1028":["69","69-slakeside"],"1030":["69","69-slakeside"],"1032":["69"],"1033":["69"],"1034":["69","69-slakeside"],"1035":["69"],"1036":["69"],"1038":["69","69-slakeside"],"1039":["69"],"1040":["69"],"1133":["69"],"1135":["69"],"1137":["69"],"1144":["69"],"590":["70","71"],"591":["70","71","70-sburgOW"],"592":["70","71"],"593":["70","71","70-sburgOW"],"594":["70","71"],"595":["70","71"],"596":["70","71"],"597":["70","71","70-sburgOW"],"598":["70","71"],"600":["70","71"],"601":["70","71"],"602":["70","71"],"603":["70","71","70-sbarOW"],"604":["70","71","70-sbarOW"],"605":["70","71","70-sbarOW"],"606":["70","71"],"607":["70","71","70-sbarOW"],"608":["70","71","70-sbarOW"],"609":["70","71"],"610":["70","71"],"611":["70","71","71-slost"],"612":["70","71","70-slaundry","71-slaundry"],"613":["70","71"],"614":["70","71","70-slaundry","71-slaundry"],"615":["70","71"],"616":["70","71","70-slaundry","71-slaundry"],"617":["70","70-slaundry","71-slaundry"],"618":["70","71"],"619":["70","71"],"620":["70","71"],"621":["70","71"],"622":["70","71"],"623":["70","71","71-stunnel"],"624":["70","71"],"625":["70","71"],"626":["70","71"],"627":["70","71","70-srvOW"],"628":["70","71"],"629":["70","71","70-srvOW"],"630":["70","71","70-srvOW"],"869":["70","71","70-slaundry","71-slaundry"],"946":["70","71"],"948":["70","71"],"949":["70","71"],"952":["70","71","70-sburgOW"],"953":["70","71","70-sburgOW"],"954":["70","71"],"955":["70","71"],"956":["70","71"],"957":["70","71"],"958":["70","71"],"959":["70","71"],"960":["70","71"],"961":["70","71"],"962":["70","71","70-sburgOW"],"963":["70","71","70-sburgOW"],"964":["70","71"],"965":["70","71","70-sburgOW"],"967":["70","71"],"968":["70","71"],"969":["70","71"],"970":["70","71"],"971":["70","71"],"973":["70","71"],"974":["70","71"],"978":["70","71","70-slaundry","71-slaundry"],"981":["70","71"],"984":["70","71","70-slaundry","71-slaundry"],"986":["70","71","70-slaundry","71-slaundry"],"987":["70","71"],"991":["70","71","70-slaundry","71-slaundry"],"992":["70","71"],"993":["70","71"],"994":["70","71"],"997":["70","71"],"998":["70","71"],"999":["70","71"],"1000":["70","71"],"1001":["70","71"],"1002":["70","71"],"354":["72","72-sparkNight"],"410":["72"]}};
+ const roomCode=(id,i=0)=>id+(i?String(i+1):'');
+ function siteKey(id,i=0,n=state.i+1){
+  const spec=streetNumbers.sites[id];
+  if(!spec||i<0||i>=spec.floors)return null;
+  return (spec.visits.includes(n)?n:spec.visits[0])+'-s'+roomCode(id,i)
+ }
+ function site(id,i=0,j=0){
+  const key=siteKey(id,i);
+  if(key)open(key,{step:j})
+ }
  for(const [a,b,group] of catalog)for(let n=a;n<=b;n++)chapters.set(n,group);
  const frame=$('walk'),button=$('walkOpen'),load=$('walkLoad');
  const code=(i,j)=>String(i+1)+(j?'-'+j:'');
@@ -1114,22 +1452,84 @@ const FloorTour=(()=>{
  const sources=[null,'92-b1','100-b2','100-b3'];
  let source='',opener=null,serial=0,bookmarkTimer=0,written=-Infinity;
  const opened=()=>frame.open;
+ function storyMarks(n,edges){
+  const m=new Array(n).fill(0);
+  for(const e of edges)if(e.source>=1&&e.source<n)m[e.source]=e.start+e.len;
+  for(let i=1;i<n;i++)m[i]=Math.max(m[i],m[i-1]);
+  return m
+ }
+ let lastCamera=null;
+ function useCamera(key,shot){
+  if(!shot||shot.id!==mi?.id||shot.key!==key)return;
+  const [w,h]=dims();if(!w||!h)return;
+  manualCamera=true;center=shot.xy.slice();
+  zoom=Math.min(South.zoomMax(),Math.max(1,Math.max(2048/w,mi.height/h)/shot.scale));
+  draw();lastCamera={...shot,xy:center.slice(),scale}
+ }
+ function toPaper(spot){
+  if(spot?.stop>=0){RouteStops.jump(state.i,state.part,spot.stop);return}
+  if(spot?.cursor&&segments.length){
+   const m=storyMarks(sheet().path.length,segments),[i,t]=spot.cursor;
+   if(i<m.length&&i>0&&m.at(-1)>0){
+    fraction=(m[i-1]+t*(m[i]-m[i-1]))/m.at(-1);
+    waiting=0;RouteStops.seek();position();setPlay();syncLink();return
+   }
+  }
+  if(spot?.step>=0)zoomLeg(spot.step)
+ }
+ async function chapter(key){
+  const group=chapters.get(Number(key.split('-')[0]));
+  if(!group)throw Error('缺少这段的章节');
+  const area=({road:'day',hill:'day',return:'day',fog:'night'})[group];
+  await Promise.all([asset('assets/3d/'+group+'.js'),area&&asset('assets/world/'+area+'.js')]);
+  return window.WALK_FLOORS[group]
+ }
+ // One building route for the street entrance, floor picker and room cards.
+ const towerNodes={
+  saul:[[['9',12],['9',15],['9',21],['9',23],['10',2],['10',6]],['10',7,10,12,18,22,27,29,30],['10',31,33,39,40,44,48,55],['10',56,59]],
+  motel:[['35',2,5,6,9],['35',10,12,16,19,26],['35',29,31,35,40],['35',2,2]],
+  theater:[['37',30,35,43,45,47,50,56,57],['37',58,66,71,73,75,81],['37',82,90]]
+ };
+ function towerTarget(id,where,stack=true){
+  const part=where?.i||0,slot=Math.max(0,where?.j||0);
+  const group=towerNodes[id]?.[part];if(!group)return null;
+  const [key,node]=Array.isArray(group[0])?group[Math.min(slot,group.length-1)]:[group[0],group[Math.min(slot+1,group.length-1)]];
+  return {key,where:{node,stack}}
+ }
+ function tower(id,where){
+  const target=towerTarget(id,where);
+  if(!target)return;
+  if(opened()&&window.WalkView?.key)WalkView.visit(target.key,target.where);
+  else open(target.key,target.where)
+ }
  function target(){
   if(!mi||original||RoomNav.picking())return null;
   const group=chapters.get(state.i+1);
   if(isRoute()){
    if(!group)return null;
+   const chosen=South.get();
+   if(chosen&&Building.supports(chosen.id))return towerTarget(chosen.id,chosen,false);
+   if(chosen&&streetNumbers.sites[chosen.id])return {key:siteKey(chosen.id,chosen.i)};
+   if(sheet().side==='garage')return {key:String(state.i+1)+'-garage',where:leg!=null?{step:leg}:null};
    if(EncounterLayer.focused()){
     const pin=MapIcons.enc(EncounterLayer.focusID());
     if(pin)return {key:code(state.i,state.part),where:{foe:D.points.indexOf(pin)}}
    }
    const at=RouteStops.active();
    const where=at!=null?{stop:at}:leg!=null?{step:leg}:fraction>0?{fraction}:null;
+   if(where?.fraction&&segments.length){
+    const m=storyMarks(sheet().path.length,segments);
+    const d=m.at(-1)*fraction;
+    let i=1;while(i+1<m.length&&m[i]<d-1e-5)i++;
+    where.cursor=[i,Math.min(1,Math.max(0,(d-m[i-1])/Math.max(1e-7,m[i]-m[i-1])))]
+   }
    return {key:code(state.i,state.part),where}
   }
   let key=group&&mi.id===sheet().mid?code(state.i,state.part):levels.get(mi.id);
   if(!key)return null;
   if(!MapIcons.full()&&selected&&selected.map===mi.id){
+   const home=streetNumbers.items[D.points.indexOf(selected)];
+   if(home?.length&&!home.includes(key))key=home.find(v=>v.startsWith(String(state.i+1)+'-s'))||home.find(v=>!v.includes('-s'))||home[0];
    if(selected.cubeBranch)key=sources[selected.cubeBranch];
    if(selected.cubePhoto)key='100-1';
    if(selected.cemetery)key='102';
@@ -1139,16 +1539,20 @@ const FloorTour=(()=>{
   return {key}
  }
  function controls(){
-  const visible=!!target();
+  const visible=opened()||!!target();
+  $('paperMode').setAttribute('aria-pressed',String(!opened()));
+  button.setAttribute('aria-pressed',String(opened()));
   if(button.hidden===visible)button.hidden=!visible;
+  $('mapViews').hidden=!visible;$('leg3D').hidden=!visible;
   $('wardShortcut').hidden=!(visible&&isRoute()&&state.i===53&&sheet().mid==='Hospital_FW_3F')
  }
  function asset(name){
   if(cache.has(name))return cache.get(name);
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
-   const versions={'scene3d.js':'601','pilot3d.js':'601','studio3d.js':'601','walk.js':'600.1'};
-   const version=name.startsWith('assets/3d/')?'590':versions[name]||'600';
+   const versions=Object.fromEntries(['scene3d.js','pilot3d.js','studio3d.js','walk.js','enemy3d.js','pilot3d.css','pins3d.js','wayfinder.js','wayfinder.css'].map(k=>[k,'610']));
+   const updated=['scene3d.js','pilot3d.js','studio3d.js','walk.js','building.js'].includes(name)||name.startsWith('assets/world/');
+   const version=updated?'621':name.startsWith('assets/3d/')?'610':versions[name]||'600';
    const url=name+'?v='+version;
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
@@ -1157,11 +1561,11 @@ const FloorTour=(()=>{
   });
   cache.set(name,task);return task
  }
- function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','nurse3d.js','figure-stage.js','scene3d.js','pilot3d.js','pilot3d.css','studio3d.js','enemy3d.js','belt3d.js'].map(asset))}
+ function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','nurse3d.js','figure-stage.js','scene3d.js','pilot3d.js','pilot3d.css','wayfinder.js','wayfinder.css','studio3d.js','enemy3d.js','belt3d.js'].map(asset))}
  function bookmark(key,spot){
-  const extra=spot?.foe>=0?'-foe-'+(spot.foe+1)+(spot.slot!=null?'-at-'+spot.slot:''):spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.step>0?'-step-'+(spot.step+1):'';
+  const extra=spot?.foe>=0?'-foe-'+(spot.foe+1)+(spot.slot!=null?'-at-'+spot.slot:''):spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.node>=0?'-node-'+(spot.node+1):spot?.step>0?'-step-'+(spot.step+1):'';
   const detail=key==='54'&&spot?.ward?'-ward-'+spot.ward:'';
-  const hash='#walk-'+key+detail+extra;
+  const hash='#walk-'+key+detail+extra+(spot?.world?'-world':spot?.stack?'-stack':'');
   // Keep rapid scrubbing and the fastest continuous playback within
   // mobile browsers' history update limits. Always retain the last stop.
   clearTimeout(bookmarkTimer);
@@ -1179,14 +1583,28 @@ const FloorTour=(()=>{
  }
  function leave(restore=true){
   if(!opened())return;
+  document.querySelector('body>main').before($('atlasBar'));
   serial++;clearTimeout(bookmarkTimer);window.WalkView?.close();frame.close();delete frame.dataset.anchor;
   if(restore)try{history.replaceState(history.state,'',source||location.pathname+location.search)}catch{}
   if(opener?.isConnected)opener.focus({preventScroll:true});
-  opener=null;source='';resumeFlow()
+  opener=null;source='';window.AtlasUI?.refresh();resumeFlow()
  }
- function flat(k,spot,pin){
+ function flat(k,spot,pin,camera){
   const item=pin?.p;
+  if(RoomGuide.opened()&&Object.keys(towerNodes).some(id=>towerNodes[id].some(line=>line[0]===k||Array.isArray(line[0])&&line.some(t=>t[0]===k)))){leave();return}
   leave(false);
+  if(k.includes('-s')){
+   const [n,suffix]=k.split('-s'),local=streetNumbers.byKey[suffix];
+   if(local){
+    const [siteID,part]=local;
+    if(!RoomGuide.opened()){
+     go(+n-1);const b=window.ROOMS.find(q=>q.id===siteID);
+     if(b)RoomGuide.enter({b,i:part,j:Math.max(0,spot?.step||0),point:item?.id});
+    }
+    return
+   }
+  }
+  if(k.endsWith('-garage')){go(+k.split('-')[0]-1,0,false,true);toPaper(spot);return}
   if(k==='87-g1'||k==='87-g2'){go(86,0);return}
   if(item?.only3d){go(66,3);zoomLeg(6);return}
   if(item?.enc){
@@ -1214,8 +1632,7 @@ const FloorTour=(()=>{
   }
   const [n,part=0]=k.split('-').map(Number);
   go(n-1,part);
-  if(spot?.stop>=0)RouteStops.jump(n-1,part,spot.stop);
-  else if(spot?.step>=0)zoomLeg(spot.step)
+  toPaper(spot);useCamera(k,camera)
  }
  async function open(key,where){
   const [n]=key.split('-').map(Number),name=chapters.get(n);if(!name)return;
@@ -1224,14 +1641,14 @@ const FloorTour=(()=>{
   if(!opened()){
    source=location.hash;opener=document.activeElement;
    if($('dialog').open)$('dialog').close();
-   frame.showModal()
+   frame.prepend($('atlasBar'));frame.showModal();window.AtlasUI?.navigation()
   }else window.WalkView?.close();
   written=-Infinity;
   load.hidden=false;load.textContent='正在载入立体走线…';
   $('walkBody').hidden=true;bookmark(key,where);
   window.WALK_FLOORS??=Object.create(null);
   try{
-   await Promise.all([modules(),asset('walk.js'),asset('assets/3d/'+name+'.js')]);
+   await Promise.all([modules(),asset('walk.js'),chapter(key)]);
    if(ticket!==serial||!opened())return;
    load.hidden=true;$('walkBody').hidden=false;
    window.WalkView.open(window.WALK_FLOORS[name],key,where)
@@ -1249,28 +1666,55 @@ const FloorTour=(()=>{
   const ward=/^#walk-54-ward-([123])(?=-|$)/.exec(location.hash);
   const studio=/-model(?:-(nurse(?:Ow)?[23]?))?$/.exec(location.hash);
   const raw=ward?location.hash.replace(ward[0],'#walk-54'):location.hash;
-  const path=studio?raw.slice(0,-studio[0].length):raw;
-  const m=/^#walk-(\d+)(?:-(\d+|r|b[123]|g[12]))?(?:-(step|stop|pin|foe)-(\d+)(?:-at-(\d+))?)?$/.exec(path);
+  const wide=raw.endsWith('-world'),stack=raw.endsWith('-stack');
+  const path=studio?raw.slice(0,-studio[0].length):(wide||stack)?raw.slice(0,-6):raw;
+  const m=/^#walk-(\d+)(?:-(\d+|r|b[123]|g[12]|garage|s[A-Za-z0-9]+))?(?:-(step|stop|pin|foe|node)-(\d+)(?:-at-(\d+))?)?$/.exec(path);
   if(!m||!chapters.has(+m[1]))return false;
-  if(/^g/.test(m[2])&&+m[1]!==87)return false;
+  const garage=m[2]==='garage',place=m[2]?.startsWith('s');
+  if(garage&&!plates[+m[1]-1]?.garageRoute)return false;
+  if(place){
+   const local=streetNumbers.byKey[m[2].slice(1)];
+   if(!local||siteKey(...local,+m[1])!==m[1]+'-'+m[2])return false
+  }
+  if(/^g[12]$/.test(m[2])&&+m[1]!==87)return false;
   const i=+m[1]-1,yard=i===86&&/^g[12]$/.test(m[2]),branch=sources.includes(m[1]+'-'+m[2]),roof=i===52&&m[2]==='r';
   const part=branch?1:Math.max(0,+m[2]||0);
   if(Building.opened())Building.leave(false);
   if(RoomGuide.opened())RoomGuide.leave(false);
-  go(i,part);
-  const key=branch||roof||yard?m[1]+'-'+m[2]:code(i,state.part);
+  go(i,part,false,garage);
+  const key=branch||roof||yard||garage||place?m[1]+'-'+m[2]:code(i,state.part);
   const where=m[3]&&+m[4]>0?{[m[3]]:+m[4]-1,slot:m[5]==null?null:+m[5]}:null;
   if(studio&&where?.foe>=0){where.studio=true;where.look=studio[1]}
-  open(key,ward?{...where,ward:+ward[1]}:where);
+  open(key,ward?{...where,ward:+ward[1]}:wide?{...where,world:true}:stack?{...where,stack:true}:where);
   return true
  }
  $('wardShortcut').onclick=()=>open('54',{ward:2});
- button.onclick=()=>{const d=target();if(d)open(d.key,d.where)};
+ button.onclick=()=>{
+  if(opened())return;
+  const d=target();if(!d)return;
+  if(isRoute()&&manualCamera&&center&&mi&&!South.get()&&!ParkPaths.active()){
+   const previous=lastCamera?.key===d.key&&lastCamera.id===mi.id?lastCamera:null;
+   d.where={...d.where,camera:{...previous,key:d.key,xy:center.slice(),id:mi.id,scale}}
+  }
+  open(d.key,d.where)
+ };
+ $('paperMode').onclick=()=>{
+  if(!opened())return;
+  if(window.WalkView?.key&&!$('walkBody').hidden)WalkView.paper();else leave()
+ };
+ $('leg3D').onclick=()=>{if(leg!==null)open(code(state.i,state.part)+(garageMode?'-garage':''),{step:leg})};
+ // The single switch lives in the same header in either mode.
+ window.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.key.toLowerCase()!=='v'||
+     e.target.closest('input,select,textarea,[contenteditable="true"]')||Building.opened()||RoomGuide.opened()||document.querySelector('dialog[open]:not(#walk)'))return;
+  if(opened())$('paperMode').click();else if(target())button.click();else return;
+  e.preventDefault()
+ });
  frame.addEventListener('cancel',e=>{e.preventDefault();if(!window.WalkView?.dismiss())leave()});
- return {opened,controls,follow,modules,leave,flat,bookmark}
+ return {opened,controls,follow,modules,leave,flat,bookmark,open,site,siteKey,chapter,tower}
 })();
 
-window.onkeydown=e=>{if(FloorTour.opened()||Building.opened()||$('dialog').open||RoomGuide.opened())return;if(e.key==='Escape'&&South.get()&&!RoomNav.picking()&&!original){South.follow();return}if(e.key==='Escape'&&ParkPaths.active()&&!RoomNav.picking()&&!original){ParkPaths.restore();return}if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
+window.onkeydown=e=>{if(FloorTour.opened()||Building.opened()||$('dialog').open||RoomGuide.opened())return;if(e.key==='Escape'&&document.body.classList.contains('open')){paperExpand(false);e.preventDefault();return}if(e.key==='Escape'&&South.get()&&!RoomNav.picking()&&!original){South.follow();return}if(e.key==='Escape'&&ParkPaths.active()&&!RoomNav.picking()&&!original){ParkPaths.restore();return}if(e.key==='Escape'&&leg!==null){resetLeg();fit();return}if(e.target.closest('input,select'))return;if(e.target.closest('button')&&!e.target.closest('#legFocus'))return;if(e.key==='ArrowRight')leg===null?move(1):zoomLeg(leg+1);if(e.key==='ArrowLeft')leg===null?move(-1):zoomLeg(leg-1);if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}};
 document.body.classList.toggle('song',state.style==='song');
 // V4.1 inserted the return trip immediately after sheet 38.
 if(!state.edition&&state.i>=38)state.i++;
@@ -1309,7 +1753,10 @@ function openSheetLink(){
 window.addEventListener('hashchange',openSheetLink);
 Building.bind();South.bind();ParkPaths.bind();RoomGuide.bind();MapIcons.bind();EncounterLayer.bind();RouteStops.bind();Evidence.bind();
 if(!openSheetLink())mode(state.mode);
-new ResizeObserver(()=>{
+let mapResizeFrame=0;
+function measureMap(){
+ mapResizeFrame=0;
+ if(!$('paper').clientWidth||!$('paper').clientHeight)return;
  resetGesture();
  if(South.resize()||ParkPaths.resize())return;
  if(manualCamera)draw();
@@ -1317,7 +1764,8 @@ new ResizeObserver(()=>{
  else if(EncounterLayer.focused())EncounterLayer.reframe();
  else if(RouteStops.spotlight())RouteStops.reframe();
  else fit(!isRoute())
-}).observe($('paper'));
+}
+new ResizeObserver(()=>{if(!mapResizeFrame)mapResizeFrame=requestAnimationFrame(measureMap)}).observe($('paper'));
 // Measure again only when fonts actually used by this view become ready.
 // Handwriting and the optional serif UI can stay off the initial network path.
 let fontsFrame=0;
@@ -1329,3 +1777,203 @@ function refreshType(){
 }
 document.fonts.addEventListener('loadingdone',refreshType);
 document.fonts.ready.then(refreshType);
+
+
+'use strict';
+/* Shared shell. Both readers keep the same navigation, game configuration and profile. */
+window.AtlasUI=(()=>{
+ const nav=$('atlasBar'),panel=$('guideBoard');
+ const here=()=>FloorTour.opened()&&window.WalkView?.key;
+ const flatKey=()=>String(state.i+1)+(garageMode?'-garage':state.part?'-'+state.part:'');
+ const locationKey=()=>here()||flatKey();
+ const selectedChapter=()=>AtlasJourney.descriptor(locationKey())?.ch||sheet().ch;
+ let lastPage=null,frameStep=-1;
+ function routeTo(k){
+  if($('dialog').open)$('dialog').close();
+  if(here()){WalkView.visit(k);return}
+  if(!/^\d+(-\d+|-garage)?$/.test(k)){FloorTour.open(k);return}
+  const [base,marker]=k.split('-');stop();
+  go(+base-1,+marker||0,true,marker==='garage');
+  if(innerWidth<881)$('paper').scrollIntoView({block:'nearest'})
+ }
+ const journey=AtlasJourney.mount({pause:()=>{stop();window.WalkView?.pause()},go:routeTo});
+ function navigation(){
+  const plan=FloorTour.opened()||isRoute();
+  $('trailHome').classList.toggle('active',plan);$('extra').classList.toggle('active',!plan);
+  for(const el of [$('trailHome'),$('extra')]){
+   if(el.classList.contains('active'))el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')
+  }
+  nav.dataset.context=FloorTour.opened()?'space':isRoute()?'flat':'catalog';
+  journey.set(locationKey());FloorTour.controls();
+  $('options').title=(state.ng?'新游戏＋':'首轮')+' · 战斗'+diffs[state.combat]+' · 谜题'+diffs[state.difficulty]+' · 设置'
+ }
+ const rail=RouteRail.make({space:false,go:routeTo,pause:stop});
+ function at(vertex,force=false){
+  if(!isRoute()||lastPage!==sheet())return;
+  const s=sheet(),ix=leg??s.tags.reduce((j,t,x)=>t.i<vertex||vertex===0&&t.i===0?x:j,0);
+  if(!force&&frameStep===ix)return;
+  frameStep=ix;
+  const t=s.tags[ix]||s.tags[0];if(!t)return;
+  const b=$('taskSteps').querySelector('[data-task="'+ix+'"]');
+  for(const el of $('taskSteps').querySelectorAll('[aria-current]'))el.removeAttribute('aria-current');
+  b?.setAttribute('aria-current','step');
+  rail.at(ix,t.label,s.tags.length)
+ }
+ function taskList(s){
+  const rows=[];let lastRoom='';
+  for(const [j,t]of s.tags.entries()){
+   const venue=RoomNav.link(j),incoming=s.path[t.i]?.[2],local=t.kind|| (incoming==='^'?'折返':'');
+   const stop=s.stops?.find(p=>p.i===t.i);
+   const message=stop?.type==='save'?'存档':(local.length<6?local:'');
+   const roomId=venue?venue.b.id+'-'+venue.i:'';
+   const room=venue&&roomId!==lastRoom?'<button type="button" class="taskVisit" data-visit-room="'+j+'" title="进入'+esc(venue.b.name)+'的室内图" aria-label="查看'+esc(venue.b.name)+'室内图">室内图 ↗</button>':'';
+   lastRoom=roomId;
+   rows.push('<div class="taskLine"><button type="button" data-task="'+j+'" data-tone="'+(stop?.type||incoming||'-')+'" title="在平面图查看这一步"><i>'+pad(j+1)+'</i><span>'+esc(t.label)+'</span>'+(message?'<small>'+esc(message)+'</small>':'')+'</button>'+room+'</div>');
+   for(const [index,v]of (s.stops||[]).entries()){
+    if(v.i>t.i&&v.i<(s.tags[j+1]?.i??Infinity))rows.push('<div class="taskLine"><button type="button" data-rendezvous="'+index+'" data-tone="'+v.type+'"><i>'+(v.type==='save'?'存':'Ⅱ')+'</i><span>'+esc(v.place)+'</span></button></div>')
+   }
+  }
+  $('taskSteps').innerHTML=rows.join('');
+ }
+ const watching=new Map();
+ function notes(id,key){
+  const content=$(id),wrap=content.closest('.readArea'),button=wrap.querySelector('.moreNotes');
+  if(!watching.has(id)){
+   const adjust=()=>{
+    const body=content.querySelectorAll('.blurb>:nth-child(2)');
+    const full=wrap.classList.contains('showAllNotes');
+    if(!content.clientWidth||!content.clientHeight)return;
+    const hide=!(full||content.scrollHeight>content.clientHeight+2||Array.from(body).some(s=>s.scrollHeight>s.clientHeight+2));
+    if(button.hidden!==hide)button.hidden=hide
+   };
+   let frame=0;
+   const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;adjust()})};
+   // Revealing the read-more button changes the measured width. Defer that
+   // write to the next paint instead of resizing an observer's own target.
+   const observer=new ResizeObserver(schedule);observer.observe(content);watching.set(id,schedule);
+   button.onclick=()=>{
+    const expanded=wrap.classList.toggle('showAllNotes');
+    button.textContent=expanded?'收起':'展开';button.setAttribute('aria-expanded',String(expanded));
+    if(!expanded)content.scrollTop=0;adjust()
+   }
+  }
+  if(wrap.dataset.noteKey!==key){
+   wrap.dataset.noteKey=key;
+   wrap.classList.remove('showAllNotes');content.scrollTop=0;
+   button.textContent='展开';button.setAttribute('aria-expanded','false')
+  }
+  watching.get(id)()
+ }
+ function refresh(){
+  navigation();
+  const main=isRoute(),s=sheet();
+  if(main){
+   if(lastPage!==s)frameStep=-1;
+   lastPage=s;taskList(s);rail.refresh(flatKey());
+   const where=segments.length?RouteFlow.pose(segments,(segments.at(-1).start+segments.at(-1).len)*fraction):null;
+   at(!fraction?0:where?.edge?.source||0,true);
+   $('indexTitle').textContent='第 '+s.ch+' 章';
+   $('indexTitle').parentElement.title='当前进度';
+   $('back').title='上一章';$('forward').title='下一章'
+  }else{
+   lastPage=null;rail.hidePanel();
+   $('back').title='上一处';$('forward').title='下一处'
+  }
+  $('back').setAttribute('aria-label',$('back').title);
+  $('forward').setAttribute('aria-label',$('forward').title);
+  $('back').textContent='‹';$('forward').textContent='›';
+  document.body.dataset.context=main?'route':state.mode;
+  panel.dataset.read=main?'route':'index';
+  $('list').hidden=main;notes('brief',main?flatKey():state.mode)
+ }
+ function library(){
+  const counts={};
+  for(const p of D.points)if(allowed(p))counts[p.category]=(counts[p.category]||0)+1;
+  const categories=[['memo','备忘录','memo'],['photo','奇怪照片','photo'],['glimpse','旧日回响','glimpse'],['quest','任务道具','quest'],['weapon','武器','chainsaw'],['save','存档点','save'],['enemy','敌人','lying']];
+  const cards=categories.map(([cat,name,symbol])=>{
+   const ico=D.field.icons?.[symbol]?.src||D.categoryImages[cat]||D.markers.save;
+   const total=['memo','photo','glimpse'].includes(cat)?new Set(D.points.filter(p=>p.category===cat&&allowed(p)).map(p=>p.number||p.id)).size:null;
+   return '<button type="button" data-catalog="'+cat+'"><span class="libSymbol"><img src="'+esc(ico)+'" alt=""></span><b>'+name+'</b><span>'+(total||'›')+'</span></button>'
+  }).join('');
+  openDialog('图鉴','<button type="button" data-catalog="atlas" id="openAtlas"><span><b>地图总览</b><small>按地点和楼层查看物资、敌人和收藏</small></span><em>↗</em></button><div class="libGrid">'+cards+'</div>');
+  $('dialog').dataset.panel='library';
+  $('content').querySelectorAll('[data-catalog]').forEach(b=>b.onclick=()=>{
+   const key=b.dataset.catalog;const point=here();
+   $('dialog').close();
+   if(point){
+    const [n,part]=point.split('-');FloorTour.leave(false);
+    go(+n-1,+part||0)
+   }
+   if(key==='atlas'){MapIcons.openAtlas();return}
+   if(Object.hasOwn(extras,key)){state.extra=key;mode('supply')}else mode(key)
+  })
+ }
+ function field(key,title,choices,desc=''){
+  return '<label class="prefRow"><span><b>'+title+'</b>'+(desc?'<small>'+desc+'</small>':'')+'</span><select data-pref="'+key+'" aria-label="'+title+'">'+Object.entries(choices).map(([v,n])=>'<option value="'+v+'" '+(String(state[key])===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+ }
+ function settings(){
+  const game=field('ng','周目',{false:'普通首轮',true:'新游戏＋'},'新游戏＋增加电锯并切换对应的收集内容。')+
+   field('combat','战斗难度',diffs,'调整已确认与难度相关的首领战补给。')+
+   field('difficulty','谜题难度',diffs,'同步更新解谜答案与道具变体。');
+  const view=field('style','界面字体',{smooth:'清晰黑体',song:'游戏宋体'})+
+   field('color','纸图路线',{mint:'薄荷绿 / 蓝',red:'深红 / 蓝'})+
+   field('hints','纸图标记',{on:'当前路段',full:'全部封锁与门锁',off:'关闭'},'显示门洞、存档和封锁。');
+  const play=field('dwell','存档与巡逻提醒',{brief:'短暂停留',manual:'等我继续',notify:'仅提示'});
+  const help='';
+  openDialog('设置','<div class="prefGrid"><section><h3>游戏进度</h3>'+game+'</section><section><h3>地图与播放</h3>'+view+play+'</section></div>'+help+'<p class="prefFoot">设置会保存在这台设备上。<a href="REPORT.md" target="_blank">数据说明 ↗</a></p>');
+  $('dialog').dataset.panel='prefs';
+  for(const b of $('content').querySelectorAll('[data-pref]'))b.onchange=()=>{
+   const k=b.dataset.pref,stored=state[k],value=['ng','goals'].includes(k)?b.value==='true':b.value;
+   if(value===stored)return;
+   state[k]=value;if(k==='ng')applyCampaign(value);persist();
+   document.body.classList.toggle('song',state.style==='song');
+   document.body.dataset.pen=state.color;
+   const old=fraction,step=leg,where=here();
+   if(where){window.WalkView.refreshSettings();navigation();return}
+   if(isRoute()){
+    const page=state.i,j=state.part,garage=!!garageMode;
+    go(page,j,false,garage);
+    if(step!=null)zoomLeg(step);else{fraction=old;RouteStops.seek();position();setPlay()}
+   }else mode(state.mode)
+  }
+ }
+ function answers(ch=selectedChapter(),end=false){
+  if(end){
+   openDialog('结局条件','<div class="answerBar"><button id="puzzleBack">‹ 回到解谜</button></div>'+D.endings.map(e=>'<article><h3>'+esc(e.name)+(e.ng?' · 新游戏＋':'')+'</h3><p>'+esc(e.notes)+'</p></article>').join(''));
+   $('puzzleBack').onclick=()=>answers(ch)
+  }else help(ch);
+  $('dialog').dataset.panel='answers';
+  if(!end){
+   $('helpCh').onchange=e=>answers(e.target.value);
+   $('ending').onclick=()=>answers(ch,true);
+   if(here())for(const button of $('content').querySelectorAll('[data-scale]'))button.onclick=()=>{$('dialog').close();WalkView.visit(button.dataset.scale)}
+  }
+ }
+ $('trailHome').onclick=()=>{
+  if(here()){WalkView.showRail();return}
+  if(isRoute()){rail.show();return}
+  mode('route')
+ };
+ $('extra').onclick=library;$('more').onclick=()=>answers();
+ $('taskSteps').onclick=e=>{
+  const target=e.target.closest('button');if(!target)return;
+  const d=target.dataset;
+  if(d.visitRoom!==undefined){const venue=RoomNav.link(+d.visitRoom);if(venue)RoomGuide.enter(venue);return}
+  if(d.rendezvous!==undefined){RouteStops.jump(state.i,state.part,+d.rendezvous);return}
+  if(d.task!==undefined){zoomLeg(+d.task);at(sheet().tags[+d.task].i,true)}
+ };
+ $('dialog').addEventListener('click',e=>{
+  if(e.target!==$('dialog'))return;const a=e.target.getBoundingClientRect();
+  if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)e.target.close()
+ });
+ const smallScreen=matchMedia('(max-width:540px), (max-height:545px) and (orientation:landscape)');
+ function adjust(){
+  const zoom=document.querySelector('#paper .zoom');
+  if(smallScreen.matches){
+   zoom.append($('locate'),$('fit'))
+  }else $('expand').before($('locate'),$('fit'))
+ }
+ smallScreen.addEventListener('change',adjust);adjust();
+ refresh();
+ return {at,refresh,settings,journey,navigation,library,answers,notes}
+})();

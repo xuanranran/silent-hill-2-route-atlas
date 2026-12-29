@@ -196,8 +196,10 @@ const RoomGuide=(()=>{
   $('insideTitle').textContent=b.name;
   $('inside').classList.toggle('cubeRooms',b===cube);
   $('roomSite').hidden=b===cube;
-  $('roomBuilding').hidden=!Building.supports(b.id);
-  $('roomBuilding').onclick=()=>Building.open(b.id,{i:fi,j:Math.max(0,rawIndex())});
+  const whole=Building.supports(b.id);
+  $('roomBuilding').hidden=!whole&&!FloorTour.siteKey(b.id,fi);
+  $('roomBuilding').textContent=whole?'整栋 3D':'局部 3D';
+  $('roomBuilding').onclick=()=>whole?FloorTour.tower(b.id,{i:fi,j:Math.max(0,rawIndex())}):FloorTour.site(b.id,fi,Math.max(0,rawIndex()));
   $('insideDistrict').textContent=(activeVisit?activeVisit.title:names[b.mid])+'　/　'+(b.local?'局部图':'室内图');
   $('roomTabs').innerHTML=b.floors.map((q,k)=>'<button data-floor="'+k+'">'+esc(q.name)+'</button>').join('');
   gotoFloor(index,j,initial);initial=''
@@ -275,10 +277,10 @@ const RoomGuide=(()=>{
  // the elevation of a neighbouring floor are used for an enemy here.
  function roomEnemies(f){
   if(activeVisit||enemyOverride===false)return [];
-  return (f.foes||[]).filter(q=>{
+  return EncounterChoices.select((f.foes||[]).filter(q=>{
    const p=MapIcons.enc(q.id);
    return p&&allowed(p)&&(enemyOverride===true||state.riskLayer!=='off'&&!state.hiddenIcons.includes(p.symbol))
-  })
+  }))
  }
  function enemyListing(f){
   const btn=$('roomEnemies'),note=$('roomThreatNote'),shown=roomEnemies(f);
@@ -291,7 +293,10 @@ const RoomGuide=(()=>{
    groups.set(k,(groups.get(k)||0)+1)
   }
   note.hidden=!shown.length;
-  note.innerHTML=shown.length?'<div>'+[...groups].map(([k,n])=>'<span><img src="'+esc(D.field.icons[k].src)+'" alt="">'+esc(D.field.icons[k].title)+(n>1?' × '+n:'')+'</span>').join('')+'</div><p>'+esc(f.foeHint)+'</p>':''
+  note.innerHTML=shown.length?'<div>'+[...groups].map(([k,n])=>'<span><img src="'+esc(D.field.icons[k].src)+'" alt="">'+esc(D.field.icons[k].title)+(n>1?' × '+n:'')+'</span>').join('')+'</div><p>'+esc(f.foeHint)+'</p>'+EncounterChoices.panel(shown):'';
+  note.querySelectorAll('[data-encounter-choice]').forEach(btn=>btn.onclick=()=>{
+   if(EncounterChoices.set(btn.dataset.encounterChoice)){enemyListing(f);paint()}
+  })
  }
  function enemyPositions(entries,project,factor){
   const marks=entries.map(t=>{
@@ -317,7 +322,7 @@ const RoomGuide=(()=>{
    busy.push([x-w/2,y-h/2,w,h]);
    el('image',{x:x-w/2,y:y-h/2,width:w,height:h,href:D.field.icons[p.symbol].src,
     'data-room-foe':t.id,'data-basis':t.basis,'pointer-events':'none'},$('rmEnemies'));
-   hit.push({x,y,r:Math.max(w,h)/2+2,q:{name:p.name,note:t.basis+' · '+(EncounterLayer.note(t.id)||f.foeHint)}})
+   hit.push({x,y,r:Math.max(w,h)/2+2,q:{name:p.name,note:t.basis+' · '+(EncounterChoices.note(t.id)||EncounterLayer.note(t.id)||f.foeHint)}})
   }
  }
  function listing(){
@@ -740,7 +745,7 @@ const RoomGuide=(()=>{
   if(fi!==part)gotoFloor(part);
   const f=floor(),actor=f.foes?.find(q=>q.id===id);
   if(!actor)return;
-  enemyOverride=true;enemyListing(f);locate(actor.xy,2.4)
+  EncounterChoices.set(id);enemyOverride=true;enemyListing(f);locate(actor.xy,2.4)
  }
  return {sync,show,enter,bind,opened,leave,follow,returning,here,miniPlan,inset,focusActor}
 })();

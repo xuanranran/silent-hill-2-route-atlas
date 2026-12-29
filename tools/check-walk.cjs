@@ -5,14 +5,16 @@ const root=path.resolve(__dirname,'..'),get=k=>fs.readFileSync(path.join(root,k)
 const box=vm.createContext({window:{WALK_FLOORS:{}}});
 for(const file of ['data','routes','flow','rooms'])vm.runInContext(get(file+'.js'),box);
 const script=get('walk.js');
+vm.runInContext(script.match(/window\.RouteSpaces=[\s\S]*?\n\}\)\(\);/)[0],box);
+box.RouteSpaces=box.window.RouteSpaces;
 for(const file of ['app','south','building','pins3d','walk'])new vm.Script(get(file+'.js'));
 const html=get('index.html');
-assert(html.includes('id="walkOpen"')&&html.includes('id="walkBody"')&&html.includes('app.js?v=601'));
+assert(html.includes('id="walkOpen"')&&html.includes('id="walkBody"')&&html.includes('app.js?v=621'));
 assert(!/<script [^>]*src="(walk|pins3d|assets\/3d)/.test(html));
 assert(get('app.js').includes('assets/3d/'));assert(get('walk.css').includes('touch-action:none'));
 const {BOOK,PLATES,ROOMS,WALK_FLOORS}=box.window;
 vm.runInContext('const byStep=(i,p)=>p?window.PLATES[i].continuations[p-1]:window.PLATES[i];\n'+
- script.slice(script.indexOf(' const clamp='),script.indexOf(' let model=null')),box);
+ script.slice(script.indexOf(' const clamp=(x,lo,hi)'),script.indexOf(' let model=null')),box);
 const ranges={
  woodside:[12,24],bluecreek:[25,33],hospital:[38,54],'hospital-ow':[55,68],history:[73,73],prison:[74,87],
  labyrinth:[88,102],lake:[103,103],hotel:[104,125],'hotel-ow':[126,129],final:[130,130]

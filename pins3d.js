@@ -2,16 +2,16 @@
 // One focus and filter implementation for both kinds of cutaway. Keys refer
 // to the same item catalogue as the flat reader and retain difficulty variants.
 window.PinDeck=(()=>{
- const groups=[['弹药',['handgun','shotgun','rifle']],['补给',['drink','syringe']],['收藏',['memo','photo','glimpse']]];
- const codes=groups.flatMap(t=>t[1]),icons=BOOK.field.icons;
- const accents=['#125891','#206956','#825018'];
+ const groups=[['弹药',['handgun','shotgun','rifle']],['补给',['drink','syringe']],['收藏',['memo','photo','glimpse']],['道具',['quest','weapon']]];
+ const codes=groups.flatMap(t=>t[1]),icons={...BOOK.field.icons,weapon:BOOK.field.icons.chainsaw};
+ const accents=['#125891','#206956','#825018','#245e3a'];
  const index=new Map(BOOK.points.map((q,i)=>[q.id,i]));
  const bitmaps=new Map(),hidden=new Set(state.hiddenIcons.filter(t=>codes.includes(t)));
  const no=idx=>String(idx).padStart(2,'0');
  const enabled=p=>p&&codes.includes(p.category)&&allowed(p)&&(!MapIcons.onlyZero(p)||state.allCandidates);
  function caption(q){
   const p=q.p,def=icons[p.category];
-  return q.group===2?def.title+' '+no(p.number)+'　'+p.name:def.title
+  return q.group===3?p.name:q.group===2?def.title+' '+no(p.number)+'　'+p.name:def.title
  }
  function note(q){
   const p=q.p,t=p.supplyRule&&BOOK.field.difficulty[p.supplyRule];
@@ -22,6 +22,7 @@ window.PinDeck=(()=>{
   }
   if(p.roomReward)return '在湖岸餐厅和劳拉对话后自动获得。';
   if(label)return label.replaceAll('{motel}',answer('motel')||'本局密码');
+  if(q.group===3)return p.note||q.note||'在指示位置获取道具。';
   if(q.group<2)return '关卡配置的补给位置，实际数量以本局为准。';
   if(p.difficulties?.length<3)return '谜题难度 · '+p.difficulties.map(d=>diffs[d]).join(' / ');
   return p.category==='photo'?'在标记位置拾取奇怪照片。':'在标记位置阅读并收集。'
@@ -80,6 +81,7 @@ window.PinDeck=(()=>{
    refresh()
   }
   function update(data,name){
+   hidden.clear();for(const k of state.hiddenIcons){if(k==='chainsaw')hidden.add('weapon');else if(codes.includes(k))hidden.add(k)}
    reset();clusters=[];layerName=name;
    rows=[];
    for(const q of data){
@@ -102,7 +104,8 @@ window.PinDeck=(()=>{
   function setGroup(keys){
    const all=keys.every(k=>!hidden.has(k));
    for(const k of keys)all?hidden.add(k):hidden.delete(k);
-   reset();apply()
+   state.hiddenIcons=[...new Set([...state.hiddenIcons.filter(k=>k!=='chainsaw'&&!codes.includes(k)),...[...hidden].map(k=>k==='weapon'?'chainsaw':k)])];
+   persist();reset();apply()
   }
   button.onclick=()=>visible(panel.hidden);
   panel.onclick=e=>{

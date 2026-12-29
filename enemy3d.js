@@ -101,14 +101,14 @@ window.FoeDeck=(()=>{
   toggle.onclick=()=>setPolicy(EnemyMotion.policy()==='off'?'all':'off');
   document.addEventListener('visibilitychange',resumeIdle);
   EnemyMotion.reduce.addEventListener('change',preference);
-  const disabled=()=>new Set(options.off||(state.riskLayer==='off'?keys:state.hiddenIcons.filter(k=>keys.includes(k))));
+  const disabled=()=>new Set(state.riskLayer==='off'?keys:state.hiddenIcons.filter(k=>keys.includes(k)));
   const label=q=>[q.role,glyphs[q.pose],q.entry.manual?'条件触发':''].filter(Boolean).join(' · ');
   const number=()=>chosen||hover;
   const pressed=(v)=>' aria-pressed="'+String(!!v)+'"';
   const nearPhase=q=>stages.find(t=>t.ids.includes(q.uid));
   const segment=q=>nearPhase(q)?.title||'';
   const texts=q=>{
-   const e=q.entry,story=page?.foeNotes?.[q.uid]||q.hint||e.timing||'';
+   const e=q.entry,story=EncounterChoices.note(q.uid)||page?.foeNotes?.[q.uid]||q.hint||e.timing||'';
    const extra=e.respawn?'此配置允许条件再生。':e.rising?'满足条件后可能起身。':'';
    const more=q.edge?'配置在剖面外缘，保留原始坐标。':'';
    return [story||extra||e.note||'由关卡数据定位。',more].filter(Boolean).join(' ')
@@ -209,7 +209,7 @@ window.FoeDeck=(()=>{
    return false
   }
   function stateInfo(){
-   const filter=disabled(),enabled=route.filter(t=>!filter.has(t.type));
+   const filter=disabled(),enabled=EncounterChoices.select(route).filter(t=>!filter.has(t.type));
    return {key:sheetKey,mode,phase,counts:stages.map(z=>enabled.filter(q=>z.ids.includes(q.uid)).length),total:enabled.length}
   }
   function wave(i){
@@ -255,6 +255,7 @@ window.FoeDeck=(()=>{
   function apply(){
    const off=disabled(),zone=stages[phase];
    rows=mode==='floor'?all:mode==='zone'&&zone?route.filter(t=>zone.ids.includes(t.uid)):route;
+   rows=EncounterChoices.select(rows);
    active=rows.filter(row=>!off.has(row.type));
    if(chosen&&!active.includes(chosen))reset();
    hit=[];hover=null;count();preference();
@@ -265,7 +266,7 @@ window.FoeDeck=(()=>{
    reset(false);visible(false);
    page=plan;area=name;sheetKey=key;phase=0;
    stages=plan?.foeSections||[];
-   const wanted=options.scope??(plan?.foeMode?state.stageEnemyScope:state.enemyScope)??'route';
+   const wanted=(plan?.foeMode?state.stageEnemyScope:plan?.foeSections?.length?state.valeEnemyScope:state.enemyScope)??'route';
    mode=wanted==='zone'&&!stages.length?'route':wanted;
    if(host.city){
     sources=origin;
@@ -318,7 +319,7 @@ window.FoeDeck=(()=>{
 
    const retry=LocalPieces.failed?'<button type="button" data-retry>重新载入</button>':'';
    const msg=LocalPieces.failed?'当前有图形未载入，请重试。':LocalPieces.loading?'载入动态造型…':'';
-   drawer.innerHTML=title+tabs+phases+dynamic+sizes+types+retry+(msg?'<p class="modelNotice3d" role="status">'+esc(msg)+'</p>':'')+
+   drawer.innerHTML=title+tabs+phases+dynamic+sizes+types+(mode==='floor'?EncounterChoices.panel(active):'')+retry+(msg?'<p class="modelNotice3d" role="status">'+esc(msg)+'</p>':'')+
     '<div class="foeCount3d">'+esc(sourceName())+'　'+active.length+' / '+rows.length+' 处</div><p>'+esc(description)+'标记表示可能出现的位置。</p>'+
     (list||'<p class="foeEmpty3d">'+esc(empty)+'</p>')+
     (note&&active.length?'<p>'+esc(note)+'</p>':'');
@@ -329,6 +330,7 @@ window.FoeDeck=(()=>{
   function select(row){
    if(!row)return false;
    if(!active.includes(row)){
+    EncounterChoices.set(row.uid);
     mode=route.includes(row)?'route':'floor';
     const off=disabled();off.delete(row.type);options.off=[...off];apply()
    }
@@ -368,6 +370,8 @@ window.FoeDeck=(()=>{
     const same=point.length>1&&locked?'<button type="button" data-next="'+point[(point.indexOf(q)+1)%point.length].id+'">附近 '+point.length+' 处 · 下一处 ›</button>':'';
     const match=route.find(v=>v.uid===q.uid);
     const switchPoint=match?.slot&&locked?'<button type="button" data-other="'+(q.slot?0:match.slot)+'">'+(q.slot?'刷出点':'沿线位置')+'</button>':'';
+    const alt=locked&&mode==='floor'&&EncounterChoices.other(q.uid);
+    const change=alt&&all.some(t=>t.uid===alt.uid)?'<button type="button" data-alternate="'+alt.uid+'">'+esc(alt.via)+'</button>':'';
     const story=[segment(q),q.place,label(q)].filter(Boolean).join(' · ');
     const name=esc(q.name);
     const widgets=locked?EnemyMotion.tools(q):null;
@@ -376,7 +380,7 @@ window.FoeDeck=(()=>{
      (locked?'<button type="button" data-close aria-label="关闭敌人详情">×</button>':'')+'</div>'+
      (locked?'<canvas width="372" height="256" tabindex="0" title="拖动旋转，滚轮或双指缩放" aria-label="立体模型，拖动或方向键旋转，滚轮或双指缩放"></canvas>':'')+
      '<div class="foeSpot3d">'+esc(story)+'</div><p>'+esc(texts(q))+'</p>'+
-     (locked?widgets.above+'<div class="foeFoot3d">'+widgets.actions+same+switchPoint+
+     (locked?widgets.above+'<div class="foeFoot3d">'+widgets.actions+same+switchPoint+change+
       '<button type="button" data-expand data-studio>动态原模</button><button type="button" data-home>回走线</button></div>':'');
     if(locked)look(q)
    }else if(cardVersion!==LocalPieces.revision){
@@ -517,7 +521,19 @@ window.FoeDeck=(()=>{
    const d=v.dataset;
    if('close'in d){dismiss();return}
    if('animate'in d){setPolicy(d.animate);return}
-   if('range'in d){mode=options.scope=d.range}
+   if('encounterChoice'in d){
+    if(EncounterChoices.set(d.encounterChoice)){
+     apply();drawer.querySelector('[data-encounter-choice="'+d.encounterChoice+'"]')?.focus({preventScroll:true})
+    }
+    return
+   }
+   if('range'in d){
+    mode=options.scope=d.range;
+    if(page?.foeMode)state.stageEnemyScope=mode;
+    else if(page?.foeSections?.length){state.valeEnemyScope=mode;state.valeScopeChosen=true}
+    else state.enemyScope=mode;
+    persist()
+   }
    else if('actor'in d){focusById(+d.actor,+d.slot);return}
    else if('zone'in d){
     const pick=stages[+d.zone];if(pick)host.phase(pick);
@@ -528,12 +544,15 @@ window.FoeDeck=(()=>{
     const off=disabled(),set='type'in d?[d.type]:[...new Set(rows.map(q=>q.type))];
     const none=set.some(k=>off.has(k));
     for(const t of set)none?off.delete(t):off.add(t);
-    options.off=[...off]
+    options.off=[...off];
+    state.hiddenIcons=[...new Set([...state.hiddenIcons.filter(k=>!keys.includes(k)),...off])];
+    state.riskLayer=keys.every(t=>off.has(t))?'off':'near';persist()
    }
    save();apply()
   };
   card.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.alternate){select(all.find(t=>t.uid===b.dataset.alternate));return}
    if(b.hasAttribute('data-studio')){studio();return}
    if(b.hasAttribute('data-idle')&&chosen){
     if(EnemyMotion.policy()==='off')setPolicy('focus');
@@ -589,7 +608,7 @@ window.FoeDeck=(()=>{
    cancelAnimationFrame(modelFrame);detach();reset(false);hit=[];button.onclick=null;button.hidden=true;
    drawer.remove();card.remove();FieldFigures.clear()
   }
-  return {studio,wave,state:stateInfo,bind,at,dismiss,point,tap,paint,close,clear,visible,focusById,get link(){
+  return {studio,wave,state:stateInfo,shownIds:()=>new Set(active.map(v=>v.uid)),bind,at,dismiss,point,tap,paint,close,clear,visible,focusById,get link(){
    if(!chosen)return null;
    const placed=route.find(v=>v.uid===chosen.uid);
    return {foe:chosen.id,slot:placed?.slot?chosen.slot:null}

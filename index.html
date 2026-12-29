@@ -35,18 +35,50 @@
  }
 })();
 </script>
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=570">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=570"><style>/* The same two mode tabs stay next to the map title on paper and in 3D. */
+#mapViews,#walk .viewTabs{display:inline-flex;align-items:stretch;gap:2px;flex:none;padding:3px;border:1px solid #547369;border-radius:9px;line-height:1;background:#10201f;white-space:nowrap}
+#mapViews button,#walk .viewTabs button,#mapViews #walkOpen{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13px;line-height:1.25;min-height:30px;min-width:47px;color:#cee3da;padding:4px 11px;font-weight:600;background:transparent;border-radius:6px;border:0}
+#mapViews #paperMode{gap:0}
+#mapViews button[aria-pressed=true],#walk .viewTabs button[aria-pressed=true]{color:#0b3027;background:#9ae7ce;cursor:default}
+#mapViews #walkOpen:hover,#walk .viewTabs #walkFlat:hover{color:#afffe0;background:#315045}
+#mapViews #walkOpen svg{display:inline-block;width:15px;height:15px;margin:0}
+#mapViews kbd,#walk .viewTabs kbd{font:11px/1.4 monospace;color:#c0d5cc;background:#223b34;padding:0 4px;border:1px solid #547369;border-radius:4px;min-width:15px}
+#legFocus #leg3D{font-size:12px;line-height:1.25;padding:4px 9px;border:1px solid #4e8e79;background:#244e42;color:#b5f8de}
+@media(max-width:1200px),(pointer:coarse){
+ #mapViews kbd,#walk .viewTabs kbd{display:none}
+ #mapViews #walkOpen,#mapViews button,#walk .viewTabs button{padding:4px 9px;font-size:12px;min-width:40px}
+}
+@media(max-width:780px){
+ #mapViews,#walk .viewTabs{gap:1px;padding:2px}
+ #mapViews #walkOpen svg,#paperMode span{display:none}
+ #mapViews button,#mapViews #walkOpen,#walk .viewTabs button{min-width:34px;padding:3px 7px;font-size:12px;min-height:29px}
+ #legFocus #leg3D{padding-inline:6px}
+}
+@media(max-width:455px){
+ #mapViews button,#mapViews #walkOpen,#walk .viewTabs button{padding-inline:5px}
+ #legFocus #leg3D{font-size:11px}
+ #legFocus{gap:3px}
+}
+</style>
 <link rel="stylesheet" href="inside.css?v=530">
+<link rel="stylesheet" href="reader.css?v=610">
 </head>
-<body>
-<header>
- <div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M2 7 14 2 26 7 38 2V36L26 41 14 36 2 41Z M14 2V36 M26 7V41" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m7 30 10-12 6 7 10-12" fill="none" stroke="currentColor" stroke-width="2"/></svg><div><h1>寂静岭 2</h1><small>南 谷 行 路 图 册</small></div></div>
- <nav aria-label="图册分类"><button data-mode="route">主线走线</button><button data-mode="atlas">图例地图</button><button data-mode="memo">备忘录 <em>68</em></button><button data-mode="photo">奇怪照片 <em>26</em></button><button data-mode="glimpse" title="旧日回响（旧日回想）">旧日回响 <em>26</em></button></nav>
- <div class="tools"><button id="extra">物资</button><button id="more">解谜与结局</button><button id="options">设置</button></div>
+<body class="reader">
+<header id="atlasBar">
+ <div class="brand"><svg width="34" height="36" viewBox="0 0 40 44" aria-hidden="true"><path d="m2 7 12-5 12 5 12-5v34l-12 5-12-5-12 5zM14 2v34M26 7v34" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m7 30 10-12 6 7 10-12" fill="none" stroke="currentColor" stroke-width="2"/></svg><div><h1>寂静岭 2</h1><small>南谷行路图册</small></div></div>
+ <nav aria-label="主要功能">
+  <button data-mode="route" id="trailHome"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.7"/><circle cx="18.6" cy="5.5" r="2.7"/><path d="M8 18h9a3 3 0 1 0 0-6H7a3.25 3.25 0 0 1 0-6.5h9"/></svg>路线</button>
+  <button id="extra" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v15q5-2 10 0 5-2 10 0V5c-3-1-7-1-10 1v14M5 9h4m-4 4h4m6-4h4m-4 4h4"/></svg>图鉴</button>
+  <button id="more" title="解谜与结局" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M9 4H4v6a3 3 0 1 1 0 5v5h5a3 3 0 0 1 6 0h5v-5a3 3 0 1 0 0-5V4h-5a3 3 0 1 0-6 0z"/></svg>解谜<span>与结局</span></button>
+ </nav>
+ <div class="tools"><span class="viewTabs" id="mapViews" role="group" aria-label="地图模式" hidden><button id="paperMode" aria-pressed="true" title="平面图">平面<span>图</span></button><button id="walkOpen" type="button" aria-haspopup="dialog" aria-pressed="false" aria-label="3D 立体走线图" title="3D 立体走线" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2 21 7l-10 5L1 7zM1 11l10 5 10-5M1 15l10 5 10-5" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"/></svg>3D</button></span>
+  <button type="button" id="walkDirectory" aria-haspopup="dialog" aria-label="全程路线目录与搜索"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15.4 15.4 5 5"/></svg><span class="directoryText"><span>全程</span>目录</span><span id="journeyIndex"></span></button>
+  <button id="options" title="游戏、播放与地图设置" aria-label="设置" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="m8.9 4.6.7-2h4.8l.7 2 2 .9 2-.9 2.4 4.1-1.6 1.6v3.3l1.6 1.7-2.4 4.1-2-.9-2 .9-.7 2H9.6l-.7-2-2-.9-2 .9-2.4-4.1 1.6-1.7v-3.3L2.5 8.7l2.4-4.1 2 .9z"/><circle cx="12" cy="12" r="3.3"/></svg><span>设置</span></button>
+ </div>
 </header>
 <main>
 <section class="atlas">
- <div class="title"><strong id="number"></strong><div><div id="subtitle"></div><h2 id="title"></h2></div><button id="walkOpen" type="button" aria-haspopup="dialog" aria-label="打开 3D 立体走线图" title="打开 3D 立体走线图" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2 21 7l-10 5L1 7zM1 11l10 5 10-5M1 15l10 5 10-5" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"/></svg>3D<span>走线</span></button><button id="insideOpen" aria-haspopup="dialog" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2H2v16h16V2h-6M9 18v-6m0-4V2M9 9h5m2 0h2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>室内图</button><button id="mapReturn" hidden>回走线</button><button id="filterJump" hidden>筛选</button><button id="locate">定位</button><button id="fit">全图</button><button id="expand" title="展开地图" aria-label="展开地图">⛶</button></div>
+ <div class="title"><strong id="number"></strong><div><div id="subtitle"></div><h2 id="title"></h2></div><button id="insideOpen" aria-haspopup="dialog" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2H2v16h16V2h-6M9 18v-6m0-4V2M9 9h5m2 0h2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>室内图</button><button id="mapReturn" hidden>回走线</button><button id="filterJump" hidden>筛选</button><button id="locate" title="本段定位">定位</button><button id="fit">全图</button><button id="expand" title="展开地图" aria-label="展开地图" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M4 9h5V4M15 4v5h5M20 15h-5v5M9 20v-5H4"/></svg></button></div>
  <div class="paper" id="paper">
   <svg id="map" role="group" aria-label="简体中文游戏地图。点地名或步骤右侧小门进室内图，单指拖动，双指缩放" xmlns="http://www.w3.org/2000/svg">
    <defs><clipPath id="crop"><rect id="clip" width="2048" height="1520"/></clipPath></defs>
@@ -54,7 +86,7 @@
    <g id="route"></g><g id="fieldPins" pointer-events="none" aria-hidden="true"></g><g id="symbols"></g><g id="leaders"></g><g id="pins"></g><g id="player"></g>
   </svg>
   <div id="mapHint" role="tooltip" hidden></div>
-  <div id="legFocus" hidden><button id="legPrev" aria-label="上一步">‹</button><b id="legTitle"></b><button id="legNext" aria-label="下一步">›</button><button id="legBack">整段</button></div>
+  <div id="legFocus" hidden><button id="legPrev" aria-label="上一步">‹</button><b id="legTitle"></b><button id="legNext" aria-label="下一步">›</button><button id="leg3D" title="在 3D 中查看这一步">3D 看这步</button><button id="legBack">整段</button></div>
   <div id="threatFocus" hidden></div>
   <div id="planWait" class="floorWait" role="status" hidden></div>
   <div class="zoom"><button id="in" aria-label="放大">＋</button><button id="out" aria-label="缩小">−</button></div>
@@ -65,6 +97,7 @@
    <button type="button" data-park="garage"></button>
    <button type="button" data-park="katz"></button>
   </div>
+
   <button id="original" aria-pressed="false">看原图</button>
  </div>
  <div id="roomStrip" hidden>
@@ -72,11 +105,10 @@
   <select id="roomView" aria-label="大图室内图与楼层" hidden></select>
   <button id="buildingOpen" hidden type="button" aria-haspopup="dialog">整栋 3D</button>
   <div id="roomTrack" role="group"></div>
-  <button id="pickRooms" type="button" aria-pressed="false" title="在地图上查看所有可进入的地点"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18C7 15 4 11 4 7a6 6 0 1 1 12 0c0 4-3 8-6 11Z"/><circle cx="10" cy="7" r="2.1"/></svg><span>图上选点</span></button>
+  <button id="pickRooms" type="button" aria-label="图上选点" aria-pressed="false" title="在地图上查看所有可进入的地点"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18C7 15 4 11 4 7a6 6 0 1 1 12 0c0 4-3 8-6 11Z"/><circle cx="10" cy="7" r="2.1"/></svg><span>图上选点</span></button>
  </div>
- <div class="legend" id="legend"><div class="laneKey"><i></i>去程 <i></i>回程 <i></i>室内示意</div><button id="mapLayers" aria-haspopup="dialog" hidden>地图筛选</button><button id="garageTrip" hidden></button><button id="legList" aria-haspopup="dialog" title="查看全部步骤，按路段放大">分步</button><button id="roads" hidden aria-haspopup="dialog" title="查看封路标记和可通行的例外"><img alt="" width="22" height="22" src="assets/markers/Map_Marker_Blocked_01_A_TB.webp">封路</button><button id="portals" hidden>通行点</button><button id="wardShortcut" hidden aria-haspopup="dialog" title="查看血肉之唇冲撞后进入东侧隔间的路线">I7 破墙取物 ›</button><button id="compare" aria-haspopup="dialog" title="按关卡构件对照路线" hidden>解包对照</button><button id="visits" aria-haspopup="dialog" title="查看本图停留和全程存档顺序" hidden></button><button id="intel" aria-haspopup="dialog" hidden>沿线敌情</button><button id="cubeHint" hidden aria-haspopup="dialog" title="查看三面魔方符号和入口"></button><span id="mapName"></span></div>
- <div class="routeMessages">
-  <div id="brief"></div>
+ <div class="legend" id="legend"><button id="mapLayers" aria-haspopup="dialog" hidden>地图筛选</button><div class="laneKey"><i></i>去程 <i></i>回程 <i></i>室内示意</div><button id="garageTrip" hidden></button><button id="legList" aria-haspopup="dialog" title="查看全部步骤，按路段放大">分步</button><button id="roads" hidden aria-haspopup="dialog" title="查看封路标记和可通行的例外"><img alt="" width="22" height="22" src="assets/markers/Map_Marker_Blocked_01_A_TB.webp">封路</button><button id="portals" hidden>通行点</button><button id="wardShortcut" hidden aria-haspopup="dialog" title="查看血肉之唇冲撞后进入东侧隔间的路线">I7 破墙取物 ›</button><button id="compare" aria-haspopup="dialog" title="按关卡构件对照路线" hidden>解包对照</button><button id="visits" aria-haspopup="dialog" title="查看本图停留和全程存档顺序" hidden></button><button id="intel" aria-haspopup="dialog" hidden>沿线敌情</button><button id="cubeHint" hidden aria-haspopup="dialog" title="查看三面魔方符号和入口"></button><span id="mapName"></span></div>
+ <div class="routeMessages"><div class="readArea" id="paperNotes" aria-label="走法与提醒"><div id="brief" class="readBody"></div><button type="button" class="moreNotes" aria-expanded="false" aria-controls="brief" hidden>展开</button></div>
   <div id="visitCard" hidden>
    <div role="status" aria-live="polite" aria-atomic="true"><strong id="visitTitle"></strong><p id="visitNote"></p></div>
    <button id="visitGo">继续走</button><i aria-hidden="true"></i>
@@ -90,9 +122,10 @@
  </div>
 </section>
 <aside id="guideBoard">
- <div class="asideTop"><div class="indexCaption"><span id="indexTitle"></span><span id="count"></span></div><select id="area" aria-label="章节与楼层"></select><div id="searchBox"><input id="search" type="search" placeholder="搜名称、编号或房间" aria-label="搜索地点"></div></div>
+ <div class="asideTop"><div class="indexCaption"><span id="indexTitle"></span><span id="count"></span></div><div class="readerPick"><button id="back">上一章</button><select id="area" aria-label="章节与楼层"></select><button id="forward">下一章</button></div><div id="searchBox"><input id="search" type="search" placeholder="搜名称、编号或房间" aria-label="搜索地点"></div></div>
+ <div id="taskSteps"></div>
  <div id="list"></div>
- <div class="asideBottom"><button id="back">上一章</button><span id="difficulty"></span><button id="forward">下一章</button></div>
+ <div class="asideBottom"><span id="difficulty"></span></div>
 </aside>
 <aside id="pinBoard" hidden aria-label="地图图例">
  <div class="pinHead"><div><b>地图图例</b><small id="mapPos"></small></div>
@@ -184,5 +217,5 @@
   <select id="modelSpeed" aria-label="立体路线播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
  </div>
 </dialog>
-<script src="data.js?v=583"></script><script src="routes.js?v=583"></script><script src="flow.js?v=560"></script><script src="threats.js?v=583"></script><script src="stops.js?v=530"></script><script src="details.js?v=530"></script><script src="field.js?v=530"></script><script src="blockades.js?v=540"></script><script src="map-icons.js?v=581"></script><script src="gestures.js?v=560"></script><script src="room-nav.js?v=560"></script><script src="inside.js?v=580"></script><script src="parkpaths.js?v=560"></script><script src="south.js?v=600"></script><script src="app.js?v=601"></script>
+<script src="data.js?v=583"></script><script src="routes.js?v=583"></script><script src="flow.js?v=560"></script><script src="threats.js?v=583"></script><script src="stops.js?v=530"></script><script src="details.js?v=611"></script><script src="field.js?v=530"></script><script src="blockades.js?v=540"></script><script src="map-icons.js?v=611"></script><script src="gestures.js?v=560"></script><script src="room-nav.js?v=560"></script><script src="inside.js?v=610"></script><script src="parkpaths.js?v=560"></script><script src="south.js?v=610"></script><script src="app.js?v=621"></script>
 </body></html>

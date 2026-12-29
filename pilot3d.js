@@ -60,9 +60,9 @@ window.AtlasPilot=(()=>{
    const html=element.content;made.push(...html.children);where[at](html)
   };
   row.innerHTML='<div class="sceneTabs" role="group" aria-label="建筑样式">'+
-    button('scene','原生材质','用游戏材质和关卡构件显示剖面')+button('plan','简图','切换为轻量楼层示意图')+'</div>'+
-    select('height','墙高',[[1,'自动'],[.42,'低墙'],[1.35,'高墙'],[0,'贴地']])+
-    select('light','光线',[[1,'标准'],[1.19,'明亮'],[.87,'柔暗'],[0,'原色']])+
+    button('scene','立体场景','显示门窗、楼梯、家具和街景的立体布局')+button('plan','轮廓','隐藏细部，查看墙体和通路轮廓')+'</div>'+
+    select('height','墙高',[[1,'自动'],[.42,'低墙'],[1.35,'原高'],[0,'贴地']])+
+    select('light','光线',[[1,'标准'],[1.19,'明亮'],[.87,'柔暗']])+
     '<span class="pilotStatus" role="status"></span><div class="pilotLayers"></div>';
   grid.before(row);made.push(row);
   put(head.firstElementChild,'before','<div class="pilotLinks">'+button('guide','操作','查看 3D 操作说明','help')+button('share','分享','复制当前 3D 位置链接')+'</div>');
@@ -99,15 +99,16 @@ window.AtlasPilot=(()=>{
    pressed(key('scene'),scenePrefs.mode==='scene');pressed(key('plan'),scenePrefs.mode==='plan');
    row.querySelectorAll('select[data-set]').forEach(e=>{e.value=String(scenePrefs[e.dataset.set]);e.disabled=s==='plan'||s==='failed'});
    const area=stage.dataset.finish==='area',diagram=stage.dataset.finish==='diagram';
-   const text=s==='failed'?'暂用简图 · 重试':s==='loading'?'正在载入材质':s==='plan'?'简图模式':area?'同区材质':diagram?'航向示意':n?('关卡构件 '+n):'环境剖面';
-   key('scene').querySelector('span').textContent=s==='failed'?'重新载入':s==='loading'?'材质加载中':s==='scene'&&area?'同区材质':s==='scene'&&diagram?'航向示意':'原生材质';
+   const site=stage.dataset.routeKind==='site';
+   const text=s==='failed'?'暂用轮廓 · 重试':s==='loading'?(+stage.dataset.totalParts>1?'加载 '+stage.dataset.readyParts+'/'+stage.dataset.totalParts:'正在载入布局'):s==='plan'?'通路轮廓':area?'连接示意':diagram?'航向示意':stage.dataset.finish==='street'?'南谷全景':site||stage.dataset.finish==='room'?'局部剖面':'关卡剖面';
+   key('scene').querySelector('span').textContent=s==='failed'?'重新载入':'立体场景';
    status.textContent=text;
    if(s==='failed'){
     status.replaceChildren();const retry=document.createElement('button');
     retry.type='button';retry.onclick=()=>host.retry();retry.textContent=text;status.append(retry);
-    notice((why||'3D 资源不可用')+'，可点「原生材质」重试')
+    notice((why||'3D 资源不可用')+'，可点「重新载入」重试')
    }
-   status.title=s==='scene'?area?'缺少独立表面绑定。参考同一区域的关卡贴图。':diagram?'此段仅指示方位。':'本视图额外显示的场景构件数量。墙体与楼板另计。':text
+   status.title=s==='scene'?(area?'本段按楼梯与进出口关系示意。':diagram?'按对岸灯光辨认航向。':n?'当前显示 '+n+' 个场景构件。部分形状已按导览比例简化。':'按关卡空间关系绘制的剖面。'):text
   }
   function follow(on,move=false){
    auto=!!on;pressed(key('follow'),auto);
@@ -144,26 +145,23 @@ window.AtlasPilot=(()=>{
   const caption=id('Hint'),captionHead=id('Current');
   const details=document.createElement('button');
   details.type='button';details.className='pilotDetails';details.textContent='展开';details.title='查看完整步骤说明';
-  caption.after(details);made.push(details);
+  if(city){caption.after(details);made.push(details)}
   const resize=new ResizeObserver(overflow);
   const changes=new MutationObserver(overflow);
   function overflow(){
    details.hidden=!caption.clientHeight||caption.scrollHeight<=caption.clientHeight+2;
    if(!details.hidden)caption.setAttribute('data-long','');else caption.removeAttribute('data-long')
   }
-  resize.observe(caption);changes.observe(caption,{childList:true,subtree:true,characterData:true});
+  if(city){resize.observe(caption);changes.observe(caption,{childList:true,subtree:true,characterData:true})}
   details.onclick=()=>how(true);
   function finishNote(){
-   if(surface!=='scene')return '选择「原生材质」查看建筑贴图。贴图载入前可先看简图。';
-   if(stage.dataset.finish==='diagram')return '湖面只标明航向。此段没有建筑贴图。';
-   const total=Number(stage.dataset.levelCount),areas=Number(stage.dataset.areaCount);
-   const origin=areas===0?'当前楼层按关卡记录匹配材质。':areas===total?'当前剖面采用同区贴图作参照。':'当前显示的 '+total+' 层中，有 '+areas+' 层采用同区贴图作参照。';
-   return origin+'「光线」选「原色」可查看贴图与染色，关闭图册给它们添加的光影。墙顶和部分缺失表面采用示意色。看不清门洞时可降低墙高。'
+   const note=stage.dataset.finish==='diagram'?'湖面按登船点和对岸灯光示意。':stage.dataset.finish==='area'?'此处为连接示意，保留起点、转折和出口。':'米白色为墙顶，深色为家具与障碍。门洞以金色标明，部分翻窗或破口为橙色。';
+   return note+'「立体场景」显示建筑、家具和街景。「轮廓」便于看通路。墙高选「原高」可查看实测高度，选「自动」让近处墙面让出路线。部分远景只画封顶外形。带斜线的地块只有轮廓，进门请看通行标记。'
   }
   function how(long=false){
    if(popup?.open)return;host.pause();
    const help=document.createElement('dialog');popup=help;help.className='pilotGuide';help.setAttribute('aria-label','3D 操作说明');
-   const gestures=[['rotate','旋转','鼠标左键或单指拖动。左右转向，上下调俯仰。'],['pan','平移','选「平移」后直接拖动。也可以双指一起拖、按住 Shift 拖动或用鼠标右键。'],['here','缩放与定位','滚轮或双指缩放，双击空白处放大。点「定位」回到当前箭头，点「复位」查看整段。'],['follow','跟随','开启后，播放、拖动进度条或切换步骤会把箭头保持在视野中。手动平移暂停跟随。'],['floor',city?'楼层与整栋':'楼层与分步',city?'选择 1F、2F 等查看单层。选「整栋」对照上下楼的路线。':'「本段」看完整路线，「分步」放大操作。「本层」看楼面，「分层」看上下楼。用楼层菜单直接切换。'],['scene','建筑和光线',finishNote()],['arrow','敌情与物资','点敌人或物资图标查看详情。沿线按位置累计，当前阶段跟随进度。点敌人卡上的「动态原模」可放大查看。']];
+   const gestures=[['rotate','旋转','鼠标左键或单指拖动。左右转向，上下调俯仰。'],['pan','平移','选「平移」后直接拖动。也可以双指一起拖、按住 Shift 拖动或用鼠标右键。'],['here','缩放与定位','滚轮或双指缩放，双击空白处放大。点「定位」回到当前箭头，点「复位」查看整段。'],['follow','跟随','开启后，播放、拖动进度条或切换步骤会把箭头保持在视野中。手动平移暂停跟随。'],['floor',city?'楼层与整栋':'楼层与分步',city?'选择 1F、2F 等查看单层。选「整栋」对照上下楼的路线。':'「本段」看完整路线，「分步」放大操作。「本层」看楼面，「分层」看上下楼。点区域或楼层菜单直接切换。'],['scene','立体场景',finishNote()],['here','方位图','点方位图查看本段全貌。点击图上的步骤即可定位，在街区中点「附近」打开沿途地点。'],['arrow','敌情与物资','点敌人或物资图标查看详情。沿线按位置累计，当前阶段跟随进度。点敌人卡上的「动态原模」可放大查看。']];
    help.innerHTML='<div class="pilotGuideHead"><strong>3D 操作</strong><button type="button" aria-label="关闭操作说明">×</button></div><div class="pilotGuideBody">'+gestures.map(([s,t,d])=>'<section>'+icon(s)+'<div><b>'+t+'</b><p>'+d+'</p></div></section>').join('')+'<p class="pilotKeys">方向键旋转　W A S D 平移　＋ / − 缩放　空格播放<br>F 跟随　N 朝北　M 平移模式　Home 复位　Esc 返回</p></div>';
    if(long===true){
     help.setAttribute('aria-label','完整步骤说明');
@@ -177,7 +175,7 @@ window.AtlasPilot=(()=>{
    help.onclose=()=>{help.remove();popup=null};help.showModal()
   }
   async function share(){
-   const href='https://xuanranran.github.io/silent-hill-2-route-atlas/?v=601'+(state.ng?'&ng=1':'')+host.anchor();
+   const href='https://xuanranran.github.io/silent-hill-2-route-atlas/?v=621'+(state.ng?'&ng=1':'')+host.anchor();
    try{
     if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(href);notice('已复制当前位置的 3D 链接');return}
    }catch{}
@@ -195,7 +193,6 @@ window.AtlasPilot=(()=>{
   for(const [k,fn]of Object.entries(cmd))key(k).onclick=fn;
   row.querySelectorAll('select[data-set]').forEach(el=>el.onchange=()=>{
    SceneAtlas.set(el.dataset.set,+el.value);
-   if(el.dataset.set==='light'&&el.value==='0'&&stage.dataset.finish!=='diagram')notice('原色 · 显示贴图与染色，关闭图册光影');
    host.refresh()
   });
   function keys(e){
@@ -214,7 +211,35 @@ window.AtlasPilot=(()=>{
    if(next){e.preventDefault();e.stopPropagation()}
   }
   root.addEventListener('keydown',keys,true);
+  const tray=city?null:root.querySelector('.walkFilter');
+  function slideControls(e){
+   if(e.ctrlKey||e.metaKey||row.scrollWidth<=row.clientWidth||e.target.closest('select'))return;
+   if(Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+   row.scrollLeft+=e.deltaY;e.preventDefault()
+  }
+  function edges(){
+   row.classList.toggle('moreLeft',row.scrollLeft>2);
+   row.classList.toggle('moreRight',row.scrollLeft+row.clientWidth<row.scrollWidth-2)
+  }
+  function navControl(dir){
+   const node=document.createElement('button');node.type='button';
+   node.className='pilotNudge '+(dir<0?'pilotLeft':'pilotRight');
+   node.title=dir<0?'向左查看地图选项':'向右查看更多地图选项';
+   node.setAttribute('aria-label',node.title);node.textContent=dir<0?'‹':'›';
+   node.onclick=()=>row.scrollBy({left:dir*Math.max(176,row.clientWidth*.73),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+   made.push(node);return node
+  }
+  let edgeFrame=0;
+  const edgeWatch=new ResizeObserver(()=>{if(!edgeFrame)edgeFrame=requestAnimationFrame(()=>{edgeFrame=0;edges()})});
+  if(!city){
+   row.setAttribute('aria-label','地图显示，可左右滑动查看更多工具');
+   row.prepend(navControl(-1));row.append(tray,navControl(1));row.tabIndex=0;
+   row.addEventListener('wheel',slideControls,{passive:false});row.addEventListener('scroll',edges,{passive:true});
+   edgeWatch.observe(row);edgeWatch.observe(tray);edgeWatch.observe(layer);edges()
+  }
   function close(){
+   edgeWatch.disconnect();cancelAnimationFrame(edgeFrame);
+   if(!city)root.querySelector('.walkStage').append(tray);
    clearTimeout(timer);popup?.close();resize.disconnect();changes.disconnect();caption.removeAttribute('data-long');root.classList.remove('wideStage');root.removeEventListener('keydown',keys,true);
    root.querySelectorAll('.pilotLink').forEach(b=>b.remove());
    for(const x of moved)tool.append(x);

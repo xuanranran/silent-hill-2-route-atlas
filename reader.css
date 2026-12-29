@@ -1,0 +1,1013 @@
+/* Compact story navigator. A single section can span several actual floors. */
+#walk #walkDirectory{display:inline-flex;align-items:center;gap:9px;align-self:center;min-height:37px;padding:6px 11px;position:relative;overflow:hidden;border:1px solid #527569;background:#1b3831;color:#def4e9;font:600 13px Body,sans-serif}
+#walkDirectory:before{content:"";display:block;width:15px;height:13px;background:linear-gradient(#a0e6cc 0 0) top left/100% 2px,linear-gradient(#a0e6cc 0 0) center left/100% 2px,linear-gradient(#a0e6cc 0 0) bottom left/70% 2px;background-repeat:no-repeat}
+#walkDirectory:after{content:"";position:absolute;height:2px;background:#96eccd;left:0;bottom:0;width:var(--journey,0%)}
+#walk #walkDirectory:hover{background:#295046}
+#journeyIndex{font:12px/1.2 ui-monospace,monospace;color:#adcebf}
+#walk .walkActions #walkClose{padding:4px;width:34px;height:34px;border:0;color:#b1c9bf;font:24px/1 Body,sans-serif}
+#walk .walkActions #walkClose:hover{color:#fff;background:#ffffff10}
+#walk .viewTabs #walkFlat{gap:0}
+#walk .viewTabs #walkFlat kbd{margin-left:6px}
+#walk .walkFinish{color:#a2ecd2}
+#walk .walkContinue span{line-height:1.45}
+#journeyPanel{--s:#91e7cb;--rule:#375248;background:#162521;border:1px solid #45665b;color:#f4f1e5;max-width:none;width:min(830px,94vw);height:min(742px,90vh);height:min(742px,90dvh);max-height:none;padding:0;overflow:hidden;border-radius:17px;box-shadow:0 22px 85px #030a08aa;margin:auto;line-height:1.4}
+#journeyPanel[open]{display:flex;flex-direction:column}
+#journeyPanel::backdrop{background:#030b09b0;backdrop-filter:blur(3px)}
+.tripTop,.tripFind,.tripTabs,.tripFind label,.tripTabs>div{display:flex;align-items:center}
+#journeyPanel button{min-height:34px;white-space:nowrap;cursor:pointer;font-size:14px}
+#journeyPanel button:disabled{cursor:default;opacity:.43}
+.tripTop{padding:14px 19px 10px 23px;gap:13px;background:#20362f}
+.tripTop h2{font-size:20px}
+.tripTop span,.tripTabs small{font-size:12px;color:#afc5bc}
+#journeyPanel .tripTop button{margin-left:auto;font:27px/1 sans-serif;padding:3px 9px}
+.tripFind{padding:13px 20px;border-bottom:1px solid var(--rule);gap:12px}
+.tripFind label{gap:9px;min-width:0;flex:1;border:1px solid var(--rule);border-radius:8px;padding:0 11px;background:#101f1b}
+.tripFind label:focus-within{outline:2px solid var(--s)}
+.tripFind svg{width:18px;height:18px;stroke:#a6c9bb;fill:none;stroke-width:2;flex:none}
+#journeyPanel #tripFind{width:100%;padding:10px 0;font-size:16px;border:0;background:none;outline:none}
+#journeyPanel #tripFind::placeholder{color:#94aaa2}
+#journeyPanel #tripHere{border-color:#537e71;color:var(--s);padding:8px 13px}
+.tripGrid{display:grid;grid-template-columns:minmax(222px,30%) 1fr;min-height:0;flex:1}
+.tripChapters,#tripRows{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4a665c transparent}
+.tripChapters{border-right:1px solid var(--rule);padding:9px;background:#12211d}
+#journeyPanel .tripChapters button{display:flex;align-items:baseline;gap:12px;text-align:left;width:100%;padding:12px 9px;white-space:normal;font-size:14px}
+.tripChapters button span,#tripRows button>span:first-child{font:13px/1.4 ui-monospace,monospace;color:#9fb6ac;min-width:17px;text-align:center}
+.tripGrid section{min-height:0;min-width:0;display:flex;flex-direction:column;background:none;border:0;padding:0;border-radius:0;overflow:hidden}
+.tripTabs{flex:none;padding:10px 15px;justify-content:space-between;border-bottom:1px solid var(--rule)}
+.tripTabs>div{background:#10211d;border-radius:7px;padding:3px;gap:3px}
+#journeyPanel :is(.tripTabs,.tripChapters) button[aria-pressed=true],#tripRows button[aria-current]{background:#2b4d42;color:var(--s)}
+#tripRows{padding:9px 12px;min-height:0;flex:1}
+#tripRows h3{font:600 13px Body,sans-serif;margin:12px 8px 6px;color:var(--s)}
+#journeyPanel #tripRows button{width:100%;display:grid;align-items:center;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;padding:11px;text-align:left;white-space:normal;border-bottom:1px solid #2c403a;line-height:1.5}
+#tripRows button[aria-current]{box-shadow:inset 3px 0 var(--s)}
+#tripRows small{display:block;color:#aec3ba;font-size:12px;margin-top:4px}
+#tripRows i{font:12px/1.4 Body,sans-serif;color:#acd7c6}
+.tripEmpty{color:#c4d9d0;padding:28px 10px;text-align:center}
+@media(max-width:1120px){#journeyIndex{display:none}#walk #walkDirectory{padding:5px 8px;gap:6px}}
+@media(max-width:970px){#walk #walkDirectory:before{display:none}#walk #walkDirectory{min-height:31px;font-size:12px;padding:4px 7px}}
+@media(max-width:760px){
+ #journeyPanel{width:96vw;height:92vh;height:92dvh;border-radius:14px}
+ .tripGrid{display:flex;flex-direction:column}
+ .tripGrid section{flex:1}
+ .tripChapters{display:flex;flex:none;border-bottom:1px solid var(--rule);border-right:0;gap:4px;padding:7px 10px}
+ #journeyPanel .tripChapters button{width:auto;flex:none;white-space:nowrap;padding:8px;gap:7px;font-size:13px}
+ .tripTop{padding:8px 10px 8px 15px;gap:10px}
+ .tripTop h2{font-size:17px}.tripTop span{font-size:11px}
+ .tripFind,.tripTabs{padding:8px 10px;gap:7px}
+ #tripRows{padding:6px 8px}
+ #journeyPanel #tripRows button{gap:6px;padding:10px 7px}
+ #journeyPanel .tripTabs button{padding:6px 8px;font-size:13px}
+}
+@media(max-width:490px){#journeyPanel .tripTabs small{display:none}}
+@media(max-width:760px) and (min-height:551px), (max-width:760px) and (orientation:portrait){
+ #walk .walkHead #walkDirectory{grid-row:2;grid-column:2;justify-self:start;max-width:72px}
+ #walk #walkDirectory .tripMore{display:none}
+}
+@media(max-height:500px){
+ #journeyPanel{height:98dvh}
+ .tripTop{padding:3px 12px}.tripFind{padding:5px 13px}.tripTabs{padding:4px 10px}
+ .tripGrid{display:grid;grid-template-columns:minmax(174px,30%) 1fr}
+ .tripChapters{display:block;overflow:auto}
+ #journeyPanel .tripChapters button{width:100%;white-space:normal;text-align:left}
+}
+
+#walkTransfer{position:absolute;z-index:70;top:12px;left:50%;transform:translateX(-50%);color:#cef2e6;background:#16322d;padding:8px 14px;box-shadow:0 4px 22px #030a08aa;border:1px solid #6b9d8d;border-radius:9px}
+#walk .walkNav #walkDirectory{border-radius:8px 0 0 8px;border-right:1px solid var(--br);align-self:stretch;margin:0;min-height:0}
+#walk #walkDirectory:before{flex:none}
+@media(max-width:900px){#walk .walkHead #walkDirectory .tripMore{display:none}}
+@media(max-width:480px){
+ #walk .walkHead #walkDirectory{font-size:11px;padding-inline:5px}
+ #walk .walkActions #walkClose{width:27px;font-size:20px}
+ #walk .walkActions .viewTabs button{min-width:32px;font-size:11px;padding-inline:4px}
+}
+@media(max-width:380px){#walk .walkActions .viewTabs #spatialMode{display:none}}
+
+#walk .walkHead .walkNav #walkDirectory{flex:none}
+@media(max-width:630px){
+ #walk .walkHead{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;column-gap:6px;row-gap:6px}
+ #walk .walkHead .walkTitle{grid-area:1/1/2/2}
+ #walk .walkHead .walkActions{display:contents}
+ #walk .walkHead .walkActions .viewTabs{grid-area:1/2/2/3;justify-self:end}
+ #walk .walkHead .walkActions #walkClose{grid-area:1/3/2/4;width:30px}
+ #walk .walkHead .walkActions .pilotLinks{grid-area:2/2/3/4;justify-self:end}
+ #walk .walkHead .walkNav{grid-area:2/1/3/2;justify-self:start;justify-content:space-between;flex:none;max-width:100%;width:auto;min-width:0}
+ #walk .walkHead .walkNav #walkDirectory{padding-inline:8px}
+ #walk .walkHead .walkNav #walkDirectory .tripMore{display:inline}
+ #walk .walkHead .walkNav .walkSwitch{flex:auto;min-width:0;white-space:nowrap}
+ #walk .walkActions .viewTabs #spatialMode{display:inline-flex}
+ #walk .walkHead .walkActions .viewTabs button{height:29px;min-width:41px}
+ #walk .walkHead .walkNav button{padding-inline:8px}
+}
+@media(max-width:379px){
+ #walk .walkHead .walkNav #walkDirectory .tripMore{display:none}
+ #walk .walkHead .walkNav button{padding-inline:6px}
+ #walk .walkHead{column-gap:3px;padding-inline:7px}
+ #walk .walkHead .walkTitle h2{font-size:14px}
+ #walk .walkHead .walkNav #walkDirectory{padding-inline:6px}
+}
+
+
+#walk #walkRegion{width:116px;min-height:29px;max-height:34px;font:13px Body,sans-serif;background:#243e37;color:#b4f3db;border:1px solid #488475;border-radius:6px;padding:3px 6px}
+#stageHeight{padding:10px 16px 11px;border-bottom:1px solid var(--br);background:#11221f;flex:none}
+#walk #gradeToggle{display:flex;align-items:center;justify-content:space-between;line-height:1.4;font-size:12px;width:100%;padding:3px 0;gap:8px;border-radius:3px;color:#bcd8cd;min-height:25px}
+#gradeToggle:after{content:'⌄';font-size:14px}
+#gradeToggle[aria-expanded=true]:after{transform:rotate(180deg)}
+#gradeToggle b{font-weight:600;color:#a1ebce;margin-left:3px;font-variant-numeric:tabular-nums}
+#gradeHere{margin-left:auto;color:#fee6b6;font-variant-numeric:tabular-nums}
+#gradePlot canvas{display:block;width:100%;height:74px;touch-action:none;cursor:ew-resize;margin-top:2px}
+#gradePlot div{display:flex;justify-content:space-between;font:11px/1.6 Body,sans-serif;color:#bfdace;margin:3px 0 6px}
+#gradePlot small{display:block;color:#99b2a6;font-size:11px;line-height:1.5}
+@media(max-width:860px),(max-height:570px){
+ #stageHeight{padding:2px 10px}
+ #walk #gradeToggle{font-size:12px;padding:1px;min-height:27px}
+ #gradePlot{padding:3px 10px 8px;position:absolute;z-index:16;width:min(350px,90vw);background:#11221ff7;border:1px solid #44685e;bottom:42%;left:50%;transform:translateX(-50%);border-radius:10px}
+ #walk #walkRegion{width:81px;padding:3px;font-size:12px}
+}
+@media(max-width:560px){
+ #walk #walkRegion{position:absolute;left:0;top:calc(100% + 6px);width:105px;min-height:29px}
+ #walk .walkViews:has(#walkRegion:not([hidden]))~.wayMap{margin-top:32px}
+}
+
+
+/* Full route reader. Swapping the map leaves the navigation and chapter index in place. */
+:root{--bg:#0e1817;--paper:#f0eee4;--mint:#99e9cd;--gray:#a4bab2;--edge:#364c46;--rust:#efb69e;--head:66px;--panel:#172622;--deep:#101e1c;--accent:#9ceacd;--fine:#304640;--rail:clamp(316px,24.2vw,412px);--gap:14px}
+.reader{color:var(--paper);background:var(--bg);-webkit-font-smoothing:antialiased}
+.reader :is(button,select,a){-webkit-tap-highlight-color:transparent}
+.reader button{transition:background-color .14s,color .14s,border-color .14s}
+.reader button:focus-visible,.reader select:focus-visible,.reader input:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+.reader button:active:not(:disabled){filter:brightness(.91)}
+.reader #atlasBar{display:flex;align-items:center;justify-content:flex-start;position:relative;gap:clamp(18px,3.4vw,68px);background:#11201d;height:var(--head);min-height:var(--head);width:100%;box-sizing:border-box;padding:0 max(20px,env(safe-area-inset-right)) 0 max(22px,env(safe-area-inset-left));border:0;border-bottom:1px solid var(--fine);border-radius:0;overflow:visible;flex-wrap:nowrap}
+#atlasBar .brand{gap:12px;flex:none;align-items:center}
+#atlasBar h1{color:#fff4d7;font-size:21px;letter-spacing:.17em;white-space:nowrap}
+#atlasBar .brand small{display:block;color:#9dbfb2;font-size:10px;letter-spacing:.48em;line-height:1.6;margin:2px 0 0}
+#atlasBar .brand svg{width:29px;height:32px;color:var(--mint)}
+#atlasBar nav,#atlasBar .tools{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:auto;min-width:0;flex:none;overflow:visible;margin:0;grid-row:auto;grid-column:auto;border:0;background:none}
+#atlasBar nav{height:100%;align-self:center;padding:0}
+#atlasBar nav svg,#atlasBar .tools svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+.reader #atlasBar :is(nav,.tools) button{font-size:14px;line-height:1.35;min-height:36px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;gap:0;border:0;background:none;color:#c1d2cc;font-weight:500;box-shadow:none;flex:none;padding:0 13px}
+.reader #atlasBar nav button{height:100%;position:relative;letter-spacing:.04em;border-radius:0}
+.reader #atlasBar :is(nav,.tools) button svg{margin-right:8px}
+.reader #atlasBar nav .active{color:var(--mint);font-weight:bold;background:#9eedcf07}
+.reader #atlasBar nav .active:after{content:"";position:absolute;bottom:0;left:10px;right:10px;border-radius:2px 2px 0 0;height:3px;background:var(--mint)}
+.reader #atlasBar :is(nav,.tools) button:hover{background:#a2f6dc0e;color:var(--mint)}
+.reader #atlasBar .tools{margin-left:auto;gap:12px}
+.reader #atlasBar .tools #options{padding:0 5px}
+.reader #atlasBar .tools #walkDirectory{display:inline-flex;border:1px solid #37534b;border-radius:9px;min-width:0;background:#0d1917;letter-spacing:.01em;font-size:13px;padding:0 10px;gap:0;height:37px;overflow:hidden}
+#atlasBar #walkDirectory:before,#atlasBar #walkDirectory:after{display:none}
+#atlasBar #walkDirectory #journeyIndex{margin-left:15px;color:#8eb5a7;font:12px/1.2 ui-monospace,monospace}
+#atlasBar kbd,.keyHelp kbd{min-width:19px;font:12px/1.5 ui-monospace,monospace;margin-left:15px;border:1px solid #456159;border-radius:4px;background:#21352f;color:#b1d7c7}
+.reader:not(.open)>main{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);grid-template-rows:minmax(0,1fr);height:calc(100dvh - var(--head));min-height:520px;max-width:2880px;gap:var(--gap);padding:var(--gap) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));margin:auto}
+.reader .atlas,.reader main>aside{background:var(--panel);border:1px solid var(--fine);border-radius:15px;min-height:0}
+.reader .atlas{box-shadow:0 8px 28px #03100c21}
+.reader .atlas>.title{flex:none;gap:8px;padding:11px 15px 12px;background:#1a2e28;min-height:64px;flex-wrap:nowrap}
+.reader .title #number{font:bold 19px/1.1 ui-monospace,monospace;min-width:39px;height:39px;border:1px solid #477865;background:#25473b;color:#a7efd5;border-radius:10px;margin-right:5px}
+.reader .title>div{min-width:0;overflow:hidden}
+.reader .title h2,.reader .title #subtitle{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.reader .title #subtitle{font-size:12px;letter-spacing:.035em;color:#a5c1b7;margin-bottom:2px}
+.reader .title h2{font-size:clamp(18px,1.4vw,24px);line-height:1.43;letter-spacing:.02em}
+.reader .title button:not(#paperMode,#walkOpen){display:inline-flex;justify-content:center;align-items:center;min-height:35px;border:1px solid #416155;border-radius:8px;padding:5px 10px;background:#192c27;gap:4px;color:#d4e9df;white-space:nowrap;font-size:13px}
+.reader .title button:not(#paperMode,#walkOpen):hover{background:#285145;border-color:#6fa38e;color:#b3ffe4}
+.reader .title #expand{font-size:19px;width:36px}
+.reader .title #mapLayers{display:flex;font-size:13px;order:initial;gap:6px;background:#193b33;border-color:#528976;color:#aff0d9}
+.reader .title #mapLayers svg{width:15px;height:15px}
+.reader #paper{margin:0 8px;border-radius:11px;min-height:0;position:relative}
+.reader #paper .laneKey{display:flex;align-items:center;position:absolute;bottom:12px;left:12px;background:#10221ff0;color:#d7ede3;box-shadow:0 2px 10px #04140e16;white-space:nowrap;border-radius:7px;border:1px solid #f7ecd02e;font-size:11px;padding:6px 10px;gap:6px;line-height:1.6;pointer-events:none}
+.reader #paper .laneKey i{height:3px;width:17px;background:#7befc8;margin-left:7px}
+.reader #paper .laneKey i:first-child{margin-left:0}
+.reader #paper .laneKey i:nth-of-type(2){background:#88bcfc}
+.reader #paper .laneKey i:nth-of-type(3){background:repeating-linear-gradient(90deg,#fff5d6 0 5px,transparent 5px 8px)}
+.reader[data-context]:not([data-context=route]) #paper .laneKey,#paper:has(#legFocus:not([hidden])) .laneKey{display:none}
+.reader #legend{flex:none;margin:0;padding:8px 13px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;border-bottom:1px solid var(--fine);background:var(--panel);max-width:100%;overflow-x:auto;scrollbar-width:thin}
+.reader #legend button{display:inline-flex;align-items:center;gap:4px;line-height:1.3;border:1px solid var(--fine);border-radius:7px;min-height:30px;padding:4px 9px;background:#1b302b;color:#d6e6df;font-size:12px}
+.reader #legend button:hover{color:var(--mint);background:#28453c}
+.reader #legend #intel{color:#ffc2a7}
+.reader #legend #visits{color:#f4c0a7}
+.reader #legend #portals{color:#f5d796}
+.reader #legend #legList{display:none}
+
+.reader #mapName{font-size:12px;color:#9cbab1}
+.reader .zoom{display:flex;flex-direction:column;overflow:hidden;top:14px;right:14px;border:1px solid #e6f4d657;border-radius:10px;background:#10221ff2}
+.reader .zoom button{font-size:21px;line-height:1.15;min-width:38px;min-height:37px}
+.reader #control{min-height:60px;flex:none;padding:10px 15px;gap:9px;background:#152621;border:0}
+.reader #control button,.reader #control select{border-color:#405e53;border-radius:8px;font-size:13px;min-height:36px}
+.reader #control #play{background:var(--mint);color:#12362a;font-weight:bold}
+.reader #control :is(#next,#prev){font-size:21px;min-width:36px}
+.reader #control #auto[aria-pressed=true]{background:#264b40;border-color:#577e70;color:#abf3d6}
+.reader :is(#seek,#walkSeek){accent-color:var(--mint)}
+.reader #guideBoard{display:flex;flex-direction:column;min-width:0}
+.reader #guideBoard .asideTop{padding:15px 15px 14px;flex:none;border:0;background:#192c27}
+.reader #guideBoard .indexCaption{display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;color:#b2c9c0}
+.readerPick{display:flex;gap:6px;align-items:stretch}
+.reader #guideBoard .readerPick button{font-size:22px;line-height:1;min-width:35px;height:40px;padding:1px 7px 4px;border:1px solid #405e53}
+.reader #guideBoard .readerPick select{flex:1;min-width:0;height:40px;margin:0;font-family:inherit;font-size:14px;background:#0f201b;border:1px solid #415f55;padding:4px 10px}
+.reader #guideBoard #search{height:40px;font-size:15px;margin-top:7px}
+#readTabs{display:flex;align-items:center;flex:none;border-bottom:1px solid var(--fine);padding:0 15px;background:#192c27}
+#readTabs button{font-size:14px;line-height:1.45;font-weight:500;flex:1;min-height:41px;border-radius:0;color:var(--gray);padding:6px}
+#readTabs button b{font:12px/1.5 ui-monospace,monospace;opacity:.85;margin-left:.22em}
+#readTabs button[aria-pressed=true]{color:var(--mint);background:transparent;box-shadow:inset 0 -2px var(--mint);font-weight:700}
+#currentTask{padding:15px 17px 13px;border-bottom:1px solid var(--fine);flex:none;max-height:39%;overflow:auto;scrollbar-width:thin}
+.taskHead{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+#paperPlace{color:var(--mint);font-size:12px;letter-spacing:.035em}
+#paperNow{font-size:16px;color:#fff1cf;line-height:1.4}
+#paperInstructions #brief{margin:0;padding:0}
+#paperInstructions .blurb{display:flex;gap:9px;font-size:13.5px;line-height:1.65;margin:6px 0;color:#d7e7df;white-space:normal;text-overflow:unset;overflow:visible}
+#paperInstructions .blurb b{color:#88d6ba;font-size:12px;min-width:2.2em}
+#paperInstructions .blurb.risk,#paperInstructions .blurb.risk b{color:#f0b799}
+#paperInstructions .blurb.risk{margin-bottom:0}
+#paperInstructions .blurb:has(.phaseControls){display:block}
+#paperInstructions .blurb:has(.phaseControls) b{margin-right:8px}
+#paperInstructions .phaseControls{overflow:auto;display:flex;max-width:100%;gap:4px;scrollbar-width:thin}
+#taskSteps{flex:1;min-height:0;padding:9px 12px;overflow:auto;scrollbar-width:thin;scrollbar-color:#435f55 transparent}
+.taskLine{display:flex;align-items:stretch;gap:6px;margin-bottom:3px}
+.taskLine button{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:10px 11px;min-height:44px;font-size:14px;text-align:left;white-space:normal;color:#d0e1d8;border-radius:8px;line-height:1.4}
+.taskLine button:first-child{flex:1;min-width:0}
+.taskLine i{display:inline-grid;place-items:center;color:#9cb8ac;font:13px/1.4 ui-monospace,monospace;min-width:24px}
+.taskLine .taskVisit{color:#a3e6ce;align-self:center;font-size:12px;white-space:nowrap;background:#223c34;border:1px solid #355d50;padding:6px 9px;min-height:32px}
+.taskLine [data-tone=save]{color:#f6c0a1}
+.taskLine small{color:#99b6ab;margin-left:auto;font-size:12px;white-space:nowrap}
+.taskLine button[aria-current]{color:#aff4d8;box-shadow:inset 3px 0 var(--mint);background:#25463b;font-weight:bold}
+.taskLine button[aria-current] i{color:var(--mint)}
+.taskLine [data-tone=save][aria-current]{color:#ffd7bd;box-shadow:inset 3px 0 #fcaf8b;background:#47312a}
+.reader .asideBottom{padding:10px;min-height:43px;display:flex;justify-content:center;border-top:1px solid var(--fine)}
+.reader #list{padding:6px 12px 9px;scrollbar-width:thin;overflow:auto;min-height:0;height:auto;flex:1}
+.reader #list .entry{min-height:55px;padding:11px 12px;gap:10px}
+.reader #list .entry b{font-size:14px}
+.reader #list .entry small{font-size:12px;color:#a0b7ac}
+.reader #list .entry.active{background:#25463b;box-shadow:inset 3px 0 #94eac9}
+.reader #list .entry.active small{color:#c2dcd0}
+.reader #walk{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;padding:0;margin:0;border:0;border-radius:0;background:var(--bg)}
+.reader #walk #walkBody{height:calc(100% - var(--head));padding:var(--gap) max(18px,env(safe-area-inset-right)) max(var(--gap),env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));max-width:2880px;margin:0 auto;position:relative}
+.reader #walk #walkBody .walkHead{border-radius:14px 14px 0 0;border:1px solid var(--fine);border-bottom:0;background:#1a2e28;min-height:64px}
+.reader #walk #walkBody .walkHead .modelIcon{display:none}
+.reader #walk #walkBody .walkGrid{border:1px solid var(--fine);border-block:0}
+.reader #walk #walkBody .walkFooter{border:1px solid var(--fine);border-radius:0 0 14px 14px}
+.reader #walk #walkBody .walkSide{background:#182822}
+.reader #walk #walkBody .walkCard{background:#182822}
+.reader #walk #walkBody #walkHint{font-size:14px;line-height:1.65;color:#d2e1db}
+.reader #walk #walkBody #walkSteps button{border-radius:8px;font-size:14px}
+.reader #walk #walkBody #walkCurrent{color:#ffecc7}
+@media(min-width:981px){.reader #walk #walkBody .walkGrid{grid-template-columns:minmax(0,1fr) var(--rail)}}
+
+
+/* Reference pages, preferences and filters. */
+.reader #dialog{background:var(--panel);border:1px solid #405f54;border-radius:17px;overflow:auto;max-height:90dvh;padding:0;box-shadow:0 24px 85px #02070799;width:min(680px,94vw);scrollbar-width:thin}
+.reader #dialog.preview{width:min(950px,95vw)}
+.reader #dialog .head{background:#20362f;padding:12px 18px 12px 22px;position:sticky;top:0;z-index:4;border-bottom:1px solid var(--fine)}
+.reader #dialog .head h2{font-size:19px;line-height:1.4}
+.reader #dialog #content{padding:18px 22px}
+.reader #dialog #close{font-size:27px;width:36px;height:36px;display:grid;place-content:center;line-height:1}
+.reader dialog::backdrop{background:#030b0ad1;backdrop-filter:blur(2px)}
+.reader #dialog article{padding:14px 0;border-color:#334c42}
+.reader #dialog article h3,.prefGrid h3{font-size:15px;color:var(--mint);margin:0 0 5px}
+.reader #dialog article p{color:#f6ead1;margin:4px 0;line-height:1.7}
+.reader #dialog article small,.reader #dialog .note{color:#aabeb5;font-size:13px}
+.reader #dialog .options{gap:9px}
+.reader #dialog .options :is(select,button){padding:8px 11px;border-radius:8px}
+#openAtlas{display:flex;justify-content:space-between;gap:15px;align-items:center;width:100%;border:1px solid #477763;border-radius:11px;padding:16px 18px;text-align:left;white-space:normal;background:#214038}
+#openAtlas b{font-size:16px;color:#b5f3db}
+#openAtlas em{font-size:19px;color:var(--mint)}
+#openAtlas small,.prefRow small{display:block;color:#a6bfb5;font-size:12.5px;margin-top:3px;line-height:1.5}
+.libGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.libGrid button{display:grid;align-items:center;text-align:left;grid-template-columns:36px 1fr 24px;gap:11px;padding:11px 13px;border:1px solid #3a5249;background:#1b302a;font-size:14px;border-radius:10px}
+.libGrid button:hover,#openAtlas:hover{background:#28493f;border-color:#618878}
+.libGrid button>span:last-child{text-align:right;color:#9ebeb1;font-variant-numeric:tabular-nums}
+.libSymbol{display:grid;place-items:center;width:36px;height:36px;background:#e7e4d4;border-radius:9px}
+.libSymbol img{max-width:23px;max-height:25px}
+.prefGrid{display:grid;grid-template-columns:1fr;gap:18px}
+.prefGrid section{background:transparent;border:none;padding:0;min-width:0}
+.prefGrid h3{font-size:13px;letter-spacing:.07em}
+.prefRow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;gap:12px;border-bottom:1px solid #2e453d}
+.prefRow b{font-size:14px;font-weight:500}
+.prefRow select{font-size:14px;width:180px;flex:none;border-color:#466558;line-height:1.5}
+.keyHelp{margin:16px 0 0;display:flex;gap:12px;color:#c4d9d0;align-items:center;flex-wrap:wrap}
+.keyHelp span{font-size:12px}
+.keyHelp kbd{display:inline-block;margin:0 4px 0 0;text-align:center}
+.prefFoot{font-size:12px;color:#9fb2aa;margin:12px 0 0}
+.prefFoot a{margin-left:4px}
+.reader .pinFilter{font-size:14px;background:#162723;color:#d5e4dc;border-radius:10px;box-shadow:none;overflow:auto;border:0}
+.reader #dialog #quickFilter{padding:0;max-height:none}
+.reader #dialog[data-panel=filter]{width:min(675px,94vw)}
+.reader .pinFilter .scopeRow,.reader .pinFilter .pinActions{margin-bottom:12px;gap:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.reader .pinFilter .scopeRow:empty{display:none}
+.reader .pinFilter :is(.enemyScope,.pinPresets){gap:6px;display:flex;flex-wrap:wrap;align-items:center}
+.reader .pinFilter :is(.enemyScope,.pinPresets) button{font-size:13px;min-height:34px;border:1px solid #405f53;padding:5px 11px;background:#172b25;color:#c6ddd4;border-radius:8px}
+.reader .pinFilter :is(.enemyScope,.pinPresets) button:is(:hover,[aria-pressed=true]){color:#aff9df;background:#2c5546;border-color:#6eae99}
+.reader .pinFilter .enemyScope span{color:#b8cdc2;font-size:13px;margin-right:7px}
+.reader .pinFilter :is(.ranchNote,.uncertain){background:#223a32;color:#bbd3c7;border-color:#3e5c50;line-height:1.6}
+.reader .pinFilter .ranchNote button{color:#9de9ca;border-color:#629783}
+.reader .pinFilter .pinColumns{gap:14px}
+.reader .pinFilter .filterBlock{border:1px solid #314c42;padding:8px 10px;border-radius:11px;margin:0 0 12px;background:#182c26}
+.reader .pinFilter .filterBlock h3{padding:2px 0 6px;margin:0 0 5px;font-size:15px;border-color:#364f46;color:#e1eddf}
+.reader .pinFilter .filterBlock h3 small{color:#93afa3;font-size:12px}
+.reader .pinFilter .pinRows button.pinOption{color:#d7e3da;min-height:40px;gap:9px;grid-template-columns:32px 1fr auto 16px;line-height:1.45;border:0;font-size:14px;background:transparent;border-radius:7px}
+.reader .pinFilter button.pinOption .iconHolder{display:grid;align-items:center;justify-content:center;width:30px;height:30px;border-radius:7px;background:#e8e6d9}
+.reader .pinFilter button.pinOption .iconHolder img{max-width:22px;max-height:24px}
+.reader .pinFilter button.pinOption small{color:#9fbbb1}
+.reader .pinFilter button.pinOption[aria-pressed=false]{opacity:.64}
+.reader .pinFilter button.pinOption[aria-pressed=true]:after{border-color:#93e4c4}
+.reader .pinFilter .pinRows button.pinOption:hover{background:#29483e}
+.reader .pinFilter input{accent-color:#94e6c4}
+.reader .pinFilter .pinNote,.reader .pinFilter .emptyGroup{font-size:12px;color:#9dbab0;line-height:1.55;border-color:#365148}
+.reader #pinBoard{background:var(--panel)}
+.reader #pinBoard .pinHead,.reader #pinBoard .mapFoot{background:#192c27;border-color:#314b42}
+.reader #pinBoard .pinFilter{scrollbar-width:thin;min-height:0;flex:1}
+.reader #pinBoard .pinFilter .pinColumns{display:flex;flex-direction:column;gap:0}
+.reader #pinBoard .pinPresets button{padding-inline:8px}
+@media(max-width:1160px){
+ :root{--rail:306px;--gap:10px}
+ .reader #atlasBar{gap:20px;padding-inline:14px}
+ .reader #atlasBar nav{gap:2px}
+ .reader #atlasBar nav button{padding-inline:11px}
+ .reader #atlasBar #journeyIndex{display:none}
+ .reader:not(.open)>main,.reader #walk #walkBody{padding-inline:10px}
+ .reader .atlas>.title{padding:10px 11px;gap:6px;min-height:58px}
+ .reader .title button:not(#paperMode,#walkOpen){font-size:12px;padding:5px 8px}
+ .reader #legend{gap:6px;padding:7px 10px}
+ #paperInstructions .blurb{font-size:13px;line-height:1.55}
+}
+@media(max-width:980px){.reader .title #number{display:none}.reader #atlasBar :is(nav,.tools) button svg{margin-right:5px}}
+@media(max-width:870px){
+ :root{--head:55px;--gap:8px}
+ .reader #atlasBar{padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));gap:15px}
+ .reader #atlasBar :is(nav,.tools) button{padding:0 8px;font-size:13px}
+ .reader #atlasBar nav #more span,.reader #atlasBar #walkDirectory kbd,.reader #atlasBar .directoryText span{display:none}
+ .reader #atlasBar .tools{gap:8px}
+ #atlasBar .brand h1{font-size:18px}
+ #atlasBar .brand small{font-size:9px}
+ .reader #atlasBar .brand{gap:9px}
+ .reader:not(.open)>main{grid-template-columns:minmax(0,1fr) 268px;gap:7px;padding-inline:7px}
+ .reader #guideBoard .asideTop,#currentTask{padding:10px 12px}
+ .reader .readerPick select{font-size:13px}
+ .reader #list .entry{padding:9px 8px}
+ .reader .title h2{font-size:16px}
+ .reader #walk #walkBody{padding:0}
+ .reader #walk #walkBody .walkHead,.reader #walk #walkBody .walkFooter{border-radius:0}
+ .reader #walk #walkBody .walkHead{min-height:47px}
+ .reader #walk #walkBody #walkHint{font-size:12px;line-height:1.55}
+ .reader #walk #walkBody #walkSteps button{font-size:12px}
+ .reader #legend{flex-wrap:nowrap}
+ .reader #mapName{white-space:nowrap}
+}
+
+
+.reader #walk[open]{width:100vw;height:100dvh;inset:0;border:0;margin:auto;max-height:100dvh;max-width:none;border-radius:0}
+.reader #walk[open].wideStage #walkBody .walkGrid{grid-template-columns:100%;grid-template-rows:100%}
+.reader .title #number,.reader #legend #mapName{display:none}
+.reader #legend{gap:7px}
+.reader #legend:after{content:"";flex:1}
+.reader #mapViews #walkOpen{height:30px;min-height:30px}
+.reader #dialog .pinColumns .filterBlock .pinRows{color:inherit}
+.reader #walk .walkSide{min-height:0}
+.reader #walk .walkSide #walkHint:empty{display:none}
+.reader #paper .laneKey{z-index:1}
+.reader .atlas #mapLayers{max-width:145px;overflow:hidden}
+.reader #guideBoard[data-read=task] .indexCaption{display:none}
+.reader #guideBoard[data-read=task] .asideTop{padding-bottom:7px}
+.reader #guideBoard[data-read=chapters] #indexTitle{font-size:12px}
+.reader #guideBoard[data-read=chapters] #indexTitle:before{content:"任务进度 · "}
+.reader #taskSteps .taskLine button[data-task]:hover{background:#234137}
+.reader #atlasBar :is(#extra,#more):hover{color:var(--mint)}
+@media(max-width:760px){
+ :root{--head:51px;--gap:7px}
+ .reader #atlasBar .brand svg{width:25px;height:27px}
+ .reader #atlasBar .brand div{display:none}
+ .reader #atlasBar nav{gap:1px}
+ .reader #atlasBar :is(nav,.tools) button{font-size:13px}
+ .reader #atlasBar .tools{gap:6px}
+ .reader #atlasBar .tools #walkDirectory{padding:0 8px;height:33px;min-height:33px}
+ .reader:not(.open)>main{min-height:636px;height:calc(100dvh - var(--head));display:flex;flex-direction:column;gap:7px;padding:6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ .reader:not(.open) .atlas{flex:1 1 auto;min-height:315px;height:auto;border-radius:12px}
+ .reader .atlas>.title{padding:7px 9px;min-height:52px;gap:6px}
+ .reader .atlas>.title #title{font-size:16px}
+ .reader .atlas>.title #subtitle{font-size:11px;letter-spacing:.005em;margin:0}
+ .reader .atlas #paper{flex:1;height:auto;min-height:150px;margin:0 5px;border-radius:8px}
+ .reader .atlas #control{min-height:49px;padding:6px 9px;display:flex;flex-wrap:nowrap;gap:6px}
+ .reader #control :is(button,select){min-height:32px}
+ .reader #control #play{width:78px;min-width:65px}
+ .reader #control :is(#prev,#next){font-size:19px;min-width:30px}
+ .reader #control #speed{width:58px}
+ .reader #control #seek{min-width:28px;flex:1}
+ .reader #legend{gap:6px;padding:6px 8px;white-space:nowrap;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:none}
+ .reader #legend button{flex:none;min-height:30px;font-size:12px}
+ .reader .atlas #roomStrip{padding-block:4px}
+ .reader #paper .laneKey{padding:4px 7px;font-size:10px;left:7px;bottom:8px;gap:5px}
+ .reader #original{bottom:8px;right:8px;padding:5px 8px;font-size:11px}
+ .reader #guideBoard,.reader #pinBoard{min-height:0;height:auto;flex:none;border-radius:12px}
+ .reader #guideBoard[data-read=task]{max-height:min(32dvh,240px);min-height:146px}
+ .reader #guideBoard[data-read=task] .asideTop,.reader #guideBoard .asideBottom{display:none}
+ .reader #readTabs{padding-inline:8px}
+ .reader #readTabs button{min-height:34px;font-size:13px;padding:4px 10px}
+ .reader #currentTask{padding:7px 12px;max-height:min(19dvh,132px);min-height:54px;flex:auto;overflow:auto;scrollbar-width:thin}
+ .reader .taskHead{margin-bottom:2px}
+ .reader #paperNow{font-size:14px}
+ .reader #paperInstructions .blurb{font-size:12.5px;margin:3px 0;line-height:1.55}
+ .reader #paperInstructions .blurb span{white-space:normal;overflow:visible;display:inline}
+ .reader #taskSteps{display:flex;flex:none;gap:7px;padding:6px 8px;overflow:auto;scrollbar-width:none}
+ .reader #taskSteps .taskLine{flex:none;gap:3px;margin:0}
+ .reader #taskSteps .taskLine button{min-height:34px;gap:6px;white-space:nowrap;font-size:12px;border:1px solid #3d5f53;padding:5px 9px}
+ .reader #taskSteps .taskLine i{min-width:auto;font-size:11px}
+ .reader #taskSteps .taskLine .taskVisit{font-size:11px}
+ .reader #guideBoard:not([data-read=task]),.reader #pinBoard{max-height:min(42dvh,360px);min-height:215px}
+ .reader #guideBoard .asideTop{padding:7px 10px}
+ .reader #guideBoard .indexCaption{display:none}
+ .reader #guideBoard .readerPick :is(button,select){height:34px;margin:0}
+ .reader #guideBoard #list{padding:4px 8px}
+ .reader #guideBoard .entry{padding:7px 9px}
+ .reader #guideBoard .entry b{font-size:13px}
+ .reader #guideBoard #list,.reader #pinBoard .pinFilter{flex:1 1 auto;min-height:0;overflow:auto}
+ .reader #guideBoard #search{font-size:16px;max-height:36px;margin:4px 0}
+ .reader #dialog #content{padding:14px}
+ .reader #dialog .head{padding:8px 14px}
+ .reader #dialog .head h2{font-size:17px}
+ .reader #dialog .pinFilter .pinColumns{display:flex;flex-direction:column;gap:0}
+ .reader .prefRow select{max-width:49%;font-size:14px}
+ .reader .prefRow small{font-size:11.5px}
+ .reader .libGrid{gap:7px}
+ .reader .libGrid button{padding:9px 8px;gap:6px;font-size:13px;grid-template-columns:28px minmax(0,1fr) auto}
+ .reader .libSymbol{width:28px;height:28px}
+ .reader .libSymbol img{max-width:21px;max-height:21px}
+ .reader #walk #walkBody .walkHead{min-height:0}
+ .reader #walk .walkGrid{min-height:0}
+ .reader #walk #walkBody .walkCard{padding-block:7px}
+ .reader #walk #walkBody #walkHint{font-size:12px}
+ .reader #walk #walkBody #walkSteps button{min-height:31px}
+ .reader #walk #walkBody #walkTitle{font-size:15px}
+}
+@media(max-width:540px){
+ .reader #atlasBar{gap:9px;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+ .reader #atlasBar nav button{padding:0 8px}
+ .reader #atlasBar .tools #options{padding:3px}
+ .reader #atlasBar nav button svg{display:none}
+ .reader #atlasBar #options span{display:none}
+ .reader #atlasBar .tools button svg{margin-right:4px}
+ .reader #atlasBar .tools #options svg{margin:0;width:20px;height:20px}
+ .reader #atlasBar .tools button{min-width:32px}
+ .reader #atlasBar nav .active:after{left:6px;right:6px}
+ .reader .atlas>.title{gap:4px;padding:7px 7px}
+ .reader .atlas>.title #title{font-size:14px}
+ .reader .atlas>.title #subtitle{max-width:100%;text-overflow:ellipsis}
+ .reader .title button:not(#paperMode,#walkOpen){min-height:32px;font-size:12px;padding:3px 6px}
+ .reader .title #mapLayers{font-size:11.5px;max-width:70px}
+ .reader .title #expand{width:30px;font-size:17px}
+ .reader .title #insideOpen svg{display:none}
+ .reader .atlas .title:has(#mapLayers:not([hidden])) #locate{display:none}
+ .reader .atlas .title:has(#insideOpen:not([hidden])) #fit{display:none}
+ .reader #paper .zoom{right:8px;top:9px}
+ .reader #paper .zoom button{min-width:32px;min-height:32px}
+ .reader .atlas #roomStrip{min-height:34px}
+ .reader .atlas #control{gap:5px;padding-inline:7px}
+ .reader #control #auto{padding-inline:6px;font-size:12px}
+ .reader #control #speed{padding-inline:5px;font-size:12px}
+ .reader #control #play{font-size:12px;width:auto;padding-inline:8px}
+}
+@media(max-width:375px){
+ .reader #atlasBar{gap:7px}
+ .reader #atlasBar nav button{padding:0 6px}
+ .reader #atlasBar .tools{gap:2px}
+ .reader #atlasBar .tools #walkDirectory{padding:0 6px}
+ .reader .atlas .title:has(#mapLayers:not([hidden])) #fit{display:none}
+ .reader #guideBoard[data-read=task]{max-height:182px}
+ .reader .libGrid{grid-template-columns:1fr}
+}
+@media(max-height:545px) and (orientation:landscape){
+ :root{--head:41px}
+ .reader #atlasBar .brand small,.reader #atlasBar .brand div,.reader #atlasBar nav svg{display:none}
+ .reader #atlasBar{padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
+ .reader:not(.open)>main{min-height:315px;display:grid;grid-template-columns:minmax(0,1fr) 224px;grid-template-rows:100%;height:calc(100dvh - 41px);padding:4px;gap:4px}
+ .reader:not(.open) .atlas{min-height:0}
+ .reader .atlas>.title{min-height:39px;padding:4px 6px;gap:5px}
+ .reader .title #subtitle,.reader .title #locate{display:none}
+ .reader .title #title{font-size:14px}
+ .reader #control{min-height:39px;padding:4px 6px}
+ .reader #legend{padding:4px;flex-wrap:nowrap}
+ .reader #guideBoard[data-read=task],.reader #guideBoard:not([data-read=task]),.reader #pinBoard{height:100%;max-height:none}
+ .reader #taskSteps{display:block;flex:1}
+ .reader #taskSteps .taskLine{margin:0 0 3px}
+ .reader #guideBoard .asideTop{display:none}
+ .reader #currentTask{max-height:38%;padding:7px 10px}
+ .reader #guideBoard .asideBottom{display:none}
+ .reader #walk #walkBody .walkHead{min-height:0;padding-block:4px}
+}
+
+
+.reader #paper .zoom :is(#locate,#fit){display:flex;align-items:center;justify-content:center;padding:4px;font-size:11px;min-height:32px}
+.reader #paper .zoom #fit{width:auto}
+.reader .title #mapLayers{max-width:none}
+@media(max-width:541px){.reader .title #mapLayers{padding-inline:6px}.reader .title #mapLayers:before{display:none}}
+
+
+/* The route and filters are peers of the location picker. */
+.reader #atlasBar nav,.reader #atlasBar .tools,.reader #atlasBar .brand{order:0}
+.reader #walk #walkBody .walkFilter{display:flex;align-items:center;gap:6px}
+.reader #walk #walkAccess{background:#382f21;color:#ffdf9d;border:1px solid #846840;min-height:34px;display:inline-flex;align-items:center;gap:5px;padding:5px 11px}
+.reader #walk #walkAccess:hover,.reader #walk #walkAccess[aria-expanded=true]{background:#f9db9e;color:#3b2b13}
+#accessPanel,#accessCard{position:absolute;z-index:45;display:flex;flex-direction:column;gap:9px;max-width:calc(100% - 24px);font-size:13px;color:#eef1e7;background:#10221efc;border:1px solid #658678;border-radius:13px;box-shadow:0 14px 44px #07110ed1;padding:14px;isolation:isolate;overscroll-behavior:contain}
+#accessPanel{width:380px;top:59px;right:62px;max-height:calc(100% - 75px);overflow:auto}
+#accessCard{width:325px;right:16px;bottom:65px;max-height:calc(100% - 112px);overflow:auto}
+#walk .passHead{display:flex;align-items:center;gap:9px;line-height:1.45}
+#walk .passHead b{color:#f4edd8;font-size:15px}
+#walk .passHead button[data-close]{font-size:23px;min-height:26px;height:29px;margin-left:auto;line-height:1;padding:2px 6px;border:none}
+#walk :is(#accessPanel,#accessCard) p{margin:0;line-height:1.55;font-size:12px;color:#b6cfc1}
+#walk :is(#accessPanel,#accessCard) i{font:600 12px/1.4 Body,sans-serif;min-width:52px;text-align:center;color:var(--sig);background:var(--box);border-radius:5px;padding:4px 6px;white-space:nowrap}
+#walk :is(.passKeys,.passButtons,.passDisplay){display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#walk :is(.passKeys,.passButtons,.passDisplay) button{min-height:32px;border-color:#446258;font-size:12px;padding:4px 9px}
+#walk .passDisplay button{flex:1}
+#walk .passKeys button{padding:3px 7px;min-height:28px}
+#walk .underChoice{display:flex;gap:6px;align-items:center;color:#ffcfbc;cursor:pointer}
+#walk .underChoice input{accent-color:#a0ebcc}
+#walk .accessList{min-height:80px;flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#42685b transparent}
+#walk .accessList button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 6px;text-align:left;border:0;border-top:1px solid #29463b;border-radius:0;white-space:normal;font-size:13px;line-height:1.4}
+#walk .accessList button span{min-width:0;flex:1}
+#walk .accessList em{margin-left:auto;font-size:19px}
+#walk .accessList small{display:block;margin-top:3px;line-height:1.5;font-size:12px;color:#abc3ba}
+#walk #accessPanel .accessList button:hover{background:#254338;border-radius:5px}
+.reader #dialog :is(#quickFilter,.pinFilter) .pinOption[aria-pressed=true]:after{border-color:#9ceed1;color:#9ceed1;opacity:1}
+.reader #atlasBar .tools #options{flex:none}
+@media(max-width:900px){
+ .reader #walk #walkAccess{min-height:29px;padding:3px 6px;font-size:12px}
+ #accessPanel{top:45px;right:47px;max-height:calc(100% - 54px);padding:9px 10px;gap:5px}
+ #accessCard{right:8px;bottom:54px}
+ #walk .passKeys button{padding:3px 6px}
+}
+@media(max-width:570px){
+ #accessPanel{max-width:calc(100% - 17px);right:8px}
+ #walk .accessList{min-height:101px}
+ #walk #accessPanel .passKeys{gap:4px}
+ #walk #accessPanel .passKeys button{font-size:11.5px}
+}
+@media(max-height:485px) and (orientation:landscape){
+ #accessPanel{top:6px;right:8px;max-height:calc(100% - 12px)}
+ #accessCard{max-height:calc(100% - 20px);bottom:10px}
+}
+
+
+.reader #walk .pilotBar{position:relative;flex-wrap:nowrap;display:flex;align-items:center;gap:9px;z-index:24;min-height:47px;border:1px solid var(--fine);padding:5px 14px;background:#142521;overflow:visible}
+.reader #walk .pilotBar .walkFilter{position:static;display:flex;align-items:center;gap:7px;margin-left:auto;z-index:auto;transform:none;flex:none}
+.reader #walk .pilotBar .walkFilter button{position:static;min-height:33px;white-space:nowrap}
+.reader #walk .pilotBar .pilotStatus{order:0}
+.reader #walk .pilotBar .pilotFloor{height:34px;flex:0 1 auto;max-width:260px}
+.reader #walk .pilotBar .treeChoice{display:inline-flex;align-items:center;color:#add0c2;font-size:12px;gap:7px;min-width:0;flex:none}
+.reader #walk .pilotBar .treeChoice select{background:#1b312c;border:1px solid #4c7265;padding:4px 9px;min-height:34px;font-size:13px}
+.reader #walk :is(.foeDrawer3d,.pinDrawer),.reader #walk #accessPanel{top:14px;max-height:calc(100% - 32px)}
+@media(max-width:960px){
+ .reader #walk .pilotBar{padding:5px 9px;min-height:43px}
+ .reader #walk .pilotBar .pilotStatus{display:none}
+ .reader #walk .pilotBar .pilotFloor{min-width:0}
+ .reader #walk .pilotBar .pilotFloor select{max-width:min(225px,28vw);text-overflow:ellipsis}
+}
+@media(max-width:730px){
+ .reader #walk .pilotBar .pilotFloor{max-width:110px;flex:1}
+ .reader #walk .pilotBar .walkFilter button{min-height:30px;font-size:12px;padding:4px 7px}
+ .reader #walk .pilotBar .walkFilter{gap:5px}
+ .reader #walk .pilotBar .treeChoice select{font-size:12px;padding:3px 5px;min-height:30px}
+ .reader #walk .pilotBar .pilotFloor select{width:100%;max-width:100%}
+}
+@media(max-width:560px){
+ .reader #walk .pilotBar{gap:5px;display:flex;flex-wrap:nowrap;overflow:visible;min-height:40px;flex:none;padding:4px 8px}
+ .reader #walk .pilotBar .pilotFloor{height:30px;min-width:44px;max-width:110px}
+ .reader #walk .pilotBar .pilotFloor select{font-size:12px;min-width:28px;max-width:100%;width:100%}
+ .reader #walk .pilotBar .walkFilter{gap:4px;flex:none}
+ .reader #walk .pilotBar .walkFilter button{font-size:11.5px;padding:3px 6px;min-height:30px}
+ .reader #walk .pilotBar .walkFilter button span{display:none}
+ .reader #walk .pilotBar .treeChoice select{max-width:76px;width:auto;min-width:55px;font-size:11.5px;padding-inline:3px}
+ .reader #walk .pilotBar:has(.treeChoice:not([hidden])) #walkAccess b{display:none}
+ .reader #walk .pilotBar:has(.treeChoice:not([hidden])) .pilotFloor{max-width:86px}
+ .reader #walk #accessPanel{top:7px;max-height:calc(100% - 14px)}
+}
+@media(max-width:379px){
+ .reader #walk .pilotBar:has(.treeChoice:not([hidden])) .walkFilter button b{display:none}
+ .reader #walk .pilotBar{gap:4px;padding-inline:6px}
+ .reader #walk .pilotBar .walkFilter button{padding-inline:5px}
+}
+
+
+/* The same chapter rail lives beside the map in both readers. */
+.reader #guideBoard[data-read=route]>.asideTop,
+.reader #guideBoard[data-read=route]>.asideBottom,
+.reader #guideBoard[data-read=route]>#list,
+.reader #walk .walkNav{display:none}
+.reader #walk .pilotBar.worldTools .pilotFloor{display:none}
+.reader #walk .pilotBar #walkRegion{position:static;top:auto;left:auto;height:34px;min-height:0;max-width:174px;width:auto;padding:4px 10px;flex:0 1 auto;color:#c3e2d8;border-color:#467467;background:#172f29}
+.reader #walk #walkBody .walkSide,.reader #guideBoard[data-read=route]{min-height:0;overflow:hidden;background:#15241f}
+.reader #walk #walkBody .walkSide{display:flex;flex-direction:column}
+.reader #walk.wideStage #walkBody .walkSide{display:none}
+.reader .routeRail{display:flex;flex:auto;min-height:0;min-width:0;flex-direction:column;font-family:inherit;font-size:14px;background:#172722;overflow:hidden;position:relative;border:none;border-radius:0;padding:0}
+.reader .railHead{padding:13px 13px 12px;display:flex;align-items:center;gap:8px;flex:none}
+.reader .railChapter{display:flex;align-items:center;gap:11px;min-height:43px;position:relative;padding:9px 14px;border:1px solid #405f54;background:#10201d;border-radius:9px;flex:1;min-width:0;line-height:1.45}
+.reader .railChapter:hover{border-color:#60a38e;background:#122a24}
+.reader .railChapter:focus-within{outline:2px solid var(--mint)}
+.reader .railChapter select{position:absolute;inset:0;height:100%;width:100%;max-width:100%;opacity:0;cursor:pointer;font-size:16px;color-scheme:dark}
+.reader .chapterNo{flex:none;font-size:12px;letter-spacing:.04em;color:#97e5c7}
+.reader .chapterName{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;color:#f3f0e4;font-weight:600;letter-spacing:.015em}
+.reader :is(.railCaret,.railChevron){width:7px;height:7px;flex:none;display:block;box-sizing:border-box;transform:rotate(45deg);border-right:1.5px solid #a8c6b9;border-bottom:1.5px solid #a8c6b9;align-self:center;margin:0 2px 3px auto}
+.reader .progressLine{width:100%;height:2px;flex:none;background:#2d443b}
+.reader .progressLine i{display:block;height:100%;background:#83dab9;transition:width .22s}
+.reader .railEntries{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-color:#48695d transparent;scrollbar-width:thin;padding:8px 9px 13px;flex:1;min-height:0;min-width:0;overflow-anchor:none}
+.reader .railItem{position:relative;margin:0;border-bottom:1px solid #bde4cf0f}
+.reader .railItem:last-child{border-bottom-color:transparent}
+.reader .railItem.selected{border-radius:10px;background:#1d362e;box-shadow:inset 0 0 0 1px #35574b;border-bottom:0;margin-block:3px;overflow:hidden}
+.reader .railItem:first-child{margin-top:0}
+.reader .routeRail .railTask,.reader #walk .routeRail .railTask{position:relative;width:100%;min-height:46px;border:0;display:flex;align-items:center;text-align:left;gap:11px;font-size:14px;line-height:1.5;font-weight:500;color:#d3e0d7;border-radius:8px;padding:10px 12px;background:transparent;white-space:normal}
+.reader .routeRail .railTask:hover,.reader #walk .routeRail .railTask:hover{background:#203831}
+.reader .routeRail .selected .railTask,.reader #walk .routeRail .selected .railTask{color:#adf1d8;font-weight:650;background:#26473b;box-shadow:none;min-height:46px}
+.reader .routeRail .railTask[aria-expanded=true]{border-radius:9px 9px 0 0}
+.reader .railTask .railNo{min-width:20px;color:#8ca99c;font:12px/1.5 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.reader .selected .railNo{color:#a4eace}
+.reader .railText{flex:1;min-width:0;text-wrap:pretty}
+.reader .railChevron{opacity:0;width:6px;height:6px;transform:rotate(-45deg);margin-bottom:1px}
+.reader .railTask:hover .railChevron,.reader .railTask[aria-current] .railChevron{opacity:1}
+.reader .railTask[aria-expanded=true] .railChevron{transform:rotate(45deg);margin-bottom:3px}
+.reader .railPieces{color:#a2bdb2;white-space:nowrap;font-size:11px}
+.reader .stepGroup{padding:6px 10px 8px;max-width:100%}
+.reader .railPhase{display:flex;align-items:center;gap:9px;min-width:0;margin:5px 0 7px}
+.reader .railShortcuts{display:flex;justify-content:flex-end;position:relative}
+.reader .routeRail .railKeys,.reader #walk .routeRail .railReturn{min-height:28px;padding:2px 7px;font-size:11.5px;border:1px solid #47695a;color:#a9e4d0;line-height:1.5}
+.reader .routeRail .railKeys[aria-pressed=true]{background:#315448}
+.reader #walk .routeRail select.railPart,.reader .routeRail select.railPart{width:100%;max-width:100%;text-overflow:ellipsis;border:1px solid #486b5e;padding:5px 9px;color:#cceadd;background:#142c25;line-height:1.5;font-size:13px;min-height:34px}
+.reader .railBranch{font-size:13px;color:#bacfc4}
+.reader #guideBoard .routeRail #taskSteps,.reader #walk #walkBody .routeRail #walkSteps{position:relative;display:flex;flex-direction:column;align-items:stretch;min-height:0;max-height:none;height:auto;overflow:visible;gap:1px;flex:none;padding:1px 0 2px 0;background:none;margin:0;scroll-snap-type:none}
+.reader .routeRail .taskLine{margin:0;gap:2px;align-items:center;padding:0}
+.reader .routeRail #taskSteps:before,.reader .routeRail #walkSteps:before{content:"";display:block;position:absolute;top:18px;bottom:20px;left:15px;width:1px;background:#4b6b5f}
+.reader #guideBoard .routeRail .taskLine button:first-child,.reader #walk #walkBody .routeRail #walkSteps button{position:relative;display:flex;align-items:center;justify-content:flex-start;flex:1 1 auto;white-space:normal;text-align:left;width:100%;min-height:34px;max-height:none;border:0;border-radius:6px;padding:6px 9px 6px 5px;gap:11px;font-size:13px;font-weight:400;color:#c0d2c9;background:none;line-height:1.5;box-shadow:none}
+.reader #walk #walkBody .routeRail #walkSteps button:hover,.reader #guideBoard .routeRail .taskLine button:first-child:hover{background:#345649;color:white}
+.reader #guideBoard .routeRail .taskLine button[aria-current=step],.reader #walk #walkBody .routeRail #walkSteps button[aria-current=step]{color:#b2f8dd;font-weight:650;background:#315447;box-shadow:none}
+.reader #guideBoard .routeRail .taskLine button i,.reader #walk #walkBody .routeRail #walkSteps button i{width:21px;height:21px;min-width:21px;border-radius:50%;border:1px solid #4c7366;display:grid;place-items:center;font:11px/1.2 Body,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:center;font-style:normal;color:#a8c8bc;background:#1c342c;margin:0;padding:0;position:relative;flex:none}
+.reader #guideBoard .routeRail .taskLine button[aria-current] i,.reader #walk #walkBody .routeRail #walkSteps button[aria-current] i{color:#113a2a;background:var(--mint);border-color:var(--mint);font-weight:700}
+.reader .routeRail #walkSteps button span,.reader .routeRail #taskSteps button span{max-height:none;white-space:normal;flex:auto;width:auto;overflow:visible}
+.reader .routeRail :is(#walkSteps,#taskSteps) small{font-size:11px;color:#a6beb3;white-space:nowrap;margin-left:auto}
+.reader .routeRail :is(#walkSteps,#taskSteps) [data-tone=save] :is(span,small){color:#ffc5a8}
+.reader .routeRail .taskLine .taskVisit{min-height:28px;max-width:none;padding:3px 6px;line-height:1;color:#a7e4ce;font-size:11.5px;border:0;background:transparent}
+.reader .routeRail .taskLine .taskVisit:hover{background:#315246;color:#ddfbed}
+.reader #walk #walkBody .routeRail #walkEnd{display:none;background:none;border:0;padding:4px 0;overflow:visible;white-space:normal}
+.reader #walk #walkBody .routeRail #walkEnd:is(:has(.walkExtra),:has([data-ward]),:has(.walkFinish)){display:block}
+.reader .routeRail #walkEnd .walkContinue{display:none}
+.reader #walk .routeRail #walkEnd button{font-size:12px;min-width:0;height:auto;min-height:32px;white-space:normal}
+.reader #walk .routeRail #walkPhases{padding:5px 0;background:transparent;border:0;max-height:none;display:block}
+.reader #walk .routeRail #walkPhases button{min-height:30px}
+.reader #walk .routeRail #stageHeight{margin:6px 0;background:#152921;border-radius:8px;padding:6px 10px;min-height:0;border:none}
+.reader #walk .routeRail #gradePlot{position:static;display:block;transform:none;width:auto;border:none;padding:2px 0 4px;background:none}
+.reader #walk .routeRail #gradePlot canvas{height:60px}
+.reader #walk .routeRail #gradePlot small{font-size:11px}
+.reader .railTravel{flex:none;display:flex;justify-content:space-between;gap:9px;padding:10px 13px;border-top:1px solid var(--fine)}
+.reader .railTravel button,.reader #walk .railTravel button{flex:1;min-height:34px;padding:5px 10px;font:13px/1.4 Body,sans-serif;border-radius:8px;border:1px solid #3b584d;color:#c5dcd0;background:#192e26}
+.reader .railTravel button:disabled{opacity:.44}
+.reader #walk .railTravel button:not(:disabled):hover,.reader .railTravel button:hover{background:#2b5142}
+.reader .railClose,.reader .railTrigger,.reader #walk .railTrigger{display:none}
+.reader .railVeil{display:none}
+@media(min-width:961px),(min-width:761px) and (orientation:landscape){
+ .reader #walk #walkBody .walkGrid{grid-template-columns:minmax(0,1fr) var(--rail);grid-template-rows:100%}
+ .reader #walk.wideStage #walkBody .walkGrid{grid-template-columns:100%}
+}
+@media(max-width:760px),(max-width:960px) and (orientation:portrait){
+ .reader #walk #walkBody .walkGrid,.reader:not(.open)[data-context=route]>main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .reader:not(.open)[data-context=route]>main{min-height:min(100dvh - var(--head),525px)}
+ .reader #guideBoard[data-read=route],.reader #walk #walkBody .walkSide{display:none}
+ .reader .railVeil,.reader #walk .railVeil{display:block;position:fixed;inset:0;width:100%;height:100%;margin:0;border:0;border-radius:0;background:#0007;z-index:190;touch-action:none}
+ .reader #guideBoard[data-read=route].railOpen,.reader #walk #walkBody .walkSide.railOpen{position:fixed;display:flex;inset:0 0 0 auto;z-index:192;width:min(390px,95vw);height:100dvh;max-height:none;min-height:0;border-radius:14px 0 0 14px;border:1px solid #426255;background:#172722;overflow:hidden;box-shadow:-20px 0 55px #03080773;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+ .reader .railTrigger,.reader #walk #walkBody .railTrigger{flex:none;background:#203b32;border:none;border-top:1px solid #36574b;display:flex;justify-content:space-between;align-items:center;gap:9px;padding:6px max(11px,env(safe-area-inset-right)) 6px max(11px,env(safe-area-inset-left));font:13px/1.6 Body,sans-serif;min-width:0;width:100%;min-height:40px;border-radius:0;text-align:left}
+ .reader .railTriggerTitle{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4e7cf}
+ .reader .railTriggerAction{display:flex;align-items:center;gap:6px;flex:none;color:var(--mint);font-weight:600}
+ .reader .railMore{font:21px/1 Georgia,serif}
+ .reader .railClose,.reader #walk .railClose{display:block;font:25px/1 Body,sans-serif;min-width:36px;min-height:38px;padding:0;border:0;color:#c0d2c7}
+ .reader .railHead{padding:10px 10px 10px 12px}
+ .reader .routeRail .railTask,.reader #walk .routeRail .railTask{font-size:14px;min-height:45px}
+ .reader #walk #walkBody .routeRail #walkSteps button,.reader #guideBoard .routeRail .taskLine button:first-child{font-size:13px;min-height:38px}
+ .reader #walk #walkBody [data-ctl=panels]{display:none}
+ .reader #walk .pilotBar #walkRegion{height:30px;padding:4px;min-width:38px;font-size:11.5px;width:80px}
+ .reader #walk .walkCard{width:100%}
+ .reader #walk #walkBody .walkHead{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;padding-inline:10px}
+ .reader #walk #walkBody .walkHead .walkActions{display:flex;gap:6px;align-items:center}
+ .reader #walk #walkBody .walkTitle{flex:1}
+ .reader #walk .walkHead .walkActions .pilotLinks button svg{display:block;margin:0;width:16px;height:16px}
+ .reader #walk .walkHead .walkActions .pilotLinks button{width:29px;height:29px;min-height:0;padding:3px;display:grid;place-items:center}
+ .reader #walk .walkHead .walkActions .pilotLinks button span{display:none}
+}
+@media(max-width:440px){
+ .reader #walk #walkBody .walkHead .walkActions{gap:4px}
+ .reader #walk #walkBody .walkTitle small{font-size:10.5px}
+ .reader #walk #walkBody #walkTitle{font-size:14px}
+}
+@media(max-height:460px) and (orientation:landscape){
+ .reader #walk #walkBody .railTrigger,.reader .railTrigger{min-height:30px;font-size:12px;padding-block:3px}
+ .reader #walk #walkBody .walkHead{padding-block:4px}
+ .reader #walk .pilotBar{min-height:34px;padding-block:3px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .reader .railOpen .routeRail{animation:railAppear .15s ease-out}
+ @keyframes railAppear{from{transform:translateX(22px);opacity:.5}to{transform:none;opacity:1}}
+}
+
+.reader #walk #walkBody .pilotBar.worldTools .pilotFloor{display:none!important}
+.reader #walk #walkBody #walkRail #walkSteps button[aria-current=step],.reader #paperRail #taskSteps button[aria-current=step]{font-weight:600}
+
+
+/* Desktop gives the task list its full height, parallel to the whole map. */
+@media(min-width:961px),(min-width:761px) and (orientation:landscape){
+ .reader #walk[open] #walkBody{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:var(--gap);row-gap:0}
+ .reader #walk[open] #walkBody .walkGrid{display:contents}
+ .reader #walk[open] #walkBody .walkHead{grid-area:1/1/2/2;min-width:0}
+ .reader #walk[open] #walkBody .pilotBar{grid-area:2/1/3/2;min-width:0}
+ .reader #walk[open] #walkBody .walkStage{grid-area:3/1/4/2;min-width:0;min-height:0;border-inline:1px solid var(--fine)}
+ .reader #walk[open] #walkBody .walkFooter{grid-area:4/1/5/2;min-width:0}
+ .reader #walk[open] #walkBody .walkSide{grid-area:1/2/5/3;min-width:0;min-height:0;border:1px solid var(--fine);border-radius:15px}
+ .reader #walk[open].wideStage #walkBody{grid-template-columns:minmax(0,1fr)}
+ .reader #paperRail .railTravel{display:none}
+ .reader #walk[open] #walkBody .pilotNotice,.reader #walk[open] #walkBody .pilotLink{position:absolute;top:81px;left:25px;z-index:60;max-width:60%}
+}
+@media(min-width:761px) and (max-width:1219px){
+ .reader #walk #walkBody .pilotBar{gap:6px;padding-inline:8px}
+ .reader #walk #walkBody .pilotBar .pilotStatus{display:none}
+ .reader #walk #walkBody .pilotBar .walkFilter button{padding:4px 7px}
+ .reader #walk .pilotBar .walkFilter button span{display:none}
+ .reader #walk #walkBody .pilotBar .treeChoice span{display:none}
+ .reader #walk #walkBody .pilotBar #walkRegion{width:88px;min-width:75px}
+}
+@media(min-width:761px) and (max-width:942px){
+ .reader #walk #walkBody .pilotBar .pilotFloor b,.reader #walk #walkBody .pilotBar .pilotFloor svg{display:none}
+ .reader #walk #walkBody .pilotBar .pilotFloor{max-width:110px}
+ .reader #walk #walkBody .pilotBar .walkFilter{gap:4px}
+ .reader #walk #walkBody .pilotBar .walkFilter button{font-size:12px;padding-inline:5px}
+ .reader #walk #walkBody .pilotBar .treeChoice select{font-size:12px;padding-inline:4px}
+}
+@media(max-width:560px){
+ .reader #walk #walkBody .pilotBar #walkRegion,.reader #walk #walkBody .pilotBar #walkTrees,
+ .reader #walk #walkBody .walkFooter #walkSpeed{appearance:none;-webkit-appearance:none;background:linear-gradient(45deg,transparent 52%,#8abaac 52%) calc(100% - 8px) 51%/4px 4px no-repeat,linear-gradient(135deg,#8abaac 52%,transparent 52%) calc(100% - 4px) 51%/4px 4px no-repeat,#182e28;border:1px solid #456256;padding-inline:6px 14px;font-size:11.5px;text-overflow:clip}
+ .reader #walk #walkBody .pilotBar #walkRegion{width:70px;min-width:46px}
+ .reader #walk #walkBody .pilotBar #walkTrees{width:73px;min-width:69px}
+ .reader #walk #walkBody .walkFooter #walkSpeed{width:52px;font-size:12px}
+ .reader #walk #walkBody .pilotBar #walkLevel{font-size:12px}
+ .reader #walk #walkBody .walkHead .walkTitle h2,.reader .atlas>.title #title{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:pretty;line-height:1.3}
+ .reader #paper #legFocus #legTitle{display:none}
+ .reader #paper #legFocus{left:8px;max-width:calc(100% - 80px)}
+}
+@media(max-width:380px){
+ .reader #walk #walkBody .pilotBar #walkRegion{min-width:43px;width:57px}
+ .reader #walk #walkBody .pilotBar #walkTrees{width:67px;padding-left:4px;padding-right:12px}
+ .reader #walk #walkBody .pilotBar:has(.treeChoice:not([hidden])){padding-inline:5px;gap:4px}
+}
+
+
+/* A single mode selector stays fixed across both readers. */
+.reader #atlasBar .tools #mapViews{display:inline-flex;align-items:center;justify-content:center;border:1px solid #43665a;background:#0c1a18;padding:3px;border-radius:10px;gap:2px;min-width:0;flex:none}
+.reader #atlasBar .tools #mapViews button{display:inline-flex;align-items:center;justify-content:center;gap:0;min-width:53px;min-height:30px;height:30px;line-height:1;padding:0 10px;margin:0;border:none;border-radius:6px;font:600 13px/1 Body,sans-serif;color:#c2d8cd;background:none}
+.reader #atlasBar .tools #mapViews button[aria-pressed=true]{background:#9ceacd;color:#143a2b;cursor:default}
+.reader #atlasBar .tools #mapViews button[aria-pressed=false]:hover{color:#b2f9db;background:#25443b}
+.reader #atlasBar .tools #mapViews #walkOpen svg{display:block;height:16px;width:16px;margin:0 5px 0 0}
+.reader #atlasBar .tools #mapViews #paperMode span{display:inline}
+.reader #atlasBar .tools #walkDirectory{min-width:172px;justify-content:space-between}
+.reader #atlasBar .tools #walkDirectory .directoryText{margin-right:auto}
+.reader #atlasBar .tools #walkDirectory #journeyIndex{margin-left:11px;font:12px/1.25 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.reader main .atlas>.title,.reader #walk #walkBody .walkHead{display:flex;align-items:center;gap:11px;min-height:60px;min-width:0;padding:9px 15px;background:#1a2e28}
+.reader .atlas .title #number,.reader #walk #walkBody #walkNo{display:inline-grid;place-items:center;flex:none;border:none;border-radius:8px;min-width:35px;height:35px;padding:0 5px;margin:0;background:#9ceacd;color:#103a2d;font:600 17px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
+.reader .atlas>.title #title,.reader #walk #walkBody #walkTitle{font-size:clamp(16px,1.12vw,20px);letter-spacing:.025em;line-height:1.4;font-weight:650;color:#f6f0de}
+.reader .atlas .title #subtitle,.reader #walk #walkBody #walkMeta{font-size:11.5px;color:#a9c9be;letter-spacing:.04em;line-height:1.45;margin:0 0 1px}
+.reader #walk #walkBody .walkTitle{gap:0}
+.reader #expand svg path:last-child,.reader #expand[aria-pressed=true] svg path:first-child{display:none}
+.reader #expand[aria-pressed=true] svg path:last-child{display:block}
+.reader #legend{padding:8px 14px 4px;border:0;gap:8px}
+.reader #legend #mapLayers{order:-3;flex:none;min-width:max-content;background:#153a32;border:1px solid #54816e;color:#b2f4dc}
+.reader #legend .laneKey{order:-2;display:inline-flex;flex:none;align-items:center;gap:6px;margin:0 4px;white-space:nowrap;justify-content:flex-start}
+.reader #legend .laneKey i{display:block;width:19px;height:3px;margin-left:3px}
+.reader #legend .laneKey i:first-child{margin:0}
+.reader .routeMessages{background:#172722;flex:none}
+.reader #control{border-top:1px solid var(--fine)}
+.reader .stepForReader{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.reader .readArea,.reader #walk #walkBody #walkNotes .walkCard{display:flex;flex-direction:column;flex:1;min-width:0;position:relative;gap:4px;padding:7px 15px 10px;border:0;background:none;max-width:100%;overflow:visible}
+.reader .readArea .readBody,.reader #paperNotes #brief{display:block;min-width:0;max-width:100%;max-height:14dvh;overflow:hidden;margin:0;padding:0}
+.reader .readArea .readBody>.blurb,.reader #walk #walkBody #walkAdvice>.blurb{margin:0;display:flex;align-items:baseline;gap:13px;min-height:0;max-height:none;font-size:14px;line-height:1.64;color:#d7e6de}
+.reader .readArea .readBody>.blurb+.blurb,.reader #walk #walkBody #walkAdvice>.blurb+.blurb{margin-top:3px}
+.reader .readArea .readBody>.blurb b{flex:none;min-width:2.15em;color:#91dfc4;font-size:13px;letter-spacing:.05em;font-weight:650}
+.reader .readArea .readBody>.blurb.risk,.reader .readArea .readBody>.blurb.risk b,.reader #walk #walkBody #walkAdvice>.blurb.risk{color:#efb398}
+.reader .readArea .readBody>.blurb>span,.reader #walk #walkBody #walkNotes :is(#walkHint,#walkRisk){flex:1;min-width:0;max-width:none;display:block;font:inherit;line-height:inherit;overflow:visible;min-height:0;max-height:none;margin:0;padding:0;color:inherit;white-space:normal;text-overflow:clip}
+.reader .readArea .readBody>.blurb.risk:has(.phaseControls){display:flex;flex-wrap:wrap;gap:4px 11px}
+.reader .readArea .phaseControls{display:flex;align-items:center;max-width:100%;overflow-x:auto;scrollbar-width:thin}
+.reader .readArea.showAllNotes .readBody,.reader #paperNotes.showAllNotes #brief{max-height:31dvh;overflow:auto;scrollbar-width:thin}
+.reader .readArea:has(.moreNotes:not([hidden])) .readBody,.reader #paperNotes:has(.moreNotes:not([hidden])) #brief{padding-right:47px}
+.reader .readArea .moreNotes,.reader #walk #walkBody .readArea .moreNotes{position:absolute;right:8px;top:6px;font-size:12px;padding:3px 7px;border-radius:6px;min-height:29px;background:#233e35;border:1px solid #466357;color:#abebd1}
+.reader:not([data-context=route]) #paperNotes .readBody,.reader:not([data-context=route]) #paperNotes #brief{overflow:auto;max-height:20dvh}
+.reader #walk #walkNotes{display:flex;align-items:center;min-width:0;background:#172722;flex:none;position:relative;border:1px solid var(--fine);border-bottom:0}
+.reader #walk #walkBody #walkNotes .walkCard{padding-block:10px}
+.reader #walk #walkBody #walkNotes #walkPhases{height:auto;flex:none;padding:0 0 5px;margin:0 0 2px;max-width:100%;overflow:auto;background:none;border:0;gap:4px;scrollbar-width:thin}
+.reader #walk #walkBody #walkNotes #walkPhases button{font-size:12px;min-height:29px;line-height:1.25;padding:4px 8px}
+.reader #walk #walkBody #walkNotes #stageHeight{min-width:225px;max-width:36%;width:295px;border:1px solid #365449;padding:4px 10px;border-radius:9px;margin:7px 11px 7px 0;background:#12241f;flex:none}
+.reader #walk #walkBody #walkNotes #gradePlot canvas{height:48px}
+.reader #walk #walkBody #walkNotes #gradePlot small{display:none}
+.reader #walk #walkBody #walkNotes #gradePlot div{margin-bottom:0}
+@media(min-width:961px),(min-width:761px) and (orientation:landscape){
+ .reader #walk[open] #walkBody{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+ .reader #walk[open] #walkBody #walkNotes{grid-area:4/1/5/2}
+ .reader #walk[open] #walkBody .walkFooter{grid-area:5/1/6/2}
+ .reader #walk[open] #walkBody .walkSide{grid-area:1/2/6/3}
+}
+/* Expand the paper reader even if a chapter side rail was open on a tablet. */
+.reader.open>main{display:flex;flex-direction:column;max-width:none;height:100dvh;width:100%;min-height:0;padding:0;gap:0;margin:0}
+.reader.open>main .atlas{flex:1 1 auto;min-height:0;height:100%;border:0;border-radius:0}
+.reader.open>main .atlas #paper{flex:1 1 auto;min-height:0;height:auto;margin:0;border-radius:0}
+.reader.open>main>aside,.reader.open>main .railTrigger,.reader.open>main .atlas #roomStrip,.reader.open>main .atlas #legend,.reader.open>main .routeMessages{display:none!important}
+.reader.open>main .atlas>.title{min-height:49px;padding:5px 11px;gap:8px}
+.reader.open>main .atlas>.title>div{margin-right:auto;flex:1}
+.reader.open>main .atlas>.title #subtitle,.reader.open>main .atlas>.title #number,.reader.open>main .atlas>.title :is(#insideOpen,#mapReturn,#filterJump,#fit,#locate){display:none}
+.reader.open>main .atlas .title #title{font-size:15px;line-height:1.4;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader.open>main .atlas #control{min-height:45px;padding-block:6px}
+.reader.open>main .atlas #expand{margin-left:143px}
+.reader.open>#atlasBar{background:transparent;border:none;position:absolute;inset:max(0px, env(safe-area-inset-top)) 56px auto auto;width:auto;min-height:49px;height:49px;z-index:36;padding:0}
+.reader.open>#atlasBar> :is(nav,.brand),.reader.open>#atlasBar .tools>:not(#mapViews){display:none}
+@media(max-width:1140px){
+ .reader #atlasBar .tools #walkDirectory{min-width:auto}
+ .reader #atlasBar .tools #walkDirectory #journeyIndex{display:none}
+ .reader #walk #walkBody #walkNotes{flex-direction:column-reverse;align-items:stretch}
+ .reader #walk #walkBody #walkNotes #stageHeight{width:auto;margin:4px 10px 0;align-self:stretch;max-width:none;padding:0 6px}
+ .reader #walk #walkBody #walkNotes #gradeToggle{min-height:23px}
+ .reader .readArea .readBody>.blurb,.reader #walk #walkBody #walkAdvice>.blurb{font-size:13px;gap:9px}
+}
+@media(max-width:960px){
+ .reader #atlasBar .tools #mapViews button{font-size:12px;min-width:44px;padding:0 8px}
+ .reader #atlasBar .tools #mapViews #walkOpen svg{display:none}
+ .reader #atlasBar :is(nav,.tools) button{padding-inline:8px}
+ .reader #atlasBar{gap:12px}
+ .reader #atlasBar nav #more span{display:none}
+ .reader #legend{flex-wrap:nowrap;padding:6px 9px;gap:6px;scrollbar-width:none}
+ .reader #legend .laneKey{font-size:11px;gap:4px;margin-inline:2px}
+ .reader #legend .laneKey i{width:13px}
+ .reader #legend #mapLayers{padding-inline:7px}
+ .reader .readArea,.reader #walk #walkBody #walkNotes .walkCard{padding:6px 11px 8px}
+ .reader .readArea .readBody,.reader #paperNotes #brief{max-height:13dvh}
+ .reader.open>main .atlas #expand{margin-left:110px}
+}
+@media(max-width:760px){
+ .reader #atlasBar .tools #mapViews{height:33px;flex:none;padding:2px;gap:1px}
+ .reader #atlasBar .tools #mapViews button{height:27px;min-height:27px;min-width:36px;padding-inline:6px;font-size:12px}
+ .reader #atlasBar .tools #mapViews #paperMode span{display:none}
+ .reader main .atlas>.title,.reader #walk #walkBody .walkHead{min-height:49px;padding:6px 9px;gap:8px}
+ .reader .atlas .title #number,.reader #walk #walkBody #walkNo{min-width:30px;height:30px;border-radius:7px;font-size:15px}
+ .reader .atlas>.title #title,.reader #walk #walkBody #walkTitle{font-size:15px}
+ .reader .atlas .title #subtitle,.reader #walk #walkBody #walkMeta{font-size:10.5px}
+ .reader:not(.open) .atlas #legend{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ .reader #legend .laneKey{width:auto;flex:0 0 auto;margin:0}
+ .reader #legend .laneKey i{margin-left:2px;width:12px}
+ .reader #walk #walkBody #walkNotes .walkCard{padding:6px 10px}
+ .reader .readArea .readBody>.blurb,.reader #walk #walkBody #walkAdvice>.blurb,.reader .readArea .readBody>.blurb b{font-size:12px;line-height:1.52;gap:7px}
+ .reader .readArea:not(.showAllNotes) .readBody>.blurb>span,.reader #walk #walkBody #walkNotes .readArea:not(.showAllNotes) :is(#walkHint,#walkRisk){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+ .reader .readArea:not(.showAllNotes) .readBody>.blurb.risk>span,.reader #walk #walkBody #walkNotes .readArea:not(.showAllNotes) #walkRisk{-webkit-line-clamp:1}
+ .reader #walk #walkBody #walkNotes #walkPhases{padding:0;margin-bottom:2px;max-height:34px}
+ .reader #walk #walkBody #walkNotes #gradePlot{bottom:100%;width:min(95%,330px);left:50%;transform:translateX(-50%);position:absolute}
+ .reader #walk #walkBody #walkNotes #gradePlot small{display:block}
+ .reader.open>main .atlas #expand{margin-left:88px}
+ .reader.open>#atlasBar{right:52px}
+}
+@media(max-width:580px){
+ .reader #atlasBar .tools{gap:5px}
+ .reader #atlasBar .tools #options{min-width:27px}
+ .reader #atlasBar .tools #walkDirectory{padding-inline:6px}
+ .reader #atlasBar nav button{font-size:13px;padding:0 6px}
+ .reader #atlasBar nav{gap:1px}
+ .reader #atlasBar{gap:6px}
+ .reader #atlasBar nav button svg{display:none}
+ .reader #atlasBar #options span{display:none}
+}
+@media(max-width:387px){
+ .reader #atlasBar .brand{display:none}
+ .reader #atlasBar .tools #walkDirectory svg{display:none}
+ .reader #atlasBar .tools #walkDirectory{font-size:12px}
+ .reader #atlasBar nav button{font-size:12px;padding:0 5px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .reader #atlasBar .brand{display:none}
+ .reader .readArea,.reader #walk #walkBody #walkNotes .walkCard{padding-block:2px}
+ .reader .readArea .readBody,.reader #paperNotes #brief{max-height:38px}
+ .reader #walk #walkBody #walkNotes .readArea:not(.showAllNotes) :is(#walkHint,#walkRisk),.reader .readArea:not(.showAllNotes) .readBody>.blurb>span{display:-webkit-box;-webkit-line-clamp:1;overflow:hidden;-webkit-box-orient:vertical}
+ .reader #walk #walkBody #walkNotes #walkPhases{max-height:30px}
+ .reader #walk #walkBody #walkNotes #stageHeight{max-width:224px;align-self:flex-end;margin:0 8px}
+ .reader:not(.open) main .atlas>.title,.reader #walk #walkBody .walkHead{min-height:37px;padding:3px 9px}
+ .reader #legend{padding:3px 6px}
+ .reader .atlas .title #subtitle,.reader #walk #walkBody #walkMeta{display:none}
+}
+
+
+/* Keep all scene controls on one line. Only the control strip scrolls on narrow displays. */
+.reader #walk #walkBody .pilotBar{
+ display:flex;flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:nowrap;
+ padding:5px 11px;min-height:44px;gap:10px;white-space:nowrap;
+ width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+ touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#537168 #142521;scroll-padding-inline:10px;container-type:inline-size
+}
+.reader #walk #walkBody .pilotBar.moreRight:not(.moreLeft){mask-image:linear-gradient(to left,transparent,#000 15px)}
+.reader #walk #walkBody .pilotBar.moreLeft:not(.moreRight){mask-image:linear-gradient(to right,transparent,#000 14px)}
+.reader #walk #walkBody .pilotBar.moreRight.moreLeft{mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 15px),transparent)}
+.reader #walk #walkBody .pilotBar>*,.reader #walk #walkBody .pilotBar .pilotLayers>*{flex:0 0 auto;order:0;min-width:0}
+.reader #walk #walkBody .pilotBar .sceneTabs,.reader #walk #walkBody .pilotBar .sceneChoice,.reader #walk #walkBody .pilotBar .pilotLayers{display:inline-flex;align-items:center;gap:6px;min-width:0;grid-area:auto}
+.reader #walk #walkBody .pilotBar .sceneTabs{gap:1px;background:#0b1917;padding:2px;border-radius:8px}
+.reader #walk #walkBody .pilotBar .pilotLayers{margin:0 0 0 2px}
+.reader #walk #walkBody .pilotBar .walkFilter{margin-left:auto}
+.reader #walk #walkBody .pilotBar .pilotFloor{display:inline-flex;align-items:center;position:static;max-width:210px;width:auto;gap:6px;border-radius:8px}
+.reader #walk #walkBody .pilotBar .pilotFloor select{width:auto;max-width:140px;text-overflow:ellipsis;min-height:30px}
+.reader #walk #walkBody .pilotBar .sceneChoice :is(select,span){display:inline-flex;min-width:0}
+.reader #walk #walkBody .pilotBar :is(button,select){min-height:32px;height:32px;padding:4px 9px;font-size:13px}
+.reader #walk #walkBody .pilotBar .sceneTabs button{min-height:28px;height:28px;padding:3px 8px}
+.reader #walk #walkBody .pilotBar :is(.sceneTabs,.pilotLayers) button span{display:inline}
+.reader #walk #walkBody .pilotBar .sceneChoice select{min-width:68px;max-width:82px;width:auto}
+.reader #walk #walkBody .pilotBar .treeChoice select{min-height:31px;height:31px}
+.reader #walk #walkBody .pilotBar .treeChoice>span{display:inline}
+.reader #walk #walkBody .pilotBar.worldTools .pilotFloor{display:none!important}
+@container(max-width:1220px){
+ .reader #walk #walkBody .pilotBar .pilotStatus:not(:has(button)){display:none}
+ .reader #walk #walkBody .pilotBar .pilotFloor b{display:none}
+ .reader #walk #walkBody .pilotBar :is(button,select){font-size:12px;padding-inline:7px}
+ .reader #walk #walkBody .pilotBar .walkFilter button span{display:none}
+ .reader #walk #walkBody .pilotBar .sceneTabs button svg{display:none}
+}
+@container(max-width:970px){
+ .reader #walk #walkBody .pilotBar .sceneTabs button{padding-inline:6px}
+ .reader #walk #walkBody .pilotBar .sceneChoice select{min-width:60px}
+ .reader #walk #walkBody .pilotBar .pilotLayers button span{display:inline}
+ .reader #walk #walkBody .pilotBar .treeChoice>span{display:none}
+ .reader #walk #walkBody .pilotBar .pilotFloor select{max-width:110px}
+}
+@media(max-width:760px){
+ .reader #walk #walkBody .pilotBar{gap:7px;padding:4px 11px 4px 8px;min-height:42px;scrollbar-width:none}
+ .reader #walk #walkBody .pilotBar :is(button,select){font-size:12px;padding-inline:7px}
+ .reader #walk #walkBody .pilotBar .treeChoice select{min-height:31px}
+ .reader #walk #walkBody .pilotBar .pilotFloor{min-height:32px}
+ .reader #walk #walkBody .pilotBar #walkRegion{min-width:56px;width:auto}
+ .reader #walk #walkBody .pilotBar #walkTrees{min-width:70px}
+ .reader #walk #walkBody .pilotBar .sceneChoice select{min-width:66px;max-width:72px;width:auto}
+ .reader #walk #walkBody .pilotBar .walkFilter button b{display:inline}
+}
+
+
+.encounterChoice{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:7px 0 10px;font-size:13px}
+.encounterChoice>div{display:flex;gap:5px;flex-wrap:wrap}
+.encounterChoice>span{font-size:12px;line-height:1.5;opacity:.88}
+.encounterChoice button{font:inherit;font-weight:600;border:1px solid currentColor;border-radius:7px;background:transparent;color:inherit;padding:5px 10px;min-height:33px;cursor:pointer}
+.encounterChoice button[aria-pressed=true]{background:#1c5549;color:#edfff6;border-color:#529883}
+.foeDrawer3d .encounterChoice{border-block:1px solid #425d55;padding:9px 0}
+.foeDrawer3d .encounterChoice button[aria-pressed=true]{background:#a1edd2;color:#102e27;border-color:transparent}
+
+#walkSteps [data-event][hidden]{display:none!important}
+#walkSteps .storeyName{color:#94e6c8;letter-spacing:.05em;font-weight:650}
+#walkSteps [data-event][aria-current] .storeyName{color:#e5fff6}
+
+
+#accessCard .passMeasure{font-size:12px;line-height:1.57;padding-top:6px;border-top:1px solid #45615b;color:#c2d9ce;overflow-wrap:anywhere}
+
+
+/* One continuous control strip, including on touchscreens. */
+.reader #walk #walkBody .pilotBar{
+ scroll-padding-inline:39px;
+ mask-image:none!important
+}
+.reader #walk #walkBody .pilotBar .pilotNudge{
+ display:flex;align-items:center;justify-content:center;position:sticky;z-index:3;
+ color:#9ff5d3;background:#183b33;border:1px solid #5a897b;
+ border-radius:8px;min-width:29px!important;width:29px!important;padding:0 0 2px!important;
+ height:31px;min-height:31px;font:22px/1 system-ui;cursor:pointer
+}
+.reader #walk #walkBody .pilotBar .pilotLeft{left:0;margin-right:-29px;box-shadow:6px 0 8px #122720}
+.reader #walk #walkBody .pilotBar .pilotRight{right:0;margin-left:-29px;box-shadow:-6px 0 8px #122720}
+.reader #walk #walkBody .pilotBar:not(.moreLeft) .pilotLeft,
+.reader #walk #walkBody .pilotBar:not(.moreRight) .pilotRight{visibility:hidden;pointer-events:none}
+.reader #walk #walkBody .pilotBar .pilotNudge:hover{color:#172b24;background:#a4e8d2}
+@media(max-height:420px) and (orientation:landscape){
+ .reader #walk #walkBody .pilotBar{padding-block:2px;min-height:36px}
+ .reader #walk #walkBody .walkHead{padding-block:1px}
+ .reader #walk #walkBody .walkFooter{padding-block:2px}
+ .reader #walk #walkBody .walkStage{min-height:115px}
+}
+
+
+/* In landscape keep playback on screen, including when the room strip is present. */
+@media (max-height:490px) and (orientation:landscape){
+ .reader:not(.open)>main:has(#control:not([hidden])){min-height:0;height:calc(100dvh - var(--head,41px))}
+ .reader:not(.open)>main>.atlas:has(#control:not([hidden])){
+   display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+   grid-template-rows:auto minmax(0,1fr) auto auto auto auto;
+   grid-template-areas:"title title" "view view" "legend rooms" "notes notes" "rail rail" "player player";
+   min-height:0;height:100%;overflow:hidden
+ }
+ .reader:not(.open)>main .atlas>.title{grid-area:title;padding:2px 7px;min-height:36px}
+ .reader:not(.open)>main .atlas #paper{grid-area:view;min-height:0;height:auto;width:auto;align-self:stretch;margin-block:0}
+ .reader:not(.open)>main .atlas #legend{grid-area:legend;margin:0;min-width:0;padding:3px 5px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap;max-height:38px}
+ .reader:not(.open)>main .atlas:has(#roomStrip[hidden]) #legend{grid-column:1/-1}
+ .reader:not(.open)>main .atlas #roomStrip{grid-area:rooms;min-height:0;max-height:38px;min-width:0;padding:3px 5px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ .reader:not(.open)>main .atlas #roomStrip :is(button,select){min-height:29px;height:29px;padding-block:3px}
+ .reader:not(.open)>main .atlas .routeMessages{grid-area:notes;min-width:0}
+ .reader:not(.open)>main .atlas .railTrigger{grid-area:rail;min-height:28px;margin:0;width:100%}
+ .reader:not(.open)>main .atlas #control{grid-area:player;min-width:0;padding:3px 7px;min-height:38px}
+ .reader:not(.open)>main .atlas #control :is(select,button){min-height:31px;height:31px;padding-block:2px}
+ .reader #paper .zoom{top:5px;right:6px;display:flex;flex-flow:row nowrap;align-items:center;gap:1px;max-height:34px}
+ .reader #paper .zoom :is(button,#fit,#locate){flex:0 0 auto;min-width:30px;min-height:31px;height:31px;width:auto;font-size:12px;padding:2px 6px;border:0}
+ .reader #paper .zoom :is(#in,#out){font-size:18px}
+ .reader #paper #original{right:6px;bottom:5px}
+}
+
+
+@media (max-height:490px) and (orientation:landscape){
+ .reader:not(.open)>main>.atlas #roomStrip{margin:0;gap:5px}
+ .reader:not(.open)>main>.atlas #roomStrip #stripTitle,
+ .reader:not(.open)>main>.atlas #pickRooms span{display:none}
+ .reader:not(.open)>main>.atlas #roomView{max-width:99px;font-size:11px}
+ .reader:not(.open)>main>.atlas #pickRooms{padding-inline:6px;flex:none}
+ .reader:not(.open)>main>.atlas #pickRooms svg{display:inline-block}
+ .reader:not(.open)>main>.atlas #roomTrack{scrollbar-width:none;gap:4px}
+ .reader:not(.open)>main>.atlas #roomTrack button{font-size:12px;padding-inline:6px}
+}

@@ -20,7 +20,7 @@ window.BuildingView=(()=>{
    marks:[['从高窗','高窗'],['拿座位','座椅照片'],['翻进放','放映室'],['移梯','梯子'],['从大厅','出口']],exit:'从正门上街',
    summary:'高窗 → 放映层 → 大厅',yaw:-.76,tilt:.47,gap:1950}
  };
- let architecture=null,pilot=null,lastTap=null;
+ let architecture=null,pilot=null,lastTap=null,orientation=null;
  let scene,cam,W=0,H=0,dpr=1,frame=0,dirty=true,last=0,playing=false,progress=0,step=0,single=-1,top=false,pan=false;
  let hits=[],contacts=new Map(),pointer=null,baseDist=0;
  let deck=null,pinLevel=null,foes=null,belt=null;
@@ -75,8 +75,11 @@ window.BuildingView=(()=>{
   function vertex(q){if(!nodes.length||q.some((v,j)=>v!==nodes.at(-1)[j]))nodes.push(q);return nodes.length-1}
   function join(A,B,kind){
    const start=nodes.length-1;
-   const stops=kind==='indoor'?[[A[0],A[1]+268,.45],[A[0]-214,A[1]+268,.5],[A[0]-214,B[1],1]]:
-     kind==='auditorium'?[[A[0]+375,A[1],.455],[A[0]+375,A[1]+134,.54]]:[];
+   const stops=kind==='indoor'?[[-17823,54350,.5],[-17975,54350,.5]]:
+    kind==='fire'?[[-18957,53064,1],[-18901,53064,1.04],[-18402,53064,1.96],[-18313,53064,2],[-18313,52934,2]]:
+    kind==='auditorium'?[[-48076,34400,.5],[-47994,34400,.5],[-47994,34597,.5],[-48076,34597,.5]]:
+    kind==='lobby'?[[-48924,31003,.5],[-49006,31003,.5],[-49006,31200,.5],[-48924,31200,.5]]:
+    kind==='motel'?(A[2]===0?[[-34276,31102,0],[-34276,30650,1]]:[[-34276,30650,1],[-34276,31102,0]]):[];
    for(const p of stops)vertex(p);
    const end=vertex(B);links.push({kind,points:nodes.slice(start,end+1),start,end});
   }
@@ -85,10 +88,20 @@ window.BuildingView=(()=>{
    const f=b.floors[j],line=regular(f),poly=line.map(p=>toWorld(j,p));
    if(id==='saul'){
     if(!j)vertex([poly[0][0],poly[0][1]-130,0]);
-    if(j===1)poly.at(-1)[0]=-18419;
-    if(j===2)poly[0][0]=-18861
+    if(!j)poly[poly.length-1]=[-17823,54050,0];
+    if(j===1){poly[0]=[-17975,54052,1];poly[poly.length-1]=[-18957,52934,1]}
+    if(j===2)poly[0]=[-18965,52934,2]
    }
-   if(id==='motel'&&j===1){poly[0][1]=poly.at(-1)[1]=29894}
+   if(id==='motel'){
+    if(j===0)poly[poly.length-1]=[-34276,31188,0];
+    if(j===1)poly[0]=poly[poly.length-1]=[-34279,30525,1];
+    if(j===2)poly[0]=[-34276,31188,0]
+   }
+   if(id==='theater'){
+    if(j===0)poly[poly.length-1]=[-48350,34400,0];
+    if(j===1){poly[0]=[-48350,34597,1];poly[poly.length-1]=[-48650,31003,1]}
+    if(j===2)poly[0]=[-48650,31200,0]
+   }
    if(position){
     const kind=id==='saul'?['','indoor','fire','ladder'][position]:id==='motel'?'motel':position===1?'auditorium':'lobby';
     join(nodes.at(-1),poly[0],kind)
@@ -352,6 +365,14 @@ window.BuildingView=(()=>{
   }
   const current=scene.events[step],walk=position(),here=pen(walk.point);
   const zones=[[0,0,Math.min(W,268),60],[W-72,0,72,164],[0,H-57,W,57]];
+  const storey=single>=0?single:clamp(Math.round(walk.point[2]),0,scene.layers.length-1);
+  const floorKey='town-'+scene.id+'-'+storey;
+  if(orientation&&Wayfinder.plans[floorKey]){
+   const level=Wayfinder.plans[floorKey].drawing,origin=[walk.point[0],walk.point[1],storey];
+   orientation.draw({key:'building-'+scene.id,mid:floorKey,level:{...level,name:scene.spec.names[storey]},tower:true,storey,
+    route:{nodes:scene.nodes,segs:scene.segments,p:{name:scene.b.name}},steps:scene.events,step,here:origin,bearing:[walk.edge.a,walk.edge.b],
+    progress:progress*scene.total,project:p=>project([p[0],p[1],storey],59),zoom:cam.zoom,W,H,playing,blocks:zones,focused:!!(deck?.selected||foes?.selected)})
+  }
   const clash=(r,s)=>r[0]<s[0]+s[2]+3&&s[0]<r[0]+r[2]+3&&r[1]<s[1]+s[3]+3&&s[1]<r[1]+r[3]+3;
   const font=W<520?11:12;
   ui.textBaseline='middle';ui.textAlign='center';
@@ -608,6 +629,15 @@ window.BuildingView=(()=>{
    nudge:(x,y)=>{cam.x+=x*44;cam.y+=y*44;queue()},anchor:()=>'#building-'+scene.id+(foes?.selected?'-foe-'+(foes.selected.id+1):step>0?'-step-'+(step+1):'')
   });
   architecture=SceneAtlas.mount(stage,()=>queue(),pilot.statusChange);
+  orientation=Wayfinder.mount(pane,stage,{
+   tower:true,pause,focus:jump,refresh:()=>queue(false),
+   chooseLandmark:pt=>{
+    pause();pilot.follow(false);foes?.clear();deck?.clear();
+    const k=single>=0?single:clamp(Math.round(position().point[2]),0,scene.layers.length-1);
+    if(single<0)choose(k);
+    const [x,y]=project([pt[0],pt[1],k],24);cam.x+=W*.5-x;cam.y+=H*.52-y;queue()
+   }
+  });
   $('buildingLoad').hidden=true;
   $('buildingTitle').textContent=scene.b.name+' · 整栋路线';
   $('buildingDistrict').textContent=(id==='saul'?'南谷东部':'南谷西部')+'　/　3D　·　'+scene.layers.length+' 层';
@@ -622,6 +652,7 @@ window.BuildingView=(()=>{
  }
  function close(){
   pause();clearInput();cancelAnimationFrame(frame);frame=0;
+  orientation?.close();orientation=null;
   pilot?.close();pilot=null;
   architecture?.close();architecture=null;
   belt?.close();belt=null;foes?.close();foes=null;

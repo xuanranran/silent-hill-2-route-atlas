@@ -10,7 +10,7 @@ const {BOOK,PLATES,ROOMS}=ctx.window;
 const lookup=new Map(BOOK.points.map(q=>[q.id,q])),room=new Map(ROOMS.map(r=>[r.id,r])),refs=new Set();
 const expected=new Set(['CityEast','CityEastOW','CityWest','CityWestOW']);
 assert.equal(room.size,ROOMS.length);
-assert(read('index.html').includes('inside.css?v=530')&&read('index.html').includes('details.js?v=530')&&read('details.js').includes('rooms.js?v=502'));
+assert(read('index.html').includes('inside.css?v=530')&&read('index.html').includes('details.js?v=611')&&read('details.js').includes('rooms.js?v=611'));
 let floors=0,steps=0,lines=0,visits=0,enemyFloors=0;
 const survey=new Set();
 for(const b of ROOMS){
@@ -23,7 +23,7 @@ for(const b of ROOMS){
   const source=b.id+' '+f.name;
   floors++;
   assert(f.foot&&f.name&&f.steps.length&&f.note&&f.w>0&&f.h>0,source);
-  for(const d of [f.foot,f.walls,f.furniture])assert(!d||/^[MLZ \d-]+$/.test(d),source);
+  for(const d of [f.foot,f.walls,f.furniture])assert(!d||/^(?:[MLZ ]|-?\d+(?:\.\d+)?)+$/.test(d),source);
   const check=([x,y])=>assert(Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=f.w&&y>=0&&y<=f.h,source+' '+[x,y]);
   if(f.foes?.length){
    assert(!b.visitOnly&&f.foeHint,source);
@@ -92,7 +92,7 @@ for(const [r,k] of [['burger','burgOW'],['bar','barOW']]){
  assert.notEqual(room.get(r).floors[0].walls,room.get(k).floors[0].walls)
 }
 assert(visits===3);
-assert.equal(enemyFloors,17);assert.equal(survey.size,38);
+assert.equal(enemyFloors,18);assert.equal(survey.size,40);
 const sorted=a=>Array.from(a).sort().join();
 for(const [key,idx,count]of [['lakeside',0,4],['saveOW',0,3],['saul',0,1],['saul',1,1],['saul',2,0],['bar',0,0],['barOW',0,0],['burgOW',0,5],['laundry',0,4],['motel',0,0],['motel',2,1],['motelNight',0,0]]){
  const f=room.get(key).floors[idx];
