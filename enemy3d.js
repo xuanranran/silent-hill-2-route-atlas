@@ -53,12 +53,25 @@ window.FoeDeck=(()=>{
    if(!live)return;gpu=null;gpuCanvas.remove();surface.dataset.renderer='canvas';host.redraw()
   });
   gpuCanvas.className='actorGPU';gpuCanvas.setAttribute('aria-hidden','true');
-  let gpu=null;
-  try{gpu=FigureStage.context(gpuCanvas,true)}catch{}
+  let gpu=null,gpuPending=false,attempted=false;
   surface.className='actorMotion';surface.setAttribute('aria-hidden','true');stage.append(surface);
-  if(gpu)stage.append(gpuCanvas);
-  surface.dataset.renderer=gpu?'webgl2':'canvas';
-
+  surface.dataset.renderer='canvas';
+  function needRenderer(){
+   if(!active.length||!live||gpu||attempted||gpuPending)return;
+   gpuPending=true;
+   requestAnimationFrame(async()=>{
+    if(!live||!active.length){gpuPending=false;return}
+    attempted=true;
+    try{
+     const engine=await FigureStage.background(gpuCanvas,()=>live);
+     if(!engine||!live){engine?.close();return}
+     gpu=engine;surface.after(gpuCanvas);surface.dataset.renderer='webgl2';
+     if(chosen)prepare(chosen);
+     host.redraw();resumeIdle()
+    }catch{surface.dataset.renderer='canvas'}
+    finally{gpuPending=false}
+   })
+  }
   const toggle=document.createElement('button');
   toggle.type='button';toggle.className='motionToggle';
   toggle.title='播放或暂停地图上的移动、潜伏与待机';
@@ -69,7 +82,9 @@ window.FoeDeck=(()=>{
   function animate(now){
    idleFrame=0;
    if(!moving()){previous=0;return}
-   if(now-lastPaint>=cooldown-1&&!drag){
+   // The route layer also paints all actors on a camera frame. Avoid
+   // submitting the previous projection a second time just before it.
+   if(now-lastPaint>=cooldown-1&&!drag&&!host.repainting?.()){
     const stamp=performance.now();
     drawActors(now);
     if(chosen&&!card.hidden)look(chosen);
@@ -81,7 +96,7 @@ window.FoeDeck=(()=>{
      }
     }
     const effort=performance.now()-stamp;
-    const budget=gpu?(matchMedia('(pointer: coarse)').matches?32:16):(job.used.length>12?53:38);
+    const budget=gpu?(matchMedia('(pointer: coarse)').matches?32:16):(active.length>12?53:38);
     cooldown=Math.min(110,Math.max(budget,cooldown*.8+effort*.36));
     lastPaint=now
    }
@@ -273,7 +288,7 @@ window.FoeDeck=(()=>{
    const off=disabled(),zone=stages[phase];
    rows=mode==='floor'?all:mode==='zone'&&zone?route.filter(t=>zone.ids.includes(t.uid)):route;
    rows=EncounterChoices.select(rows);
-   active=rows.filter(row=>!off.has(row.type));
+   active=rows.filter(row=>!off.has(row.type));needRenderer();
    if(chosen&&!active.includes(chosen))reset();
    hit=[];hover=null;count();preference();
    LocalPieces.need(active);
@@ -351,7 +366,7 @@ window.FoeDeck=(()=>{
 
    const retry=LocalPieces.failed?'<button type="button" data-retry>重新载入</button>':'';
    const msg=LocalPieces.failed?'当前有图形未载入，请重试。':LocalPieces.loading?'载入动态造型…':'';
-   const currentList='<a class="activityIndex" href="activity.html?v=624">按章节查行动与藏点 <span aria-hidden="true">↗</span></a>';
+   const currentList='<a class="activityIndex" href="activity.html?v=625">按章节查行动与藏点 <span aria-hidden="true">↗</span></a>';
    drawer.innerHTML=title+tabs+phases+dynamic+travelMode+sizes+types+currentList+(mode==='floor'?EncounterChoices.panel(active):'')+retry+(msg?'<p class="modelNotice3d" role="status">'+esc(msg)+'</p>':'')+
     '<div class="foeCount3d">'+esc(sourceName())+'　'+active.length+' / '+rows.length+' 处</div><p>'+esc(description)+'标记表示可能出现的位置。</p>'+
     observation+(list||'<p class="foeEmpty3d">'+esc(empty)+'</p>')+

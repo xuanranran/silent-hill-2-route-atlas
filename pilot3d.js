@@ -178,7 +178,7 @@ window.AtlasPilot=(()=>{
    const anchor=host.anchor();
    const pick=root.querySelector('.foeDetail3d.locked:not([hidden]) [data-hide-site][aria-pressed="true"]');
    const site=pick&&anchor.includes('-foe-')?'&hide='+(Number(pick.dataset.hideSite)+1):'';
-   const href='https://xuanranran.github.io/silent-hill-2-route-atlas/?v=624'+(state.ng?'&ng=1':'')+site+anchor;
+   const href='https://xuanranran.github.io/silent-hill-2-route-atlas/?v=625'+(state.ng?'&ng=1':'')+site+anchor;
    try{
     if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(href);notice('已复制当前 3D 地图链接');return}
    }catch{}

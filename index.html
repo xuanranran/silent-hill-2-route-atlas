@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-release="6.2.4">
+<html lang="zh-CN" data-release="6.2.5">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111a19"><title>寂静岭 2 · 南谷行路图册</title>
@@ -7,7 +7,7 @@
 /* This small index is generated from the route and map tables. Start the
    correct paper while the browser is reading the atlas, even on deep links. */
 (()=>{
- if(location.protocol==='file:')return;
+ if(location.protocol==='file:'||/^#walk-\d+/.test(location.hash))return;
  const printed=document.createElement('link');
  printed.rel='preload';printed.as='font';printed.type='font/woff2';printed.crossOrigin='anonymous';
  printed.href='assets/fonts/AtlasMapPrinted.woff2';document.head.append(printed);
@@ -33,6 +33,39 @@
   const l=document.createElement('link');
   l.rel='preload';l.as='image';l.fetchPriority='high';l.href=url;document.head.append(l)
  }
+})();
+</script>
+<script>
+/* Only a 3D deep link starts this path. Keep paper visits light. */
+(()=>{
+ if(!/^https?:$/.test(location.protocol))return;
+ const match=/^#walk-(\d+)(?:-(\d+|r|b[123]|g[12]|garage|s[A-Za-z0-9]+))?(?=-|$)/.exec(location.hash);
+ if(!match)return;
+ const groups=['road','woodside','bluecreek','hill','hospital','hospital-ow','fog','return','history','prison','labyrinth','lake','hotel','hotel-ow','final'];
+ const chapter=groups[[11,24,33,37,54,68,71,72,73,87,102,103,125,129,130].findIndex(n=>+match[1]<=n)];
+ if(!chapter||+match[1]<1)return;
+ const key=match[1]+(match[2]?'-'+match[2]:'');
+ const mark=/-((?:node|step|pin|foe|stop))-(\d+)/.exec(location.hash);
+ const where={stack:location.hash.endsWith('-stack'),world:location.hash.endsWith('-world')};
+ if(mark)where[mark[1]]=+mark[2]-1;
+ const preload=(path,type='script')=>{
+  const el=document.createElement('link');el.rel='preload';el.as=type;el.href=path;document.head.append(el)
+ };
+ const boot=window.AtlasBoot={};
+ // Start the decoder without waiting for the paper reader's large tables.
+ for(const n of ['scene3d','figure-stage']){
+  const name=n+'.js';
+  boot[name]=new Promise(resolve=>{
+   const el=document.createElement('script');
+   el.fetchPriority='high';el.src=name+'?v=625';el.async=true;
+   el.onload=()=>{resolve(true);if(location.hash.startsWith('#walk-'))window.SceneAtlas?.early(key,where)};
+   el.onerror=()=>{el.remove();resolve(false)};
+   document.head.append(el)
+  })
+ }
+ preload('assets/3d/'+chapter+'.js?v=624');
+ if(['road','hill','return','fog'].includes(chapter))preload('assets/world/'+(chapter==='fog'?'night':'day')+'.js?v=624');
+ for(const item of ['walk.js?v=625','wayfinder.js?v=610','study-index.js?v=624','behaviour.js?v=624','study.js?v=624','patrol.js?v=624','nurse3d.js?v=624'])preload(item);
 })();
 </script>
 <link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=570"><style>/* The same two mode tabs stay next to the map title on paper and in 3D. */
@@ -217,5 +250,5 @@
   <select id="modelSpeed" aria-label="立体路线播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
  </div>
 </dialog>
-<script src="data.js?v=624"></script><script src="routes.js?v=624"></script><script src="flow.js?v=560"></script><script src="threats.js?v=624"></script><script src="stops.js?v=530"></script><script src="details.js?v=611"></script><script src="field.js?v=530"></script><script src="blockades.js?v=540"></script><script src="map-icons.js?v=611"></script><script src="gestures.js?v=560"></script><script src="room-nav.js?v=560"></script><script src="inside.js?v=610"></script><script src="parkpaths.js?v=560"></script><script src="south.js?v=610"></script><script src="app.js?v=624"></script>
+<script src="data.js?v=624"></script><script src="routes.js?v=624"></script><script src="flow.js?v=560"></script><script src="threats.js?v=624"></script><script src="stops.js?v=530"></script><script src="details.js?v=611"></script><script src="field.js?v=530"></script><script src="blockades.js?v=540"></script><script src="map-icons.js?v=611"></script><script src="gestures.js?v=560"></script><script src="room-nav.js?v=560"></script><script src="inside.js?v=610"></script><script src="parkpaths.js?v=560"></script><script src="south.js?v=610"></script><script src="app.js?v=625"></script>
 </body></html>

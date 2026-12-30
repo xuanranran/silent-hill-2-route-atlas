@@ -89,14 +89,14 @@ footer{color:var(--sub);border-top:1px solid #30493f;margin-top:10px;padding:22p
 </style>
 </head>
 <body>
-<header><strong>南谷行路图册</strong><nav><a href="guide3d.html?v=624">‹ 3D 路线目录</a><a href="index.html?v=624">回地图</a><a href="rooms.html?v=624">室内图与收藏</a></nav></header>
+<header><strong>南谷行路图册</strong><nav><a href="guide3d.html?v=625">‹ 3D 路线目录</a><a href="index.html?v=625">回地图</a><a href="rooms.html?v=625">室内图与收藏</a></nav></header>
 <main>
 <h1>敌人行动与藏点</h1>
 <p class="headnote">打开 3D 地图，敌人会在活动范围内自主行走。选择「地图定位」近看单只，或点「查看藏点」检查可能的伏击位置。</p>
 <section class="samples" aria-label="直接查看">
- <a href="index.html?v=624#walk-8-smusic"><svg viewBox="0 0 80 58" stroke="currentColor" aria-hidden="true"><path stroke="#7b9288" d="M5 6H74V52H5V6M25 16h7v25h-7zM47 16h7v25h-7z"/><path stroke-dasharray="4 5" d="M15 42V12H40V45H65V12"/><circle cx="15" cy="42" r="4" fill="#233a30"/><path d="m59 18 6-6 6 6"/></svg><div><b>妙乐唱片店 · 巡逻</b><small>进入室内图，观察货架之间的走动</small></div><span>↗</span></a>
- <a href="index.html?v=624#walk-70-foe-962"><svg viewBox="0 0 80 58" stroke="#ffbe95" aria-hidden="true"><path stroke="#81978d" d="M7 14V6H74V26M7 30V52H31V41M47 41V52H74V36M21 19H37V33H21Z"/><g fill="#bf754c"><circle cx="14" cy="15" r="4"/><circle cx="66" cy="17" r="4"/><circle cx="19" cy="44" r="4"/><circle cx="60" cy="43" r="4"/></g></svg><div><b>汉堡店后院 · 人偶</b><small>里世界　4 个候选藏点</small></div><span>↗</span></a>
- <a href="index.html?v=624#walk-61"><svg viewBox="0 0 80 58" stroke="currentColor" aria-hidden="true"><path stroke="#7b9288" d="M6 20V6H73V51H10V42M27 21H54V38H27Z"/><path stroke-dasharray="5 4" d="M16 33V14H64V44H16V33"/><path d="m35 8 8 6-8 6M44 38l-8 6 8 6"/><circle cx="16" cy="33" r="4" fill="#233a30"/></svg><div><b>里世界医院 · 护士</b><small>在二楼走廊来回走动</small></div><span>↗</span></a>
+ <a href="index.html?v=625#walk-8-smusic"><svg viewBox="0 0 80 58" stroke="currentColor" aria-hidden="true"><path stroke="#7b9288" d="M5 6H74V52H5V6M25 16h7v25h-7zM47 16h7v25h-7z"/><path stroke-dasharray="4 5" d="M15 42V12H40V45H65V12"/><circle cx="15" cy="42" r="4" fill="#233a30"/><path d="m59 18 6-6 6 6"/></svg><div><b>妙乐唱片店 · 巡逻</b><small>进入室内图，观察货架之间的走动</small></div><span>↗</span></a>
+ <a href="index.html?v=625#walk-70-foe-962"><svg viewBox="0 0 80 58" stroke="#ffbe95" aria-hidden="true"><path stroke="#81978d" d="M7 14V6H74V26M7 30V52H31V41M47 41V52H74V36M21 19H37V33H21Z"/><g fill="#bf754c"><circle cx="14" cy="15" r="4"/><circle cx="66" cy="17" r="4"/><circle cx="19" cy="44" r="4"/><circle cx="60" cy="43" r="4"/></g></svg><div><b>汉堡店后院 · 人偶</b><small>里世界　4 个候选藏点</small></div><span>↗</span></a>
+ <a href="index.html?v=625#walk-61"><svg viewBox="0 0 80 58" stroke="currentColor" aria-hidden="true"><path stroke="#7b9288" d="M6 20V6H73V51H10V42M27 21H54V38H27Z"/><path stroke-dasharray="5 4" d="M16 33V14H64V44H16V33"/><path d="m35 8 8 6-8 6M44 38l-8 6 8 6"/><circle cx="16" cy="33" r="4" fill="#233a30"/></svg><div><b>里世界医院 · 护士</b><small>在二楼走廊来回走动</small></div><span>↗</span></a>
 </section>
 <section class="tools" aria-label="筛选">
  <div class="filters"><input id="search" aria-label="搜索地点、敌人或藏点" type="search" placeholder="搜索地点、房号、敌人或藏点"><select id="chapter" aria-label="章节"></select><select id="species" aria-label="敌人"></select><button id="clear" type="button">重置</button></div>
@@ -137,16 +137,16 @@ function refresh(clear=false){
  el('results').textContent=matches.length+' 条行动记录';
  const rows=matches.slice(page*limit,page*limit+limit);
  el('list').innerHTML=rows.map(r=>{
-  const href='index.html?v=624'+r.href;
+  const href='index.html?v=625'+r.href;
   const tags=r.flags.filter(k=>k!=='有移动'||r.flags.length===1).map(k=>'<span data-k="'+k+'">'+(k==='藏点'?r.hides+' 个藏点':k)+'</span>').join('');
   return '<article class="row"><div><small>'+safe(r.chapter+'　'+evidence.chapters[r.chapter]+(r.area&&!r.leg.includes(r.area)?'　/　'+r.area:''))+'</small><b>'+safe(r.leg)+'</b></div>'+
    '<div><b>'+safe(r.name)+'</b><small>'+safe(r.place)+'</small><div class="flags">'+tags+'</div></div>'+
    '<div class="copy">'+safe(r.text)+'</div><div class="actions"><a class="view" href="'+href+'">地图定位　↗</a>'+
-   (r.second?'<a href="index.html?v=624'+r.second+'">'+(r.world?'室内图':'大地图')+'</a>':'')+
+   (r.second?'<a href="index.html?v=625'+r.second+'">'+(r.world?'室内图':'大地图')+'</a>':'')+
    (r.count?'<a href="'+href+'-model">动作库 '+r.count+'</a>':'')+'</div></article>'
  }).join('')||'<div class="empty">没有符合条件的记录。可以清空搜索或切换章节。</div>';
  el('prev').disabled=page===0;el('next').disabled=page+1>=pages;el('count').textContent=(page+1)+' / '+pages;
- const args=new URLSearchParams({v:'624'});if(mode!=='全部')args.set('kind',mode);if(chapter.value)args.set('chapter',chapter.value);if(species.value)args.set('species',species.value);if(search.value)args.set('find',search.value);if(page)args.set('p',String(page+1));
+ const args=new URLSearchParams({v:'625'});if(mode!=='全部')args.set('kind',mode);if(chapter.value)args.set('chapter',chapter.value);if(species.value)args.set('species',species.value);if(search.value)args.set('find',search.value);if(page)args.set('p',String(page+1));
  try{history.replaceState(null,'','?'+args)}catch{}
 }
 function turn(d){page+=d;refresh();window.scrollTo({top:document.querySelector('.tools').offsetTop,behavior:'instant'})}

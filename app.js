@@ -354,6 +354,7 @@ function syncBlockades(){
  btn.title=enabled?'查看'+title+'标记与通行说明':'已隐藏通行标记，点击查看说明或恢复显示'
 }
 function drawBase(force=false){
+ if(paperPending)return;
  Evidence.controls();
  ParkPaths.mount();South.mount();
  syncBlockades();
@@ -449,12 +450,17 @@ function drawBase(force=false){
   if(l.text==='∜')text.setAttribute('aria-label','正在等你…')
  }
 }
+// A direct 3D link has no visible paper underneath. Defer its request,
+// label placement and resource icons until someone actually returns.
+let paperPending=false,delayPaper=false;
 function setBase(keepPark=false){
  if(!keepPark){ParkPaths.clear();South.reset()}
  RoomNav.cancel(false);resetGesture();manualCamera=keepPark&&!!ParkPaths.active();
  mi=M[MapIcons.full()?state.mapKey:isRoute()?sheet().mid:selected?.map]||null;
  $('portals').hidden=original||!isRoute()||!sheet().gates?.length;
  $('native').style.display=mi?'':'none';$('paper').classList.toggle('schema',!mi);
+ paperPending=delayPaper;
+ if(paperPending)return;
  const art=$('art');if(mi){$('clip').setAttribute('height',mi.height);art.setAttribute('height',mi.sourceHeight||mi.height);if(art.getAttribute('href')!==mi.image)art.setAttribute('href',mi.image)}
  $('original').hidden=!mi;$('original').textContent=original?'恢复标注':mi?.reconstruction?'看底图':'看原图';$('original').setAttribute('aria-pressed',String(original));
  drawBase()
@@ -543,6 +549,7 @@ function draw(){
  mainMotion.clear();projectFrame(false)
 }
 function projectFrame(live){
+ if(paperPending)return;
  // The legend can wrap or shrink after changing sheets. Read the live
  // viewport once before writing to the SVG, even during a fast handoff.
  const previousSize=frameSize;
@@ -1186,7 +1193,9 @@ function go(i,part=0,explicit=false,side=false){
  state.part=Number.isInteger(part)&&part>0&&part<=(plates[state.i].continuations?.length||0)?part:0;
  MapIcons.chooseRoute(explicit);
  original=false;fraction=0;waiting=0;previous=null;
- setBase();renderUI();fit();persist();syncLink()
+ setBase();
+ if(!paperPending){renderUI();fit()}
+ persist();syncLink()
 }
 function advance(by){
  if(garageMode){stop();go(state.i===33&&by>0?34:state.i);return}
@@ -1477,11 +1486,14 @@ const FloorTour=(()=>{
   }
   if(spot?.step>=0)zoomLeg(spot.step)
  }
- async function chapter(key){
+ async function chapter(key,where){
+  const warm=asset('scene3d.js').then(()=>opened()&&SceneAtlas.early(key,where));
+  asset('figure-stage.js').then(()=>opened()&&window.SceneAtlas?.early(key,where)).catch(()=>{});
   const group=chapters.get(Number(key.split('-')[0]));
   if(!group)throw Error('缺少这段的章节');
   const area=({road:'day',hill:'day',return:'day',fog:'night'})[group];
-  await Promise.all([asset('assets/3d/'+group+'.js'),area&&asset('assets/world/'+area+'.js')]);
+  await Promise.all([warm,asset('assets/3d/'+group+'.js'),area&&asset('assets/world/'+area+'.js')]);
+  if(area&&opened())SceneAtlas.warmTerrain(area,SceneAtlas.prediction(key,where));
   return window.WALK_FLOORS[group]
  }
  // One building route for the street entrance, floor picker and room cards.
@@ -1548,12 +1560,22 @@ const FloorTour=(()=>{
  }
  function asset(name){
   if(cache.has(name))return cache.get(name);
+  const early=window.AtlasBoot?.[name];
+  if(early){
+   delete window.AtlasBoot[name];
+   const job=early.then(ok=>{
+    if(ok)return true;
+    cache.delete(name);return asset(name)
+   });
+   cache.set(name,job);return job
+  }
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
    const versions=Object.fromEntries(['scene3d.js','pilot3d.js','studio3d.js','walk.js','enemy3d.js','pilot3d.css','pins3d.js','wayfinder.js','wayfinder.css'].map(k=>[k,'610']));
    const updated=['scene3d.js','pilot3d.js','studio3d.js','walk.js','building.js','pins3d.js','pilot3d.css'].includes(name)||name.startsWith('assets/world/');
    const version=updated||['enemy3d.js','nurse3d.js','figure-stage.js','behaviour.js','study-index.js','study.js','study.css','patrol.js'].includes(name)||name.startsWith('assets/3d/')?'624':versions[name]||'600';
-   const url=name+'?v='+version;
+   const fast=['scene3d.js','walk.js','figure-stage.js','enemy3d.js','pieces3d.js','pilot3d.js','studio3d.js'].includes(name);
+   const url=name+'?v='+(fast?'625':version);
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
    node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};
@@ -1561,7 +1583,21 @@ const FloorTour=(()=>{
   });
   cache.set(name,task);return task
  }
- function modules(){return Promise.all(['study-index.js','behaviour.js','study.css','pins3d.js','walk.css','pieces3d.js','figures3d.js','figure-stage.js','scene3d.js','pilot3d.js','pilot3d.css','wayfinder.js','wayfinder.css','studio3d.js','enemy3d.js','belt3d.js'].map(asset)).then(()=>Promise.all(['study.js','nurse3d.js'].map(asset))).then(()=>asset('patrol.js'))}
+ const chained=['study-index.js','behaviour.js','study.js','nurse3d.js','patrol.js'];
+ function modules(){
+  // Dependency-free drawing modules can execute as soon as they arrive.
+  // Only the motion definitions need ordered evaluation.
+  if(!window.AtlasBoot&&location.protocol!=='file:'){
+   for(const name of chained.slice(2)){
+    if(cache.has(name))continue;
+    const hint=document.createElement('link');hint.rel='preload';hint.as='script';
+    hint.href=name+'?v=624';document.head.append(hint)
+   }
+  }
+  const motion=Promise.all(chained.slice(0,2).map(asset))
+   .then(()=>Promise.all(['study.js','nurse3d.js'].map(asset))).then(()=>asset('patrol.js'));
+  return Promise.all([motion,...['scene3d.js','figure-stage.js','study.css','pins3d.js','walk.css','pieces3d.js','figures3d.js','pilot3d.js','pilot3d.css','wayfinder.js','wayfinder.css','studio3d.js','enemy3d.js','belt3d.js'].map(asset)])
+ }
  function bookmark(key,spot){
   const extra=spot?.foe>=0?'-foe-'+(spot.foe+1)+(spot.slot!=null?'-at-'+spot.slot:''):spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.node>=0?'-node-'+(spot.node+1):spot?.step>0?'-step-'+(spot.step+1):'';
   const detail=key==='54'&&spot?.ward?'-ward-'+spot.ward:'';
@@ -1585,6 +1621,11 @@ const FloorTour=(()=>{
   if(!opened())return;
   document.querySelector('body>main').before($('atlasBar'));
   serial++;clearTimeout(bookmarkTimer);window.WalkView?.close();frame.close();delete frame.dataset.anchor;
+  window.SceneAtlas?.cancelOpening();
+  if(paperPending){
+   // flat() may immediately select a different sheet. Let it win first.
+   queueMicrotask(()=>{if(paperPending&&!opened()){setBase();renderUI();fit();syncLink()}})
+  }
   if(restore)try{history.replaceState(history.state,'',source||location.pathname+location.search)}catch{}
   if(opener?.isConnected)opener.focus({preventScroll:true});
   opener=null;source='';window.AtlasUI?.refresh();resumeFlow()
@@ -1648,7 +1689,7 @@ const FloorTour=(()=>{
   $('walkBody').hidden=true;bookmark(key,where);
   window.WALK_FLOORS??=Object.create(null);
   try{
-   await Promise.all([modules(),asset('walk.js'),chapter(key)]);
+   await Promise.all([modules(),asset('walk.js'),chapter(key,where)]);
    if(ticket!==serial||!opened())return;
    load.hidden=true;$('walkBody').hidden=false;
    window.WalkView.open(window.WALK_FLOORS[name],key,where)
@@ -1681,13 +1722,20 @@ const FloorTour=(()=>{
   const part=branch?1:Math.max(0,+m[2]||0);
   if(Building.opened())Building.leave(false);
   if(RoomGuide.opened())RoomGuide.leave(false);
-  go(i,part,false,garage);
+  delayPaper=true;
+  try{go(i,part,false,garage)}finally{delayPaper=false}
   const key=branch||roof||yard||garage||place?m[1]+'-'+m[2]:code(i,state.part);
   const where=m[3]&&+m[4]>0?{[m[3]]:+m[4]-1,slot:m[5]==null?null:+m[5]}:null;
   if(studio&&where?.foe>=0){where.studio=true;where.look=studio[1]}
   open(key,ward?{...where,ward:+ward[1]}:wide?{...where,world:true}:stack?{...where,stack:true}:where);
   return true
  }
+ const arm=()=>{
+  if(opened()||location.protocol==='file:'||navigator.connection?.saveData)return;
+  const entry=target();if(!entry)return;
+  asset('scene3d.js').then(()=>window.SceneAtlas?.early(entry.key,entry.where)).catch(()=>{})
+ };
+ button.addEventListener('pointerdown',arm,{passive:true});
  $('wardShortcut').onclick=()=>open('54',{ward:2});
  button.onclick=()=>{
   if(opened())return;

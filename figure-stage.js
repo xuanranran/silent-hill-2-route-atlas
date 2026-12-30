@@ -184,17 +184,35 @@ window.FigureStage=(()=>{
   info.onLost=null;canvas.remove();canvas.width=canvas.height=1;
   if(!info.lost&&!idleCanvases.has(info.role))idleCanvases.set(info.role,canvas)
  }
- function context(canvas,map=false){
+ function linkFigure(canvas,map){
   const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:false,antialias:!map||!matchMedia('(pointer: coarse)').matches,depth:true,powerPreference:map?'low-power':'high-performance',preserveDrawingBuffer:true});
   if(!gl)return null;
   const program=gl.createProgram();
   function mount(src,type){
    const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);
-   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
    gl.attachShader(program,shader);gl.deleteShader(shader)
   }
   mount(vertex,gl.VERTEX_SHADER);mount(fragment,gl.FRAGMENT_SHADER);
   gl.linkProgram(program);
+  return {gl,program}
+ }
+ // Do not block the map while linking a second, independent WebGL context.
+ async function background(canvas,valid){
+  const slot=linkFigure(canvas,true);
+  if(!slot)return null;
+  const {gl,program}=slot,ext=gl.getExtension('KHR_parallel_shader_compile');
+  try{
+   if(ext){
+    while(valid()&&!gl.isContextLost()&&!gl.getProgramParameter(program,ext.COMPLETION_STATUS_KHR))
+     await new Promise(done=>requestAnimationFrame(done))
+   }
+   if(!valid()||gl.isContextLost()){gl.deleteProgram(program);return null}
+   return context(canvas,true,slot)
+  }catch(error){gl.deleteProgram(program);throw error}
+ }
+ function context(canvas,map=false,slot=linkFigure(canvas,map)){
+  if(!slot)return null;
+  const {gl,program}=slot;
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
   gl.clearColor(0,0,0,0);
@@ -322,7 +340,6 @@ window.FigureStage=(()=>{
    const link=(kind,src)=>{
     const shader=gl.createShader(kind);
     gl.shaderSource(shader,src);gl.compileShader(shader);
-    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
     gl.attachShader(worldProgram,shader);gl.deleteShader(shader)
    };
    link(gl.VERTEX_SHADER,"#version 300 es\nprecision highp float;\nprecision highp int;\nlayout(location=0) in vec3 point;\nlayout(location=1) in vec2 kind;\nuniform vec4 orbit,lens;\nuniform float wallStage,heightFactor,depthShift;\nuniform int openGate,upper,alley;\nconst bool world=false;uniform bool fineAxis;\nout highp float trimPlane;\nvoid main(){\n vec3 q=point;\n int m=int(kind.x+.5);\n float seed=kind.y/255.;\n bool hiddenPart=(m==74&&alley==1)||(m==75&&alley!=1);\n\n   trimPlane=-1.;\n   if(m>=300){\n    if(!world&&heightFactor<.99){\n     if(m==302)trimPlane=q.z-heightFactor*320.+.8;\n     else q.z=min(q.z,heightFactor*320.-.75);\n    }\n\n    m=(m==301?201:m==302?202:200);seed=0.;\n   }else if(m>=128){\n    int code=m-128;\n    if(!world)q*=fineAxis?.125:.5;\n   \n    if(!world&&code>=64&&code<96&&heightFactor<.99)trimPlane=q.z-heightFactor*320.+.85;\n    if(code>=96)hiddenPart=hiddenPart||(code<112?openGate==2:openGate!=2);\n\n    seed=0.;m=(code>=64&&code<96)?203:200;\n   }\n   if(!world&&m==28&&kind.y>=1.&&kind.y<=15.){\n    if(openGate==2)hiddenPart=true;\n    int part=int(kind.y+.5);\n    m=part>=7?49:part==5?16:11;\n    if(part>=7)seed=float(45+((part*59)%112))/255.;\n    else seed=float(part==1?48:part==2?68:part==3?52:part==4?74:part==5?153:72)/255.;\n   }\n   if(!world&&m==68&&kind.y>=10.){\n    int detail=int(kind.y+.5);\n    if(detail>=30){\n     if(detail!=38&&heightFactor<.99&&q.z>8.)q.z=min(q.z,320.*heightFactor);\n     if((detail==38||detail==42||detail==43)&&heightFactor<.99)hiddenPart=true;\n     m=detail==32?11:detail==41?49:detail==39||detail==43?73:detail==35?16:detail==37?41:16;\n     seed=float(detail==30?194:detail==31?203:detail==32?70:detail==33?195:detail==34?199:detail==35?154:detail==36?197:detail==37?25:detail==38?196:detail==41?83:detail==42?200:156)/255.;\n    }\n    if(detail<30){\n     if(heightFactor<.99)q.z*=.47+.49*heightFactor;\n     m=detail==10||detail==11?11:detail==14||detail==15?41:detail==20?49:16;\n     seed=float(detail==10?72:detail==11?69:detail==12?155:detail==13?74:detail==14?28:detail==15?25:detail==16?200:detail==17?198:detail==18?195:detail==20?100:detail==22?37:detail==23?35:70)/255.;\n    }\n   }\n   if(!world&&m==68&&kind.y>0.5&&kind.y<10.){\n    float layer=kind.y;\n    float above=layer<1.5?0.:layer<2.5?2.:layer<3.5?1.:layer<4.5?3.:layer<5.5?5.:6.;\n    if(heightFactor<.99&&q.z>2.5)q.z=min(q.z,heightFactor*320.+above);\n   }\n   if(!world&&m==29&&(heightFactor<.99||orbit.z>.955))hiddenPart=true;\n   if(m>=80&&m<92){\n    int level=(m-80)/6+1,part=(m-80)%6;\n    hiddenPart=hiddenPart||upper!=level;\n    m=part==0?13:part==1?62:part==2?30:part==3?32:part==4?9:17;\n   }else if(world){\n    // Joined shop walls use street-relative height. Keep the vertex's\n    // support height through both colour and shadow passes. The 5 trim\n    // categories are multiplexed only on measured rooms inside city tiles.\n    if(m==72){m=29;hiddenPart=heightFactor<.99||orbit.z>.955;}\n    if(kind.y>=1.&&kind.y<=206.&&((m>=25&&m<=32)||(m>=37&&m<=39)||m==50||m==51||m==57)){\n     float surface=(kind.y-128.)*5.;\n     if(heightFactor<.99)q.z=min(q.z,surface+heightFactor*320.);\n     if(m>=25&&m<=29){seed=float(m-25+208)/255.;m=32;}\n     else if(m==32||(m>=37&&m<=39))seed=0.;\n    }\n   }else if(m>=25&&m<=27){\n    if(heightFactor<.99)q.z=min(q.z,heightFactor*320.);\n   }else if(((m>=29&&m<40)||m==50||m==51)&&q.z>0.){\n    if(heightFactor<.99)q.z=min(q.z,heightFactor*320.);\n   }\n   // Measured furniture, appliances and supplies keep their own height\n   // regardless of dye, wall cut or camera pitch. Only vegetation is\n   // lowered at the dedicated cut, never a fixture sharing its colour.\n   else if((m==52||m==53)&&q.z>0.&&seed>0.&&heightFactor<.30)q.z*=min(1.,.16+heightFactor*2.8);\n\n float x=dot(q.xy,orbit.xy),y=dot(q.xy,vec2(-orbit.y,orbit.x));\n float front=y*orbit.w+q.z*orbit.z;\n gl_Position=vec4(lens.xy+vec2(x,y*orbit.z-q.z*orbit.w)*lens.zw,-(front+depthShift+(m==203?.46:0.))/34000.,1.);\n if(hiddenPart||(m==42&&openGate==1)||(m==43&&openGate==2)||(wallStage>=2.&&m>=33&&m<=34)||(wallStage>=3.&&m>=35&&m<=36))gl_Position=vec4(-2.5,-2.5,-2.,1.);\n }");
@@ -342,7 +359,7 @@ window.FigureStage=(()=>{
    gl.bindBuffer(gl.ARRAY_BUFFER,leaves);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
    gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);
    gl.bindVertexArray(null);
-   const snapshot={w:0,h:0,surface:null,gate:null,key:''};
+   const snapshot={w:0,h:0,surface:null,gate:null,key:'',stamp:null};
    function paint(frame){
     gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tex);
     const {geometry,hardware,w,h,lens,leafLens,c,s,t,u,k,ward,gate,upper,alley,height,clockRoom}=frame;
@@ -368,7 +385,10 @@ window.FigureStage=(()=>{
      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geometry.i,gl.STATIC_DRAW)
     }
     const groups=geometry.ranges,width=geometry.i.BYTES_PER_ELEMENT,fmt=width===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
-    if(groups?.length>17){
+    if(frame.visible){
+     const spans=frame.visible;
+     for(let i=0;i<spans.length;i+=2)gl.drawElements(gl.TRIANGLES,spans[i+1],fmt,spans[i]*width)
+    }else if(groups?.length>17){
      for(let j=17;j+9<groups.length;j+=10){
       if(groups[j+8]&&!(groups[j+8]&(clockRoom||1)))continue;
       gl.drawElements(gl.TRIANGLES,groups[j+1],fmt,groups[j]*width)
@@ -377,7 +397,13 @@ window.FigureStage=(()=>{
     if(hardware?.length){
      gl.bindVertexArray(doors);
      if(hardware!==snapshot.gate){
-      gl.bindBuffer(gl.ARRAY_BUFFER,leaves);gl.bufferData(gl.ARRAY_BUFFER,hardware,gl.DYNAMIC_DRAW)
+      gl.bindBuffer(gl.ARRAY_BUFFER,leaves);
+      const hw=frame.doors;
+      if(hw?.prior&&snapshot.stamp===hw.prior){
+       for(const [from,count]of hw.changes)if(count)gl.bufferSubData(gl.ARRAY_BUFFER,from*4,hardware,from,count)
+      }else gl.bufferData(gl.ARRAY_BUFFER,hardware,gl.DYNAMIC_DRAW);
+      snapshot.stamp=hw?.stamp;
+
      }
      gl.uniform1f(loc.depthShift,-(geometry.x*s+geometry.y*c)*u);
      gl.uniform4fv(loc.lens,leafLens);gl.drawArrays(gl.TRIANGLES,0,hardware.length/5)
@@ -599,5 +625,10 @@ window.FigureStage=(()=>{
    }
   }}}catch(e){v.refs--;if(v===current)current=null;throw e}
  }
- return {context,model,acquire,bindPlate,take,give}
+ function owner(canvas,onLost){
+  const meta=roles.get(canvas);
+  if(!meta||meta.lost)return false;
+  meta.onLost=onLost;return true
+ }
+ return {context,background,model,acquire,bindPlate,take,give,owner}
 })();

@@ -40,7 +40,9 @@ window.LocalPieces=(()=>{
  function unpack(img,meta){
   const canvas=document.createElement('canvas'),{n,lo,points:count,tiles}=meta;
   const width=canvas.width=img.naturalWidth,height=canvas.height=img.naturalHeight;
-  const ctx=canvas.getContext('2d');
+  // This canvas is only read back, never composited. Keep it on the CPU
+  // so decoding one actor does not wait for all previous GPU submissions.
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(img,0,0);
   const pixels=ctx.getImageData(0,0,width,height).data;
   canvas.width=canvas.height=1;

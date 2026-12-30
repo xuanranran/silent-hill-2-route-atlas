@@ -751,11 +751,7 @@ function readLocalScene(id){
     const Type=count<65536?Uint16Array:Uint32Array,offset=8*count+Type.BYTES_PER_ELEMENT*len;
     const tail=buffer.byteLength-offset;
     if(tail!==w*h*2&&tail!==w*h*6)throw fail();
-    const surface=tail===w*h*6?new Uint8Array(buffer,offset+w*h*2,w*h*4):null;
-    const item={id,meta,x,y,surface,vertices:new Uint8Array(buffer,0,count*8),index:new Type(buffer,count*8,len),size:buffer.byteLength,shade:new Uint8Array(buffer,offset,2*w*h)};
-    cache.set(id,item);
-    let size=0;
-    for(const [k,chunk]of [...cache].reverse()){size+=chunk.size;if(size>96000000&&k!==id)cache.delete(k)}
+    const item=remember(fromBuffer(id,meta,buffer));
     resolve(item)
    }catch(e){reject(e)}finally{pending.delete(id)}
   };
@@ -765,14 +761,236 @@ function readLocalScene(id){
  });
  return entry.promise
 }
-function file(id){
- if(cache.has(id)){
-  const v=cache.get(id);cache.delete(id);cache.set(id,v);return Promise.resolve(v)
+// Read the unchanged offline-compatible packets as data, never as executable
+// script. Decode bounded chunks as they arrive and transfer the final buffer.
+function packetWorker(){
+ const running=new Map();
+ const malformed=()=>{throw new Error('场景数据不完整')};
+ function bytes(s){
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);
+  const b=atob(s),v=new Uint8Array(b.length);
+  for(let i=0;i<b.length;i++)v[i]=b.charCodeAt(i);
+  return v
  }
- if(pending.has(id))return pending.get(id).promise;
- if(!/^[A-Za-z0-9_-]+$/.test(id))return Promise.reject(fail());
- return readLocalScene(id)
+ async function read(id,url,signal,priority){
+  const response=await fetch(url,{signal,priority,cache:'force-cache',mode:'same-origin',credentials:'same-origin'});
+  if(!response.ok||!response.body)throw Error('HTTP '+response.status);
+  const reader=response.body.getReader(),decoder=new TextDecoder();
+  const lead="'use strict';\nwindow.SceneAtlas.register("+JSON.stringify(id)+",";
+  let meta,tail='',closed=false,amount=0;
+  const encoded=new ReadableStream({
+   async pull(controller){
+    for(;;){
+     const {done,value}=await reader.read();
+     if(done){
+      if(!meta||!closed||!/^',1\);\s*$/.test(tail))malformed();
+      controller.close();return
+     }
+     amount+=value.length;if(amount>15500000)malformed();
+     tail+=decoder.decode(value,{stream:true});
+     if(!meta){
+      const cut=tail.indexOf("],'");
+      if(cut<0){if(tail.length>65536)malformed();continue}
+      if(!tail.startsWith(lead)||cut>65536)malformed();
+      meta=JSON.parse(tail.slice(lead.length,cut+1));
+      if(!Array.isArray(meta)||meta[15]!==8||!meta.every(Number.isFinite)||meta[5]*meta[6]>900000||meta[8]>3450000||meta[9]>10800000)malformed();
+      tail=tail.slice(cut+3)
+     }
+     if(closed)continue;
+     const end=tail.indexOf("'");
+     if(end<0&&tail.length<65536)continue;
+     const count=end<0?tail.length-tail.length%4:end;
+     if(count%4)malformed();
+     if(end>=0)closed=true;
+     if(count){
+      controller.enqueue(bytes(tail.slice(0,count)));
+      tail=tail.slice(count);return
+     }
+    }
+   },
+   cancel(){return reader.cancel()}
+  });
+  const inflated=new Response(encoded.pipeThrough(new DecompressionStream('deflate')));
+  const v=await inflated.arrayBuffer();
+  return {meta,data:unpackAtlas(meta,new Uint8Array(v)),amount}
+ }
+ self.onmessage=async({data:{seq,id,url,priority,cancel}})=>{
+  if(cancel){running.get(seq)?.abort();return}
+  const ctl=new AbortController();running.set(seq,ctl);
+  try{
+   const r=await read(id,url,ctl.signal,priority);
+   self.postMessage({seq,...r},[r.data])
+  }catch(e){
+   ctl.abort();self.postMessage({seq,error:e.message||'读取失败'})
+  }finally{running.delete(seq)}
+ }
 }
+// A single decoding worker and one in-flight request per ID. The cache is
+// byte-bounded. Abandon queued or obsolete work before starting a new view.
+const touchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1||Math.min(innerWidth,innerHeight)<=760;
+const lowMemory=Number(navigator.deviceMemory||8)<=4;
+const maxDecoded=(lowMemory?52:touchDevice?72:112)*1024*1024;
+const simultaneous=lowMemory||touchDevice?2:3;
+const streamRequests=new Map(),workerCalls=new Map();
+let laneCount=simultaneous;
+const metrics={reopens:0,frames:0,coalesced:0,hits:0,started:0,completed:0,cancelled:0,fallbacks:0,gpuHits:0,gpuUploads:0,gpuBytes:0,gpuEvictions:0,planned:0};
+let networkWorker=null,streamTimer=0,seqNo=0,retainedBytes=0,protectedId='';
+let supportsStream=/^https?:$/.test(location.protocol)&&!!window.Worker&&!!window.DecompressionStream&&!!window.ReadableStream;
+function stats(){
+ return {...metrics,retainedBytes,cached:cache.size,inflight:workerCalls.size,jobs:streamRequests.size,limit:maxDecoded,worker:supportsStream}
+}
+function remember(item){
+ const {id}=item;
+ if(cache.has(id)){retainedBytes-=cache.get(id).size;cache.delete(id)}
+ while(cache.size&&retainedBytes+item.size>maxDecoded){
+  let k=cache.keys().next().value;
+  if(k===protectedId&&cache.size>1)k=[...cache.keys()][1];
+  retainedBytes-=cache.get(k).size;cache.delete(k)
+ }
+ cache.set(id,item);retainedBytes+=item.size;
+ return item
+}
+function resident(id){
+ const hit=cache.get(id);
+ if(hit){cache.delete(id);cache.set(id,hit);metrics.hits++}
+ return hit
+}
+function fromBuffer(id,meta,buffer){
+ const [,x,y,,,w,h,,count,len]=meta;
+ if(!(buffer instanceof ArrayBuffer)||meta[15]!==8||!Number.isInteger(count)||count<=0||!Number.isInteger(len)||len%3||count>3450000||len>10800000||w*h>900000)throw fail();
+ const Type=count<65536?Uint16Array:Uint32Array,offset=count*8+len*Type.BYTES_PER_ELEMENT;
+ if(buffer.byteLength!==offset+w*h*(meta[16]?2:6))throw fail();
+ return {id,meta,x,y,vertices:new Uint8Array(buffer,0,8*count),index:new Type(buffer,8*count,len),
+  shade:new Uint8Array(buffer,offset,w*h*2),surface:meta[16]?null:new Uint8Array(buffer,offset+w*h*2,w*h*4),size:buffer.byteLength}
+}
+function dropWorker(){
+ if(workerCalls.size||!networkWorker)return;
+ networkWorker.terminate();networkWorker=null
+}
+function stopStreaming(){
+ supportsStream=false;
+ for(const q of [...workerCalls.values()])finishRead(q,{error:'worker'});
+ dropWorker()
+}
+function decoder(){
+ clearTimeout(streamTimer);
+ if(networkWorker)return networkWorker;
+ const src=unpackAtlas.toString()+'\n('+packetWorker.toString()+')();';
+ const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+ try{networkWorker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+ networkWorker.onmessage=({data})=>{
+  const q=workerCalls.get(data.seq);
+  if(q)finishRead(q,data)
+ };
+ networkWorker.onerror=e=>{e.preventDefault();stopStreaming()};
+ networkWorker.onmessageerror=stopStreaming;
+ return networkWorker
+}
+function finishRead(q,r){
+ if(streamRequests.get(q.id)!==q)return;
+ clearTimeout(q.timer);workerCalls.delete(q.seq);streamRequests.delete(q.id);
+ if(q.aborted)q.reject(new DOMException('已切换楼层','AbortError'));
+ else if(r.error){
+  if(q.priority>0)q.reject(fail());
+  else{metrics.fallbacks++;localFile(q.id).then(q.resolve,q.reject)}
+ }else{
+  try{const item=fromBuffer(q.id,r.meta,r.data);metrics.completed++;q.resolve(remember(item))}
+  catch(error){q.reject(error)}
+ }
+ if(!workerCalls.size&&networkWorker)streamTimer=setTimeout(dropWorker,30000);
+ queueMicrotask(pump)
+}
+function pump(){
+ while(workerCalls.size<laneCount){
+  const q=[...streamRequests.values()].filter(q=>!q.running).sort((a,b)=>a.priority-b.priority||a.seq-b.seq)[0];
+  if(!q)return;
+  q.running=true;
+  const group=q.id.includes('__')?'region':'scene';
+  const url=new URL('assets/'+group+'/'+q.id+'.js?v='+version,document.baseURI).href;
+  if(!supportsStream){finishRead(q,{error:'unavailable'});continue}
+  try{
+   const worker=decoder();
+   workerCalls.set(q.seq,q);metrics.started++;
+   worker.postMessage({seq:q.seq,id:q.id,url,priority:q.priority?'low':'high'});
+   q.timer=setTimeout(()=>{
+    if(workerCalls.has(q.seq)){
+     worker.postMessage({seq:q.seq,cancel:true});finishRead(q,{error:'timeout'})
+    }
+   },q.priority?28000:45000)
+  }catch{supportsStream=false;finishRead(q,{error:'startup'})}
+ }
+}
+function cancelStale(needed,softOnly=false){
+ for(const [id,q]of streamRequests){
+  if(needed.has(id)||softOnly&&!q.priority)continue;
+  q.aborted=true;
+  if(q.running)networkWorker?.postMessage({seq:q.seq,cancel:true});
+  finishRead(q,{});metrics.cancelled++
+ }
+}
+function localFile(id){
+ return pending.get(id)?.promise||readLocalScene(id)
+}
+function file(id,priority=0){
+ if(!/^[A-Za-z0-9_-]+$/.test(id))return Promise.reject(fail());
+ const item=resident(id);
+ if(item)return Promise.resolve(item);
+ const job=streamRequests.get(id);
+ if(job){job.priority=Math.min(job.priority,priority);return job.promise}
+ if(pending.has(id)||!supportsStream)return localFile(id);
+ const q={seq:++seqNo,id,priority};
+ q.promise=new Promise((resolve,reject)=>{q.resolve=resolve;q.reject=reject});
+ streamRequests.set(id,q);
+ pump();return q.promise
+}
+// Direct links and navigation use a small itinerary index. Coordinates and
+// visibility still come from the live chapter; hints never select a level.
+const arrivals={"routes":{"25":"BlueCreek_2F","26":"BlueCreek_2F","27":"BlueCreek_3F","28":"BlueCreek_3F","29":"BlueCreek_2F","30":"BlueCreek_2F","31":"BlueCreek_1F","32":"BlueCreek_2F","33":"BlueCreek_1F","130":"Scene_Final","130-1":"Scene_Final","130-2":"Scene_Monologue","130-3":"Scene_Catwalk","130-4":"Scene_UpperLanding","130-5":"Scene_UpperLanding","130-6":"Scene_MaryA","130-7":"Scene_MaryA","130-8":"Scene_MaryB","130-9":"Scene_MaryC","130-10":"Scene_MaryD","69":"Street_Lakeside","70":"Street_Laundry","71":"Street_Laundry","69-ssaveOW":"Place_saveOW_0","69-slakeside":"Place_lakeside_0","70-srvOW":"Place_rvOW_0","70-sburgOW":"Place_burgOW_0","70-sbarOW":"Place_barOW_0","70-slaundry":"Place_laundry_0","71-slaundry":"Place_laundry_0","71-slost":"Place_lost_0","71-stunnel":"Place_tunnel_0","34":"Street_Rosewater","35":"Street_Jack","36":"Street_Nightclub","37":"Street_Grove","34-garage":"Street_Service","34-sbluestairs":"Place_bluestairs_0","34-spark":"Place_park_0","35-sbowl":"Place_bowl_0","35-sgarage":"Place_garage_0","35-sbaldwin":"Place_baldwin_0","35-sjack":"Place_jack_0","35-sflight":"Place_flight_0","35-sroadend":"Place_roadend_0","35-sdoghouse":"Place_doghouse_0","36-sheaven":"Place_heaven_0","36-sheaven2":"Place_heaven_1","36-sdoghouse":"Place_doghouse_0","37-sheaven":"Place_heaven_0","37-sheaven2":"Place_heaven_1","37-smoon":"Place_moon_0","73":"Scene_Historical","73-1":"Scene_Tunnel","73-2":"Scene_HistoryPit","73-3":"Scene_HistoryWell","55":"Hospital_OW_1F","56":"Hospital_OW_2F","57":"Hospital_OW_3F","58":"Hospital_OW_1F","59":"Hospital_OW_3F","60":"Hospital_OW_2F","61":"Hospital_OW_2F","62":"Hospital_OW_3F","63":"Hospital_OW_2F","64":"Hospital_OW_BF","65":"Hospital_OW_BF","66":"Hospital_OW_1F","67":"Hospital_OW_2F","67-1":"Scene_ChaseStairs1","67-2":"Scene_ChaseStairs2","67-3":"Scene_ChaseRun","67-4":"Scene_ChaseRun","68":"Hospital_OW_1F","38":"Hospital_FW_1F","39":"Hospital_FW_1F","40":"Hospital_FW_BF","41":"Hospital_FW_BF","42":"Hospital_FW_2F","43":"Hospital_FW_2F","44":"Hospital_FW_1F","45":"Hospital_FW_2F","46":"Hospital_FW_3F","46-1":"Hospital_FW_2F","46-2":"Hospital_FW_1F","47":"Hospital_FW_1F","48":"Hospital_FW_1F","49":"Hospital_FW_1F","50":"Hospital_FW_2F","51":"Hospital_FW_3F","52":"Hospital_FW_2F","53":"Hospital_FW_3F","53-r":"Hospital_FW_RF","54":"Hospital_FW_3F","126":"LakeviewHotel_FW_3F","127":"LakeviewHotel_FW_2F","128":"LakeviewHotel_FW_BF","129":"LakeviewHotel_FW_EF","104":"LakeviewHotel_OW_GF","105":"LakeviewHotel_OW_1F","106":"LakeviewHotel_OW_1F","107":"LakeviewHotel_OW_2F","108":"LakeviewHotel_OW_2F","109":"LakeviewHotel_OW_2F","110":"LakeviewHotel_OW_3F","111":"LakeviewHotel_OW_2F","112":"LakeviewHotel_OW_1F","113":"LakeviewHotel_OW_GF","114":"LakeviewHotel_OW_1F","115":"LakeviewHotel_OW_GF","115-1":"LakeviewHotel_OW_1F","115-2":"LakeviewHotel_OW_2F","116":"LakeviewHotel_OW_3F","117":"LakeviewHotel_OW_2F","118":"LakeviewHotel_OW_EF","118-1":"LakeviewHotel_OW_EF","118-2":"LakeviewHotel_OW_EF","118-3":"LakeviewHotel_OW_EF","118-4":"LakeviewHotel_OW_EF","119":"LakeviewHotel_OW_EF","120":"LakeviewHotel_OW_BF","120-1":"LakeviewHotel_OW_BF","120-2":"LakeviewHotel_OW_BF","121":"LakeviewHotel_OW_VF","122":"LakeviewHotel_OW_1F","123":"LakeviewHotel_OW_2F","124":"LakeviewHotel_OW_1F","124-1":"LakeviewHotel_OW_2F","125":"LakeviewHotel_OW_3F","88":"Scene_LabEntry","88-1":"Scene_LabBoss","88-2":"Scene_LabBoss","88-3":"Scene_LabBoss","88-4":"Scene_LabBoss","88-5":"Scene_LabBoss","89":"Labyrinth_MainArea","90":"Labyrinth_DisgustPath","91":"Labyrinth_DisgustPath","92":"Labyrinth_DisgustPath","92-1":"Labyrinth_MainArea","93":"Labyrinth_FearPathUp","94":"Labyrinth_FearPathDown","95":"Labyrinth_FearPathUp","96":"Labyrinth_FearPathDown","97":"Labyrinth_FearPathUp","98":"Labyrinth_FearPathDown","99":"Labyrinth_FearPathUp","100":"Labyrinth_FearPathDown","100-1":"Labyrinth_MainArea","101":"Labyrinth_AngerPath","102":"Labyrinth_MainArea","92-b1":"Cube_1","100-b2":"Cube_2","100-b3":"Cube_3","103":"Scene_BurialStairs","103-1":"Scene_LockerLobby","103-2":"Scene_ColdStore","103-3":"Scene_Lake","103-4":"Scene_Crossing","74":"Toluca_Prison_OW_1F_Main","75":"Toluca_Prison_OW_1F_Main","76":"Toluca_Prison_OW_1F_Serpent","76-1":"Toluca_Prison_OW_1F_Serpent","77":"Toluca_Prison_OW_1F_Serpent","78":"Toluca_Prison_OW_1F_Main","79":"Toluca_Prison_OW_2F","80":"Toluca_Prison_OW_2F","80-1":"Toluca_Prison_OW_2F","80-2":"Toluca_Prison_OW_2F","81":"Toluca_Prison_OW_1F_Main","82":"Toluca_Prison_OW_1F_Boar","82-1":"Toluca_Prison_OW_1F_Boar","83":"Toluca_Prison_OW_1F_Boar","83-1":"Toluca_Prison_OW_2F","84":"Toluca_Prison_OW_3F","84-1":"Toluca_Prison_OW_2F","85":"Toluca_Prison_OW_1F_Main","86":"Toluca_Prison_OW_BF","86-1":"Toluca_Prison_OW_BF","87":"Toluca_Prison_OW_1F_Main","87-1":"Scene_Morgue","87-2":"Scene_CellDrop","87-3":"Scene_Lift","72":"Street_Night","72-garage":"Street_Service","72-smotelNight":"Place_motelNight_0","72-sbowl":"Place_bowl_0","72-sparkNight":"Place_parkNight_0","1":"Street_Lookout","2":"Street_Ranch","3":"Street_CarShop","4":"Street_Footpath","5":"Street_Martin","6":"Street_Martin","7":"Street_Neely","8":"Street_Neely","9":"Street_Neely","10":"Street_Neely","11":"Street_Neely","5-sflower":"Place_flower_0","5-smartin":"Place_martin_0","5-sgate":"Place_gate_0","6-smartin":"Place_martin_0","6-scoffee":"Place_coffee_0","6-smartinSt":"Place_martinSt_0","6-smartinSt2":"Place_martinSt_1","7-scoffee":"Place_coffee_0","7-sbar":"Place_bar_0","7-sbar2":"Place_bar_1","8-sbar":"Place_bar_0","8-sbar2":"Place_bar_1","8-smusic":"Place_music_0","8-sbigjay":"Place_bigjay_0","8-spet":"Place_pet_0","8-spet2":"Place_pet_1","8-smarket":"Place_market_0","8-skatz":"Place_katz_0","8-skatz2":"Place_katz_1","9-smusic":"Place_music_0","9-sburger":"Place_burger_0","9-srv":"Place_rv_0","9-ssanders":"Place_sanders_0","9-ssanders2":"Place_sanders_1","10-sbar":"Place_bar_0","10-sbar2":"Place_bar_1","10-smarket":"Place_market_0","10-ssanders":"Place_sanders_0","10-ssanders2":"Place_sanders_1","11-sbar":"Place_bar_0","11-sbar2":"Place_bar_1","11-skatz":"Place_katz_0","11-skatz2":"Place_katz_1","11-scar":"Place_car_0","12":"Woodside_1F","13":"Woodside_2F","14":"Woodside_2F","15":"Woodside_1F","16":"Woodside_1F","17":"Woodside_2F","18":"Woodside_2F","19":"Woodside_2F","20":"Woodside_2F","21":"Woodside_3F","22":"Woodside_1F","23":"Woodside_1F","24":"Woodside_2F","87-g1":"ExtraYardBelow","87-g2":"ExtraYardBelow"},"parts":{"35":{"floors":[[0,"Street_Jack"],[2,"town-motel-0"],[10,"town-motel-1"],[29,"town-motel-0"],[40,"Street_Jack"]],"steps":[0,2,6,12,16,26,35,40,42],"stops":[31]},"37":{"floors":[[0,"Street_Grove"],[30,"town-theater-0"],[58,"town-theater-1"],[82,"town-theater-0"],[90,"Street_Grove"]],"steps":[0,14,19,30,35,45,50,58,71,90,96],"stops":[]},"9":{"floors":[[0,"Street_Neely"],[12,"town-saul-0"]],"steps":[0,9,12,15,23],"stops":[]},"10":{"floors":[[0,"town-saul-0"],[7,"town-saul-1"],[31,"town-saul-2"],[56,"town-saul-0"],[60,"Street_Neely"]],"steps":[0,7,12,18,22,29,33,40,55,65,68,71],"stops":[68]}},"size":{"BlueCreek_1F":[2263,15508],"BlueCreek_2F":[7337,39543],"BlueCreek_3F":[3255,19906],"Cube_1":[25,271],"Cube_2":[23,271],"Cube_3":[13,274],"ExtraYardBelow":[592,4657],"Hospital_FW_1F":[7009,38919],"Hospital_FW_2F":[5004,28086],"Hospital_FW_3F":[2294,14775],"Hospital_FW_BF":[2393,15395],"Hospital_FW_RF":[319,5064],"Hospital_OW_1F":[7546,44017],"Hospital_OW_2F":[8230,47075],"Hospital_OW_3F":[3811,23758],"Hospital_OW_BF":[4166,25276],"Labyrinth_AngerPath":[1773,11869],"Labyrinth_DisgustPath":[2455,17932],"Labyrinth_FearPathDown":[2350,14776],"Labyrinth_FearPathUp":[842,7250],"Labyrinth_MainArea":[600,6403],"LakeviewHotel_FW_2F":[3221,18067],"LakeviewHotel_FW_3F":[3142,17907],"LakeviewHotel_FW_BF":[1504,9268],"LakeviewHotel_FW_EF":[985,7642],"LakeviewHotel_OW_1F":[3567,22213],"LakeviewHotel_OW_2F":[3990,24259],"LakeviewHotel_OW_3F":[1466,10140],"LakeviewHotel_OW_BF":[2918,20733],"LakeviewHotel_OW_EF":[2906,16796],"LakeviewHotel_OW_GF":[2211,13417],"LakeviewHotel_OW_VF":[857,6366],"Place_baldwin_0":[241,2579],"Place_barOW_0":[841,5793],"Place_bar_0":[285,1791],"Place_bar_1":[581,3749],"Place_bigjay_0":[477,3815],"Place_bluestairs_0":[443,4179],"Place_bowl_0":[661,5308],"Place_burger_0":[818,6083],"Place_burgOW_0":[860,7137],"Place_car_0":[347,2982],"Place_coffee_0":[522,4072],"Place_doghouse_0":[153,2388],"Place_flight_0":[48,1086],"Place_flower_0":[706,6416],"Place_garage_0":[501,3697],"Place_gate_0":[91,1998],"Place_heaven_0":[962,7160],"Place_heaven_1":[996,8258],"Place_jack_0":[958,6361],"Place_katz_0":[177,2335],"Place_katz_1":[142,1810],"Place_lakeside_0":[595,5108],"Place_laundry_0":[655,5205],"Place_lost_0":[104,1315],"Place_market_0":[869,6458],"Place_martinSt_0":[190,2704],"Place_martinSt_1":[285,2359],"Place_martin_0":[1360,8328],"Place_moon_0":[430,4817],"Place_motelNight_0":[942,7364],"Place_music_0":[630,4671],"Place_parkNight_0":[167,1890],"Place_park_0":[133,2135],"Place_pet_0":[294,2598],"Place_pet_1":[109,1190],"Place_roadend_0":[79,2752],"Place_rvOW_0":[73,493],"Place_rv_0":[267,2526],"Place_sanders_0":[105,1644],"Place_sanders_1":[237,3304],"Place_saveOW_0":[543,4505],"Place_tunnel_0":[149,2594],"Scene_BurialStairs":[9,442],"Scene_Catwalk":[45,979],"Scene_CellDrop":[103,691],"Scene_ChaseRun":[872,8561],"Scene_ChaseStairs1":[19,241],"Scene_ChaseStairs2":[21,231],"Scene_ColdStore":[917,8589],"Scene_Crossing":[81,527],"Scene_Final":[331,3051],"Scene_Historical":[570,3765],"Scene_HistoryPit":[226,2647],"Scene_HistoryWell":[432,4172],"Scene_LabBoss":[4420,27656],"Scene_LabEntry":[704,6313],"Scene_Lake":[369,4157],"Scene_Lift":[117,518],"Scene_LockerLobby":[685,7808],"Scene_MaryA":[62,1481],"Scene_MaryB":[235,3266],"Scene_MaryC":[176,2034],"Scene_MaryD":[171,2033],"Scene_Monologue":[24,799],"Scene_Morgue":[191,2079],"Scene_Tunnel":[24,409],"Scene_UpperLanding":[114,797],"Street_CarShop":[36,680],"Street_Footpath":[147,1291],"Street_Grove":[90,830],"Street_Jack":[31,303],"Street_Lakeside":[141,3321],"Street_Laundry":[118,3121],"Street_Lookout":[171,4782],"Street_Martin":[131,1203],"Street_Neely":[92,879],"Street_Night":[42,775],"Street_Nightclub":[95,616],"Street_Ranch":[81,2552],"Street_Rosewater":[70,518],"Street_Service":[62,478],"Toluca_Prison_OW_1F_Boar":[2649,16288],"Toluca_Prison_OW_1F_Main":[3630,25148],"Toluca_Prison_OW_1F_Serpent":[2198,16482],"Toluca_Prison_OW_2F":[3045,23258],"Toluca_Prison_OW_3F":[1380,9618],"Toluca_Prison_OW_BF":[1711,12469],"town-motel-0":[931,7084],"town-motel-1":[281,2037],"town-saul-0":[930,6434],"town-saul-1":[890,5461],"town-saul-2":[551,3740],"town-theater-0":[1802,12078],"town-theater-1":[944,7776],"Woodside_1F":[4523,27993],"Woodside_2F":[4679,29823],"Woodside_3F":[2027,13628]},"tiles":{"Street_CarShop__1":2684,"Street_Footpath__1":2050,"Street_Footpath__2":1814,"Street_Grove__1":5303,"Street_Grove__2":2752,"Street_Grove__3":4763,"Street_Grove__4":2378,"Street_Grove__5":7024,"Street_Jack__1":3722,"Street_Jack__2":676,"Street_Lakeside__1":2196,"Street_Lakeside__10":1495,"Street_Lakeside__2":3513,"Street_Lakeside__3":1000,"Street_Lakeside__4":3671,"Street_Lakeside__5":4109,"Street_Lakeside__6":4372,"Street_Lakeside__7":2067,"Street_Lakeside__8":4344,"Street_Lakeside__9":2572,"Street_Laundry__1":2599,"Street_Laundry__2":1306,"Street_Laundry__3":3526,"Street_Laundry__4":4386,"Street_Laundry__5":4886,"Street_Laundry__6":4831,"Street_Laundry__7":5656,"Street_Laundry__8":5234,"Street_Lookout__1":2938,"Street_Lookout__2":4462,"Street_Martin__1":5124,"Street_Martin__2":2625,"Street_Martin__3":4426,"Street_Martin__4":2173,"Street_Martin__5":4534,"Street_Martin__6":1803,"Street_Martin__7":2264,"Street_Martin__8":2352,"Street_Martin__9":6149,"Street_Neely__1":4472,"Street_Neely__2":3565,"Street_Neely__3":4931,"Street_Neely__4":6626,"Street_Neely__5":4698,"Street_Neely__6":2541,"Street_Neely__7":4986,"Street_Nightclub__1":3116,"Street_Nightclub__2":2596,"Street_Nightclub__3":2397,"Street_Nightclub__4":2491,"Street_Nightclub__5":931,"Street_Night__1":1085,"Street_Night__2":1782,"Street_Ranch__1":1195,"Street_Rosewater__1":3467,"Street_Rosewater__2":4053,"Street_Service__1":2703,"Street_Service__2":2268,"Street_Service__3":2540}};
+const prediction=(key,where={})=>{
+ const id=arrivals.routes[key],series=arrivals.parts[key];
+ if(!series||where?.world)return id;
+ if(where?.foe>=0||where?.pin>=0)return null;
+ const node=where?.node??series.steps[where?.step]??series.stops[where?.stop]??0;
+ return series.floors.reduce((mid,[start,name])=>node>=start?name:mid,id)
+};
+function saveBytes(){
+ const c=navigator.connection;
+ return !!(c?.saveData||c?.effectiveType==='slow-2g'||c?.effectiveType==='2g'||c?.effectiveType==='3g'||c?.downlink>0&&c.downlink<2||navigator.onLine===false)
+}
+let earlyScene=null,anticipateTimer=0;
+function early(key,where){
+ if(pref.mode!=='scene')return;
+ const id=prediction(key,where);
+ if(!id)return;
+ if(!earlyScene||earlyScene!==id){
+  earlyScene=id;
+  if(supportsStream)file(id).catch(()=>{});
+  warmChart()
+ }
+ warmRenderer()
+}
+function warmTerrain(area,id){
+ if(area&&pref.mode==='scene'&&window.Valleys?.[area]?.patches?.some(([name])=>name===id)){
+  Promise.resolve().then(()=>needGround(true,id)).catch(()=>{})
+ }
+}
+function anticipate(id,delay=touchDevice?900:440,explicit=false){
+ clearTimeout(anticipateTimer);
+ if(!id||!supportsStream||saveBytes()||cache.has(id)||streamRequests.has(id)||document.hidden||pref.mode!=='scene')return;
+ const [compressed,size]=arrivals.size[id]||[];
+ if(!size||!explicit&&(compressed>(touchDevice?4800:8500)||lowMemory&&touchDevice))return;
+ if(size*1024+(cache.get(protectedId)?.size||0)>maxDecoded)return;
+ anticipateTimer=setTimeout(()=>{
+  if(document.hidden||saveBytes()||pref.mode!=='scene'||cache.has(id)||streamRequests.size)return;
+  metrics.planned++;
+  file(id,1).catch(()=>{})
+ },delay)
+}
+function suspend(){
+ clearTimeout(anticipateTimer);earlyScene=null;cancelStale(new Set());
+ if(!workerCalls.size)dropWorker()
+}
+
 
 // Orthographic light space. Only the light buffer is cached. There is no
 // alternate mesh or substitution of a lower fidelity drawing while moving.
@@ -932,7 +1150,12 @@ function drawOnPlate(tag,v,opt){
  const bits=-tag,priority=bits&v.stack.selected;
  return v.stack.bit===(priority||(bits&-bits))
 }
-function makeSun(gl,program,canvas,trees){
+const shadowSources=(()=>{
+ const vs=vertex.replace('#version 300 es','#version 300 es\n#define LIGHT_PASS');
+ const fs='#version 300 es\nprecision highp float;\nin highp float trimPlane;\nvoid main(){if(trimPlane>0.)discard;}';
+ return [vs,fs]
+})();
+function makeSun(gl,program,canvas,trees,shadow){
  const cap=gl.getParameter(gl.MAX_TEXTURE_SIZE);
  const size=Math.min(cap,2048);
  const tex=gl.createTexture(),frameBuffer=gl.createFramebuffer();
@@ -948,15 +1171,7 @@ function makeSun(gl,program,canvas,trees){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  const supported=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- const vs=vertex.replace('#version 300 es','#version 300 es\n#define LIGHT_PASS');
- const fs='#version 300 es\nprecision highp float;\nin highp float trimPlane;\nvoid main(){if(trimPlane>0.)discard;}';
- const shadow=gl.createProgram();
- for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
-  const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);
-  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
-  gl.attachShader(shadow,shader);gl.deleteShader(shader)
- }
- gl.linkProgram(shadow);
+
  if(!gl.getProgramParameter(shadow,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(shadow));
  const uniforms=(prog,names)=>Object.fromEntries(names.map(key=>[key,gl.getUniformLocation(prog,key)]));
  const depth=uniforms(shadow,['displayBand','fineAxis','vessel','planting','sunBox','baseXY','treeMode','upper','alley','openGate','world','wallStage','heightFactor','orbit']);
@@ -1003,15 +1218,20 @@ function makeSun(gl,program,canvas,trees){
    gl.uniform2fv(depth.displayBand,entry.stack?.cut||[0,0]);
    gl.uniform1i(depth.fineAxis,Number(entry.id==='BlueCreek_2F'));gl.uniform2f(depth.vessel,entry.id==='Scene_Crossing'?opt.boat?.[0]||0:0,0);gl.uniform2f(depth.baseXY,q.x,q.y);gl.bindVertexArray(q.name);
    if(!area&&q.meta.length<=17){gl.drawElements(gl.TRIANGLES,q.n,q.type,0);continue}
-   const m=q.meta,stride=q.type===gl.UNSIGNED_SHORT?2:4;
-   for(let i=17;i<m.length;i+=10){
+    const m=q.meta,stride=q.type===gl.UNSIGNED_SHORT?2:4;
+    let first=0,take=0;
+    const submit=()=>{if(take)gl.drawElements(gl.TRIANGLES,take,q.type,first*stride)};
+    for(let i=17;i<m.length;i+=10){
     if(m[i+9]===0||!drawOnPlate(m[i+8],entry,opt))continue;
     if(m[i+2]+.54*m[i+4]>box[0]+box[2]||m[i+5]+.54*m[i+7]<box[0]-box[2]||
        m[i+3]+.41*m[i+4]>box[1]+box[2]||m[i+6]+.41*m[i+7]<box[1]-box[2])continue;
-    gl.drawElements(gl.TRIANGLES,m[i+1],q.type,m[i]*stride)
+     if(take&&first+take!==m[i]){submit();take=0}
+     if(!take)first=m[i];
+     take+=m[i+1]
+    }
+    submit()
    }
-  }
-  if(area&&trees.count){
+   if(area&&trees.count){
    gl.uniform1i(depth.planting,1);gl.uniform2f(depth.baseXY,0,0);
    trees.draw(f=>f.l+.54*f.base<box[0]+box[2]&&f.r+.54*f.z>box[0]-box[2]&&f.t+.41*f.base<box[1]+box[2]&&f.b+.41*f.z>box[1]-box[2]);
    gl.uniform1i(depth.planting,0)
@@ -1064,7 +1284,7 @@ function makeGrain(gl,program){
 
 // Orthographic contact shadows in camera space over the static map only.
 // The overlay (navigation, actors, icons) stays on its original crisp canvases.
-function makeAmbient(gl,scene,canvas){
+const ambientSources=(()=>{
  const vs=`#version 300 es
  out vec2 uv;
  void main(){
@@ -1154,6 +1374,9 @@ function makeAmbient(gl,scene,canvas){
   result=mix(result,result*vec3(.93,.959,.964),peripheral);
   color=vec4(result,center.a);
  }`;
+ return [vs,fs]
+})();
+function makeAmbient(gl,scene,canvas,compiled){
  let shader=null,tex=null,depth=null,frame=null,vao=null,active=false;
  let lastW=0,lastH=0,uf,ur,failed=false;
  function clear(){
@@ -1163,17 +1386,11 @@ function makeAmbient(gl,scene,canvas){
   tex=depth=frame=null;lastW=lastH=0
  }
  function dispose(){
-  clear();if(shader)gl.deleteProgram(shader);
+  clear();if(compiled){gl.deleteProgram(compiled);compiled=null}
   if(vao)gl.deleteVertexArray(vao);shader=vao=null
  }
  function program(){
-  shader=gl.createProgram();
-  for(const [stage,text] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
-   const sh=gl.createShader(stage);gl.shaderSource(sh,text);gl.compileShader(sh);
-   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
-   gl.attachShader(shader,sh);gl.deleteShader(sh)
-  }
-  gl.linkProgram(shader);
+  shader=compiled;
   if(!gl.getProgramParameter(shader,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(shader));
   vao=gl.createVertexArray();gl.useProgram(shader);
   const value=n=>gl.getUniformLocation(shader,n);
@@ -1418,9 +1635,7 @@ function warmChart(){
 // Keep visibility computation on the GPU. One oriented quad for each
 // projected route segment; max blending gives a continuous round-capped
 // stroke at junctions, regardless of the number of overlapping segments.
-function makeVisibility(gl,program,texture){
- let prog=null,vao=null,fbo=null,segments=null,lastW=0,lastH=0,failed=false;
- let buf=new Float32Array(384),size=null,girth=null;
+const visibilitySources=(()=>{
  const vert=`#version 300 es
  precision highp float;
  layout(location=0) in vec4 ends;
@@ -1463,12 +1678,13 @@ function makeVisibility(gl,program,texture){
    }
    result=vec4(0.,0.,0.,a);
  }`;
+ return [vert,frag]
+})();
+function makeVisibility(gl,program,texture,compiled){
+ let prog=null,vao=null,fbo=null,segments=null,lastW=0,lastH=0,failed=false;
+ let buf=new Float32Array(384),size=null,girth=null;
  function init(){
-  prog=gl.createProgram();
-  for(const [type,source]of[[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){
-   const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);gl.attachShader(prog,shader);gl.deleteShader(shader)
-  }
-  gl.linkProgram(prog);
+  prog=compiled;
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
   size=gl.getUniformLocation(prog,'extent');girth=gl.getUniformLocation(prog,'band');
   fbo=gl.createFramebuffer();vao=gl.createVertexArray();segments=gl.createBuffer();
@@ -1477,7 +1693,7 @@ function makeVisibility(gl,program,texture){
   gl.vertexAttribDivisor(0,1);gl.bindVertexArray(null)
  }
  function close(){
-  if(prog)gl.deleteProgram(prog);
+  if(compiled){gl.deleteProgram(compiled);compiled=null}
   if(fbo)gl.deleteFramebuffer(fbo);
   if(segments)gl.deleteBuffer(segments);
   if(vao)gl.deleteVertexArray(vao);
@@ -1521,28 +1737,63 @@ function makeVisibility(gl,program,texture){
  return {draw,invalidate(){lastW=0;lastH=0},close}
 }
 
+// Submit all shader pairs in one pass. Defer status reads until the
+// parallel compiler has finished. No shader, sample or material is removed.
 function startProgram(canvas){
  const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'high-performance',premultipliedAlpha:false,depth:true,preserveDrawingBuffer:true});
  if(!gl)throw fail();
- const link=gl.getExtension('KHR_parallel_shader_compile');
- const prog=gl.createProgram();
- for(const [type,source]of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-  const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
-  gl.attachShader(prog,shader);gl.deleteShader(shader)
- }
- gl.linkProgram(prog);
- let stopped=false;
- const ready=link?new Promise(resolve=>{
-  function test(){
-   if(gl.isContextLost()||gl.getProgramParameter(prog,link.COMPLETION_STATUS_KHR)){resolve();return}
-   requestAnimationFrame(test)
+ const parallel=gl.getExtension('KHR_parallel_shader_compile');
+ function link([vs,fs]){
+  const prog=gl.createProgram();
+  for(const [kind,source]of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+   const sh=gl.createShader(kind);gl.shaderSource(sh,source);gl.compileShader(sh);
+   gl.attachShader(prog,sh);gl.deleteShader(sh)
   }
-  requestAnimationFrame(test)
- }):Promise.resolve();
- return {gl,prog,ready,stop(){if(stopped)return;stopped=true;ready.then(()=>{if(!gl.isContextLost())gl.deleteProgram(prog)})}}
+  gl.linkProgram(prog);return prog
+ }
+ const programs=[[vertex,fragment],shadowSources,ambientSources,visibilitySources].map(link);
+ const [prog,shadow,ambient,mask]=programs;
+ let stopped=false,frame=0,done;
+ const ready=new Promise(resolve=>{
+  done=resolve;
+  function check(){
+   if(stopped||gl.isContextLost()||!parallel||programs.every(p=>gl.getProgramParameter(p,parallel.COMPLETION_STATUS_KHR)))resolve();
+   else frame=requestAnimationFrame(check)
+  }
+  frame=requestAnimationFrame(check)
+ });
+ return {gl,prog,shadow,ambient,mask,ready,stop(){
+  if(stopped)return;stopped=true;cancelAnimationFrame(frame);done();
+  if(!gl.isContextLost())for(const program of programs)gl.deleteProgram(program)
+ }}
 }
-
- function pipeline(canvas,{gl,prog}){
+// Crossing over to the paper reader for a moment should not recompile
+// programs. Keep one idle renderer, never the other floors or any actor.
+let primed=null,warmFrame=0,viewers=0,parked=null;
+function discardParked(){
+ const slot=parked;
+ if(!slot)return;
+ parked=null;clearTimeout(slot.timer);
+ slot.renderer.close();FigureStage.give(slot.canvas)
+}
+window.addEventListener('pagehide',discardParked);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)discardParked()});
+function dropPrime(){
+ cancelAnimationFrame(warmFrame);warmFrame=0;
+ if(!primed)return;
+ const p=primed;primed=null;clearTimeout(p.timer);p.job?.stop();FigureStage.give(p.canvas)
+}
+function warmRenderer(){
+ if(viewers||primed||parked||warmFrame||!window.FigureStage||document.hidden||pref.mode!=='scene')return;
+ warmFrame=requestAnimationFrame(()=>{
+  warmFrame=0;if(viewers||primed||parked||document.hidden||pref.mode!=='scene')return;
+  const slot={lost:null};
+  slot.canvas=FigureStage.take('architecture',()=>{if(slot.lost)slot.lost();else if(primed===slot)dropPrime()});
+  primed=slot;
+  try{slot.job=startProgram(slot.canvas);slot.timer=setTimeout(dropPrime,30000)}catch{dropPrime()}
+ })
+}
+ function pipeline(canvas,{gl,prog,ambient:occlusionProgram,shadow,mask}){
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   gl.clearColor(0,0,0,0);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
@@ -1586,9 +1837,9 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
    gl.uniform4fv(coords,ref.map);gl.uniform1i(hasWorld,1)
   }
 
-  const ambient=makeAmbient(gl,prog,canvas);
+  const ambient=makeAmbient(gl,prog,canvas,occlusionProgram);
   const forgetChart=attachChart(gl,prog);
-  const trees=grove(gl),lamp=makeSun(gl,prog,canvas,trees),grainTex=makeGrain(gl,prog);
+  const trees=grove(gl),lamp=makeSun(gl,prog,canvas,trees,shadow),grainTex=makeGrain(gl,prog);
   const paintTex=gl.createTexture();gl.activeTexture(gl.TEXTURE7);
   gl.bindTexture(gl.TEXTURE_2D,paintTex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([31,31,30,255,42,42,41,255,55,55,54,255,67,67,65,255,77,77,75,255,88,88,86,255,99,99,97,255,110,111,107,255,123,124,120,255,136,137,133,255,148,149,145,255,161,162,157,255,175,175,170,255,190,190,185,255,209,209,203,255,230,230,224,255,32,31,28,255,44,42,38,255,57,55,50,255,70,67,61,255,80,77,70,255,92,88,81,255,103,99,91,255,115,110,101,255,129,123,113,255,142,136,124,255,155,148,135,255,168,161,147,255,182,174,159,255,198,189,173,255,217,208,190,255,239,229,210,255,34,30,27,255,46,41,36,255,60,54,47,255,73,66,58,255,84,76,66,255,96,87,76,255,108,97,85,255,120,108,95,255,134,121,106,255,148,134,117,255,161,145,128,255,175,158,139,255,189,171,150,255,206,186,163,255,226,204,179,255,249,225,197,255,36,29,24,255,49,40,33,255,65,52,43,255,79,63,53,255,90,73,61,255,103,83,69,255,116,93,78,255,129,104,87,255,144,116,97,255,160,128,107,255,174,140,116,255,189,152,127,255,204,164,137,255,222,178,149,255,244,196,164,255,255,216,180,255,39,28,22,255,53,38,29,255,70,50,38,255,85,61,47,255,97,70,54,255,111,80,61,255,125,90,69,255,139,100,77,255,156,112,86,255,172,124,95,255,187,135,103,255,204,146,112,255,220,158,121,255,239,172,132,255,255,189,145,255,255,208,160,255,43,26,19,255,59,35,26,255,77,46,34,255,93,56,42,255,107,65,48,255,123,74,55,255,138,83,62,255,153,93,68,255,171,104,77,255,189,115,85,255,206,125,92,255,224,136,100,255,242,147,108,255,255,159,118,255,255,175,129,255,255,193,142,255,46,24,18,255,62,33,25,255,81,43,32,255,99,53,39,255,114,60,45,255,130,69,51,255,147,78,58,255,163,86,64,255,182,97,72,255,201,107,80,255,219,116,87,255,238,126,94,255,255,137,102,255,255,148,111,255,255,163,122,255,255,180,134,255,47,22,18,255,64,30,25,255,83,40,32,255,102,49,39,255,117,56,45,255,133,64,51,255,150,72,58,255,167,80,64,255,187,89,72,255,206,98,79,255,225,107,86,255,244,117,94,255,255,126,102,255,255,137,110,255,255,151,121,255,255,166,134,255,50,21,16,255,67,28,21,255,88,37,28,255,108,45,34,255,124,52,39,255,141,59,45,255,159,67,51,255,177,74,56,255,197,83,63,255,218,92,69,255,238,100,76,255,255,109,82,255,255,117,89,255,255,128,97,255,255,140,106,255,255,155,117,255,47,28,15,255,64,38,20,255,84,50,27,255,102,61,33,255,117,70,37,255,134,80,43,255,151,90,48,255,168,100,54,255,188,112,60,255,207,124,66,255,226,135,72,255,246,146,78,255,255,158,85,255,255,172,92,255,255,189,101,255,255,208,112,255,32,32,21,255,44,43,29,255,57,56,38,255,69,68,46,255,80,79,53,255,91,90,61,255,103,101,68,255,114,112,76,255,128,126,85,255,141,139,94,255,153,151,102,255,167,164,111,255,180,178,120,255,196,193,130,255,216,212,143,255,237,234,158,255,25,33,25,255,34,44,34,255,44,58,44,255,54,71,54,255,62,81,62,255,70,93,71,255,79,104,80,255,88,116,89,255,98,130,99,255,109,143,110,255,118,156,120,255,129,170,130,255,139,183,141,255,151,199,153,255,166,219,168,255,183,241,185,255,23,33,32,255,32,45,44,255,41,59,57,255,51,71,69,255,58,82,80,255,66,94,91,255,75,105,103,255,83,117,114,255,93,131,127,255,103,145,141,255,112,158,153,255,121,171,167,255,131,185,180,255,143,201,196,255,157,222,215,255,173,244,237,255,22,33,35,255,30,44,48,255,39,58,62,255,48,71,76,255,55,81,87,255,63,93,100,255,70,104,112,255,78,116,125,255,87,130,140,255,97,143,154,255,105,156,168,255,114,170,183,255,124,184,198,255,134,199,215,255,148,219,236,255,163,242,255,255,25,32,36,255,34,43,48,255,45,56,63,255,54,68,77,255,62,79,89,255,71,90,101,255,80,101,114,255,89,112,127,255,100,126,142,255,110,139,157,255,120,151,170,255,130,164,185,255,141,178,200,255,153,193,218,255,168,212,240,255,185,234,255,255,29,31,33,255,39,42,45,255,51,55,59,255,63,67,72,255,72,77,82,255,82,89,94,255,93,100,106,255,103,111,117,255,115,124,131,255,127,137,145,255,138,149,158,255,151,162,172,255,163,175,186,255,177,190,202,255,194,209,222,255,214,230,245,255]));
@@ -1602,7 +1853,7 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
-  const visibility=makeVisibility(gl,prog,lineTexture);
+  const visibility=makeVisibility(gl,prog,lineTexture,mask);
   let maskSet=null;
   function updateTrack(track,q){
    if(maskSet===track)return;
@@ -1648,18 +1899,144 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
   gl.bindVertexArray(null);let currentLeaves=null;
   function writeDoors(hw){
    if(currentLeaves===hw)return;
-   gl.bindBuffer(gl.ARRAY_BUFFER,leafBuffer);gl.bufferData(gl.ARRAY_BUFFER,hw.v,gl.DYNAMIC_DRAW);
+   gl.bindBuffer(gl.ARRAY_BUFFER,leafBuffer);
+   if(hw.prior&&currentLeaves?.stamp===hw.prior){
+    for(const [from,count]of hw.changes)if(count)gl.bufferSubData(gl.ARRAY_BUFFER,from*4,hw.v,from,count)
+   }else gl.bufferData(gl.ARRAY_BUFFER,hw.v,gl.DYNAMIC_DRAW);
    currentLeaves=hw
   }
-  let items=new Map();
-  function bind(v){
+  // Budgets apply to *spare* plates. The visible set is always complete,
+  // including high-detail rooms that are larger than the reuse allowance.
+  const items=new Map(),limit=(lowMemory?54:touchDevice?78:116)*1024*1024;
+  let stamp=0,allocated=0,wanted=new Set(),spare=0;
+  function sizeOf(v){
+   return v.vertices.byteLength+v.index.byteLength+
+    Math.ceil((v.shade.byteLength+(v.surface?.byteLength||0))*4/3)
+  }
+  function discard(id,slot){
+   slot.remove();items.delete(id);allocated-=slot.cost;metrics.gpuEvictions++
+  }
+  function trim(extra=0,force=false){
+   const cold=[];
+   for(const [id,v]of items){
+    if(wanted.has(id))continue;
+    // CPU triangles are only consulted by the *current* room's actor
+    // occlusion pass. Never pin a second copy in the GPU cache.
+    v.geometry=null;v.small=true;
+    cold.push([id,v])
+   }
+   cold.sort((a,b)=>(a[1].lastFocus||0)-(b[1].lastFocus||0)||a[1].used-b[1].used);
+   while(cold.length&&(force||allocated+extra>limit||cold.length>(touchDevice?2:4))){
+    const [id,v]=cold.shift();discard(id,v)
+   }
+   spare=cold.length;metrics.gpuBytes=allocated
+  }
+  function select(keys){
+   wanted=new Set(keys.map(v=>v.id));
+   trim()
+  }
+  function install(list,staged){
+   for(const v of list){
+    let m=items.get(v.id);
+    if(!m){
+     const cost=sizeOf(v);
+     if(allocated+cost>limit&&spare)trim(cost);
+     m=bind(v,staged);m.cost=cost;
+     allocated+=cost;items.set(v.id,m);metrics.gpuUploads++
+    }else{
+     metrics.gpuHits++;
+     if(v.small)m.geometry=null;
+     else if(!m.geometry&&v.vertices&&!v.world){
+      m.geometry={v:v.vertices,i:v.index,x:v.x,y:v.y,ranges:v.id==='BlueCreek_2F'?v.meta:null}
+     }
+     m.small=v.small
+    }
+    m.used=++stamp;if(!v.small)m.lastFocus=stamp;
+   }
+   metrics.gpuBytes=allocated;
+
+  }
+  function releaseCold(){trim(0,true)}
+  // Large, lossless meshes use fixed-size transfers. Share a time budget
+  // across flights so a whole stack cannot monopolise the render thread.
+  const chunkBytes=(touchDevice?2:4)*1024*1024;
+  let frameWait=null,tickStart=0,bytesThisTick=0;
+  function nextSlice(){
+   if(!frameWait)frameWait=new Promise(resolve=>requestAnimationFrame(()=>{
+    frameWait=null;tickStart=performance.now();bytesThisTick=0;resolve()
+   }));
+   return frameWait
+  }
+  async function upload(v,valid){
+   if(!valid())return false;
+   if(items.has(v.id)){install([v]);return true}
+   if(!tickStart||performance.now()-tickStart>30){
+    tickStart=performance.now();bytesThisTick=0
+   }
+   const cost=sizeOf(v);
+   if(allocated+cost>limit&&spare)trim(cost);
+   if(bytesThisTick&&(performance.now()-tickStart>5||bytesThisTick>=chunkBytes*3))await nextSlice();
+   if(!valid())return false;
+   if(cost<=chunkBytes*2){
+    install([v]);bytesThisTick+=cost;return true
+   }
+   // Bind the upload targets individually. A draw can occur between
+   // slices, so no half-initialised VAO is ever reachable by draw().
+   const a=gl.createBuffer(),b=gl.createBuffer();
+   let complete=false;
+   try{
+    for(const [target,handle,data]of [[gl.ARRAY_BUFFER,a,v.vertices],[gl.ELEMENT_ARRAY_BUFFER,b,v.index]]){
+     gl.bindVertexArray(null);gl.bindBuffer(target,handle);
+     gl.bufferData(target,data.byteLength,gl.STATIC_DRAW);
+     const step=chunkBytes/data.BYTES_PER_ELEMENT;
+     for(let offset=0;offset<data.length;offset+=step){
+      if(bytesThisTick&&(performance.now()-tickStart>5||bytesThisTick>=chunkBytes*3)){
+       gl.bindBuffer(target,null);await nextSlice();
+       if(!valid())return false;
+       gl.bindVertexArray(null);gl.bindBuffer(target,handle)
+      }
+      const n=Math.min(step,data.length-offset);
+      gl.bufferSubData(target,offset*data.BYTES_PER_ELEMENT,data,offset,n);
+      bytesThisTick+=n*data.BYTES_PER_ELEMENT
+     }
+     gl.bindBuffer(target,null)
+    }
+    if(!valid())return false;
+    install([v],{a,b});complete=true;return true
+   }finally{
+    if(!complete){gl.deleteBuffer(a);gl.deleteBuffer(b)}
+   }
+  }
+  let fence=null,checkFrame=0;
+  function cancelCheck(){
+   cancelAnimationFrame(checkFrame);checkFrame=0;
+   if(fence){gl.deleteSync(fence);fence=null}
+  }
+  // One asynchronous allocation check per batch. Reading errors directly
+  // after every transfer would force a GPU/CPU synchronisation per tile.
+  function verifyBatch(stale,failed){
+   cancelCheck();
+   if(gl.isContextLost())return;
+   fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
+   const check=()=>{
+    if(stale()||gl.isContextLost()){cancelCheck();return}
+    if(fence&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){
+     checkFrame=requestAnimationFrame(check);return
+    }
+    cancelCheck();
+    if(gl.getError()!==gl.NO_ERROR){clear();failed()}
+   };
+   checkFrame=requestAnimationFrame(check)
+  }
+  function bind(v,staged){
    const [family,,,,,w,h]=v.meta;
-   const name=gl.createVertexArray(),a=gl.createBuffer(),b=gl.createBuffer();
+   const name=gl.createVertexArray(),a=staged?.a||gl.createBuffer(),b=staged?.b||gl.createBuffer();
+   if(!name||!a||!b)throw fail();
    gl.bindVertexArray(name);
-   gl.bindBuffer(gl.ARRAY_BUFFER,a);gl.bufferData(gl.ARRAY_BUFFER,v.vertices,gl.STATIC_DRAW);
+   gl.bindBuffer(gl.ARRAY_BUFFER,a);if(!staged)gl.bufferData(gl.ARRAY_BUFFER,v.vertices,gl.STATIC_DRAW);
    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.SHORT,false,8,0);
    gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.UNSIGNED_BYTE,false,8,6);
-   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,v.index,gl.STATIC_DRAW);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);if(!staged)gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,v.index,gl.STATIC_DRAW);
    gl.bindVertexArray(null);
    const shadow=texture(1,w,h,v.shade,false);
    const textures=[shadow];
@@ -1675,27 +2052,24 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
 
    const type=v.index.BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
    const remove=()=>{gl.deleteVertexArray(name);gl.deleteBuffer(a);gl.deleteBuffer(b);if(surface)gl.deleteTexture(surface);for(const image of textures)gl.deleteTexture(image)};
-   if(gl.getError()!==gl.NO_ERROR){remove();throw fail()}
    return {name,shadow,surface,textures,small:v.small,remove,meta:v.meta,type,family,n:v.index.length,x:v.x,y:v.y,
      geometry:!v.small&&!v.world?{v:v.vertices,i:v.index,x:v.x,y:v.y,ranges:v.id==="BlueCreek_2F"?v.meta:null}:null}
   }
-  // Mesh buffers and textures are invariant across floor selection.
-  // Only the selected floor needs a CPU reference for actor occlusion.
-  function trim(list){
-   const selected=new Set(list.map(v=>v.id));
-   for(const [id,m]of items)if(!selected.has(id)){m.remove();items.delete(id)}
+
+  // One in-flight camera frame. A zero-timeout fence only checks work
+  // already submitted. There is never a synchronous wait on a pointer event.
+  let submitted=null,dispatched=0;
+  function forgetFrame(){
+   if(submitted)gl.deleteSync(submitted);
+   submitted=null
   }
-  function bindStorey(v){
-   const m=items.get(v.id);
-   if(!m){items.set(v.id,bind(v));return}
-   if(m.small===v.small)return;
-   m.small=v.small;
-   if(m.small||v.world)m.geometry=null;
-   else if(v.vertices)m.geometry={v:v.vertices,i:v.index,x:v.x,y:v.y,ranges:v.id==='BlueCreek_2F'?v.meta:null}
-  }
-  function install(list,hold=false){
-   if(!hold)trim(list);
-   for(const v of list)bindStorey(v)
+  function busy(){
+   if(!submitted)return false;
+   if(!gl.isContextLost()&&performance.now()-dispatched<320&&
+      gl.clientWaitSync(submitted,0,0)===gl.TIMEOUT_EXPIRED){
+    metrics.coalesced++;return true
+   }
+   forgetFrame();return false
   }
   function draw(list,opt){
    const {w,h,c,s,t,u,k,dpr,height,light=1,ward=0}=opt;
@@ -1724,7 +2098,7 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
     const [x,y]=v.project([q.x,q.y,0]);
     if(!united&&v.id===opt.levelId&&q.geometry){
      const [hx,hy]=v.project([0,0,0]);
-     canvas.floorView={geometry:q.geometry,hardware:opt.hardware?.v,w,h,k,c,s,t,u,
+     canvas.floorView={geometry:q.geometry,hardware:opt.hardware?.v,doors:opt.hardware,visible:null,w,h,k,c,s,t,u,
       lens:[2*x/w-1,1-2*y/h,2*k/w,-2*k/h],leafLens:[2*hx/w-1,1-2*hy/h,2*k/w,-2*k/h],
       height,ward,gate:opt.gate,upper:opt.upper,alley:opt.alley,clockRoom:opt.clockRoom}
     }
@@ -1753,7 +2127,16 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
     // Cull only off-screen spatial batches. This is independent of the active quest.
     const ranges=q.meta,stride=q.type===gl.UNSIGNED_SHORT?2:4;
     let start=-1,total=0;
-    const submit=()=>{if(total)gl.drawElements(gl.TRIANGLES,total,q.type,start*stride);start=-1;total=0};
+    // Reuse these exact index ranges in the actor depth pass. A second
+    // visibility estimate could hide an actor behind an off-screen room.
+    const visible=!united&&v.id===opt.levelId&&canvas.floorView?(canvas.floorView.visible=[]):null;
+    const submit=()=>{
+     if(total){
+      gl.drawElements(gl.TRIANGLES,total,q.type,start*stride);
+      if(visible)visible.push(start,total)
+     }
+     start=-1;total=0
+    };
     for(let i=17;i+9<ranges.length;i+=10){
      if(!drawOnPlate(ranges[i+8],v,opt)){submit();continue}
      const j=ranges[i],n=ranges[i+1],x0=ranges[i+2],y0=ranges[i+3],z0=ranges[i+4],x1=ranges[i+5],y1=ranges[i+6],z1=ranges[i+7];
@@ -1797,10 +2180,12 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
     });
     gl.uniform1i(loc.planting,0);
    }
-   gl.bindVertexArray(null);ambient.end(opt,united)
+   gl.bindVertexArray(null);ambient.end(opt,united);
+   forgetFrame();
+   submitted=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);dispatched=performance.now();metrics.frames++
   }
   function clear(){
-   canvas.floorView=null;lamp.reset();for(const q of items.values())q.remove();items.clear()
+   cancelCheck();forgetFrame();canvas.floorView=null;lamp.reset();for(const q of items.values())q.remove();items.clear();allocated=spare=metrics.gpuBytes=0;wanted.clear()
   }
   function close(){
    if(gl.isContextLost())return;
@@ -1813,7 +2198,7 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
    const resident=cache.get(id);
    return resident?{...resident,small}:null
   }
-  return {draw,install,trim,clear,close,retained}
+  return {draw,busy,install,upload,verifyBatch,select,releaseCold,clear,close,retained}
  }
  const pref={mode:'scene',height:1,light:1,trees:0},choices={scene:'立体场景',plan:'轮廓'};
  try{
@@ -1868,6 +2253,7 @@ function visiblePackets(list,{w,h,c,s,t,u,k}){
 }
 
  function mount(stage,refresh,notify){
+  viewers++;
   let starting=null,waiting=false,canvas=null,gpu=null,closed=false,request=0,status='',key='',props=0,ready=false,problem='';
   const signal=state=>{status=state;stage.dataset.scene=state;notify?.(state,props,problem)};
   function release(){
@@ -1880,104 +2266,222 @@ function visiblePackets(list,{w,h,c,s,t,u,k}){
    if(keepProgram&&canvas)canvas.hidden=true;else release();
    problem=err;signal('failed');refresh()
   }
+  const lost=()=>{if(closed)return;request++;gpu=null;unavailable('显卡绘制中断')};
+  function keepRoom(){
+   if(!ready||!gpu||waiting||!canvas||lowMemory||document.hidden||viewers!==1||status!=='scene')return false;
+   if(!FigureStage.owner(canvas,discardParked))return false;
+   discardParked();
+   gpu.select([{id:primary}]);gpu.releaseCold();
+   canvas.remove();canvas.hidden=true;canvas.floorView=null;
+   parked={canvas,renderer:gpu,timer:setTimeout(discardParked,touchDevice?5200:8500)};
+   gpu=canvas=null;return true
+  }
   function prime(){
    if(gpu||starting)return;
-   canvas=FigureStage.take('architecture',()=>{
-    if(closed)return;request++;gpu=null;unavailable('显卡绘制中断')
-   });canvas.className='archCanvas';
+
+   if(primed){
+    const slot=primed;primed=null;clearTimeout(slot.timer);
+    slot.lost=lost;canvas=slot.canvas;starting=slot.job
+   }else canvas=FigureStage.take('architecture',lost);
+   canvas.className='archCanvas';
    canvas.hidden=true;canvas.setAttribute('aria-hidden','true');
    stage.firstElementChild.after(canvas);
-   starting=startProgram(canvas)
+   if(!starting)starting=startProgram(canvas)
   }
-  let loaded=new Set(),sweep=0,hadStack=false;
-  function reuse(keys,stack){
-   if(!ready||!gpu||pref.mode!=='scene'||(!stack&&!hadStack))return false;
-   const list=keys.map(v=>gpu.retained(v.id,v.small));
-   if(list.some(q=>!q))return false;
-   const handoff=hadStack&&!stack&&keys.length===1;
-   ++request;waiting=false;problem='';clearTimeout(sweep);
-   gpu.install(list,handoff);
-   if(handoff){
-    // Briefly retain the same building for a quick back-and-forth. Never
-    // accumulate another building or a second copy of its surfaces.
-    const ticket=request;
-    sweep=setTimeout(()=>{if(!closed&&ticket===request)gpu?.trim(keys)},1400)
-   }
+  let loaded=new Set(),sweep=0,primary='';
+  if(parked){
+   if(pref.mode==='scene'&&FigureStage.owner(parked.canvas,lost)){
+    ({canvas,renderer:gpu}=parked);clearTimeout(parked.timer);parked=null;
+    stage.firstElementChild.after(canvas);ready=true;metrics.reopens++
+   }else discardParked()
+  }
+  function hintFirst(id){
+   if(closed||pref.mode!=='scene'||!id||loaded.has(id)||gpu?.retained(id,false))return;
+   if(supportsStream)file(id).catch(()=>{})
+  }
+  function readyInfo(keys,packets){
+   const active=packets[0];
    loaded=new Set(keys.map(v=>v.id));
-   props=list.reduce((n,v)=>n+v.meta[10],0);
-   stage.dataset.readyParts=stage.dataset.totalParts=stage.dataset.levelCount=stage.dataset.tiles=String(keys.length);
-   stage.dataset.areaCount=String(list.filter(t=>t.meta[11]).length);
-   const main=list.find(t=>!t.small)||list[0];
-   stage.dataset.routeKind=main.id.startsWith('Place_')?'site':'map';
-   stage.dataset.finish=main.meta[12]?'diagram':main.meta[11]?'area':main.meta[13]?'street':main.meta[14]?'room':'level';
-   signal('scene');return true
+   props=packets.reduce((sum,v)=>sum+v.meta[10],0);
+   const data=stage.dataset;
+   data.levelCount=String(new Set(keys.map(v=>v.parent||v.id)).size);
+   data.readyParts=data.tiles=data.totalParts=String(keys.length);
+   data.sourceSurvey='17080069';
+   data.areaCount=String(packets.reduce((n,v)=>n+(v.meta[11]?1:0),0));
+   data.routeKind=active.id.startsWith('Place_')?'site':'map';
+   data.finish=active.meta[12]?'diagram':active.meta[11]?'area':active.meta[13]?'street':active.meta[14]?'room':'level';
+   waiting=false;ready=true;problem='';
+   const ticket=request;
+   clearTimeout(sweep);
+   sweep=setTimeout(()=>{if(!closed&&request===ticket)gpu?.releaseCold()},touchDevice?12500:20000)
   }
-  async function prepare(keys,area=false){
-   const serial=++request,retain=area&&pref.mode==='scene'&&!!gpu&&ready&&keys.some(v=>loaded.has(v.id));
-   ready=retain;waiting=true;problem='';props=0;
-   if(canvas&&!retain)canvas.hidden=true;
-   if(pref.mode!=='scene'){waiting=false;gpu?.clear();signal('plan');return}
-   let completed=0;
-   stage.dataset.readyParts='0';stage.dataset.totalParts=String(keys.length);
-   signal('loading');
-   let recovering=false;
-   try{
-    if(typeof DecompressionStream==='undefined')throw fail();
-    await new Promise(r=>requestAnimationFrame(r));
-    if(serial!==request||closed)return;
-    prime();recovering=true;
-    const list=new Array(keys.length);let index=0;
-    // Bound simultaneous heaps while inflating a panorama on iPad and phones.
-    async function loadPart(){
-     while(index<keys.length&&!closed&&serial===request){
-      const slot=index++,{id,small}=keys[slot];
-      const resident=gpu?.retained(id,small);
-      list[slot]=resident||{...await file(id),small};
-      if(closed||serial!==request)return;
-      stage.dataset.readyParts=String(++completed);
-      if(keys.length>1&&status==='loading')notify?.('loading',0,'')
-     }
-    }
-    await Promise.all([warmChart(),starting?.ready,needGround(area,keys[0]?.parent||keys[0]?.id),...Array.from({length:Math.min(4,keys.length)},loadPart)]);
-    if(closed||serial!==request)return;
-    recovering=false;
-    if(!gpu){gpu=pipeline(canvas,starting);starting=null}
-    gpu.install(list);loaded=new Set(list.map(q=>q.id));props=list.reduce((k,v)=>k+v.meta[10],0);
-    const main=list.find(t=>t.id===(keys.find(t=>!t.small)||keys[0]).id);
-    stage.dataset.levelCount=String(new Set(keys.map(q=>q.parent||q.id)).size);
-    stage.dataset.tiles=String(list.length);
-    stage.dataset.sourceSurvey='17080069';
-    stage.dataset.areaCount=String(list.filter(t=>t.meta[11]).length);
-    stage.dataset.routeKind=main.id.startsWith('Place_')?'site':'map';
-    stage.dataset.finish=main.meta[12]?'diagram':main.meta[11]?'area':main.meta[13]?'street':main.meta[14]?'room':'level';
-    waiting=false;ready=true;refresh()
-   }catch(e){
-    if(closed||serial!==request)return;
-    ++request;console.warn('场景读取',e.message);unavailable(recovering?'地图数据未能载入':'无法打开场景',recovering)
+  function prepare(keys,area){
+   const ticket=++request;
+   const alive=()=>!closed&&ticket===request;
+   const selected=new Set(keys.map(v=>v.id));
+   clearTimeout(sweep);clearTimeout(anticipateTimer);
+   cancelStale(selected);earlyScene=null;
+   laneCount=area?(lowMemory?3:touchDevice?4:6):simultaneous;
+   protectedId=primary=keys[0].id;
+   const ds=stage.dataset;
+   ds.requestId=String(ticket);ds.registered=String(keys.length);
+   ds.totalParts=String(keys.length);ds.readyParts='0';
+   delete ds.firstPlate;
+   if(pref.mode!=='scene'){
+    if(canvas)canvas.hidden=true;
+    gpu?.clear();loaded.clear();ready=waiting=false;signal('plan');return
    }
+   gpu?.select(keys);
+   const packets=new Array(keys.length),needed=[];
+   let count=0;
+   for(const [i,k]of keys.entries()){
+    const saved=gpu?.retained(k.id,k.small);
+    if(saved){packets[i]=saved;count++;continue}
+    const data=resident(k.id);
+    if(data)packets[i]={...data,small:k.small};
+    else needed.push(i)
+   }
+   function invalid(error){
+    if(!alive())return;
+    ++request;
+    if(error?.name!=='AbortError')console.warn('场景读取',error.message);
+    unavailable('地图数据未能载入',!!gpu)
+   }
+   // Re-entering a resident room takes the synchronous path. No hiding
+   // the previous canvas for a frame and no extra texture/buffer upload.
+   if(gpu&&ready&&count===keys.length&&(!area||datasets.has(area))){
+    try{
+     gpu.install(packets);readyInfo(keys,packets);
+    }catch(e){invalid(e)}
+    return
+   }
+   const done=packets.filter(v=>v&&!v.vertices);
+   if(gpu&&done.length)gpu.install(done);
+   loaded=new Set(done.map(v=>v.id));
+   ready=!!(gpu&&loaded.size&&(loaded.has(primary)||area&&datasets.has(area)));
+   if(canvas&&!ready)canvas.hidden=true;
+   waiting=true;problem='';props=0;ds.readyParts=String(loaded.size);
+   signal('loading');
+   // Request the target and nearby packets first. A rapid route switch
+   // invalidates the batch, but requests still useful to its successor survive.
+   const start=async()=>{
+    const chart=warmChart(),terrain=needGround(!!area,keys[0].parent||primary);
+    if(!gpu&&!starting){
+     if(!alive())return;
+     prime()
+    }
+    await Promise.all([chart,terrain,starting?.ready]);
+    if(!alive())return;
+    if(!gpu){gpu=pipeline(canvas,starting);starting=null}
+    gpu.select(keys)
+   };
+   // Downloads run ahead of the single GPU writer. Ordering is fixed:
+   // active floor first, then neighbours. A small sliding window limits
+   // the amount of decoded data held by in-flight operations on a phone.
+   let startedPainting=false,lastNotice=-Infinity,intermediate=false;
+   // Street partitions are much smaller than indoor floors and can share
+   // more requests without increasing the byte limit below.
+   const capacity=laneCount,requests=new Map();
+   let pointer=0,queuedBytes=0;
+   function fill(){
+    const cap=(lowMemory?35:touchDevice?48:84)*1024;
+    while(alive()&&pointer<needed.length&&requests.size<capacity){
+     const i=needed[pointer],k=keys[i],cost=arrivals.size[k.id]?.[1]||arrivals.tiles[k.id]||8192;
+     if(queuedBytes+cost>cap&&requests.size>0)break;
+     pointer++;queuedBytes+=cost;
+     // An abort can occur before this slot becomes the head of the queue.
+     const job=file(k.id).then(data=>({data}),error=>({error}));
+     requests.set(i,{job,cost})
+    }
+   }
+   async function show(item){
+    if(!alive()||loaded.has(item.id)||!await gpu.upload(item,alive)||!alive())return;
+    loaded.add(item.id);
+    ds.readyParts=String(loaded.size);
+    const useful=loaded.has(primary)||area&&loaded.size;
+    if(!useful||loaded.size===keys.length)return;
+    ready=true;
+    const now=performance.now();
+    if(now-lastNotice>130){
+     lastNotice=now;notify?.('loading',0,'')
+    }
+    if(!startedPainting){
+     startedPainting=true;refresh();
+     // Make it possible to see/interact with this level without waiting
+     // for subsequent buffers to be copied onto the device.
+     if(loaded.has(primary)&&keys.length>1)await new Promise(r=>requestAnimationFrame(r))
+    }else if(!intermediate&&keys.length>=9&&loaded.size>=keys.length*.55&&loaded.size<keys.length-2&&!gpu.busy()){
+     intermediate=true;refresh()
+    }
+   }
+   fill();
+   const serve=async()=>{
+    const compiler=start();
+    // Guard both the download and shader promises before any cancellation.
+    await compiler;
+    if(!alive())return;
+    for(let i=0;i<keys.length&&alive();i++){
+     if(loaded.has(keys[i].id))continue;
+     const next=requests.get(i);
+     let item=packets[i];
+     if(next){
+      const {data,error}=await next.job;
+      if(!alive())return;
+      requests.delete(i);queuedBytes-=next.cost;
+      if(error)throw error;
+      fill();
+      item={...data,small:keys[i].small}
+     }
+     if(!item)throw fail();
+     await show(item);
+     packets[i]={id:item.id,meta:item.meta}
+    }
+    if(!alive())return;
+    readyInfo(keys,packets);gpu.verifyBatch(()=>!alive(),()=>invalid(fail()));refresh()
+   };
+   serve().catch(invalid)
   }
   function draw(registered,opt){
    const list=visiblePackets(registered,opt);
-   // Highlighting a storey is a shader change, not an asset request.
+   const area=list[0]?.world;
    const small=v=>v.stack?v.id!==opt.levelId:v.alpha<1;
    const signature=list.map(v=>v.id+(small(v)?'~':'')).join('/')+'|'+pref.mode;
    if(key!==signature){
     key=signature;
-    stage.dataset.registered=String(registered.length);
-    const keys=list.map(v=>({id:v.id,parent:v.parent,small:small(v)}));
-    const stack=!!list[0]?.stack;
-    if(list[0]?.world||!reuse(keys,stack))prepare(keys,!!list[0]?.world);
-    hadStack=stack;
+    const distance=v=>{
+     if(v.id===opt.levelId)return -1e8;
+     if(v.stack&&list[0].stack)return Math.abs(v.stack.z-list[0].stack.z);
+     if(!v.bounds)return 0;
+     const [x,y,r,b,l,h]=v.bounds;
+     const at=v.project([(x+r)/2,(y+b)/2,(l+h)/2]);
+     return Math.hypot(at[0]-opt.w/2,at[1]-opt.h/2)
+    };
+    const keys=list.map(v=>({id:v.id,parent:v.parent,small:small(v),range:distance(v)})).sort((a,b)=>a.range-b.range);
+    prepare(keys,area);stage.dataset.registered=String(registered.length)
    }
    if(!gpu||!ready||closed)return false;
+   const presented=waiting?list.filter(v=>loaded.has(v.id)):list;
+   if(!presented.length)return false;
    try{
     const auto=pref.height===1;
     const k=pref.height===0?.024:auto?Math.max(.21,Math.min(.62,opt.t*.38/Math.max(.08,opt.u))):pref.height===1.35?1.:.265;
-    gpu.draw(list,{...opt,height:k,light:pref.light,auto});
-    canvas.hidden=false;if(status!=='scene'&&ready&&!waiting)signal('scene');return true
+    gpu.draw(presented,{...opt,height:k,light:pref.light,auto});
+    canvas.hidden=false;
+    if(loaded.has(primary)&&stage.dataset.firstPlate!==primary)stage.dataset.firstPlate=primary;
+    if(!waiting&&(status!=='scene'||stage.dataset.shownId!==stage.dataset.requestId)){
+     stage.dataset.renderedSpace=stage.dataset.space||opt.levelId;
+     stage.dataset.shownId=stage.dataset.requestId;signal('scene')
+    }
+    return true
    }catch(e){console.warn('场景绘制',e.message);unavailable('暂时切换到轮廓');return false}
   }
-  return {draw,retry(){key='';refresh()},close(){closed=true;clearTimeout(sweep);request++;release();delete stage.dataset.scene;delete stage.dataset.finish;delete stage.dataset.levelCount;delete stage.dataset.tiles;delete stage.dataset.readyParts;delete stage.dataset.totalParts;delete stage.dataset.areaCount;delete stage.dataset.registered},get status(){return status}}
+  function changing(){
+   if(closed||pref.mode!=='scene')return;
+   delete stage.dataset.shownId;delete stage.dataset.firstPlate;
+   delete stage.dataset.renderedSpace;
+   if(status==='scene')stage.dataset.scene='loading'
+  }
+  return {draw,hintFirst,changing,busy:()=>ready&&!waiting&&gpu?.busy(),has:id=>loaded.has(id),get pending(){return waiting},retry(){key='';refresh()},close(){if(closed)return;closed=true;clearTimeout(sweep);request++;if(!keepRoom())release();viewers--;if(!viewers){suspend();dropPrime()}delete stage.dataset.scene;delete stage.dataset.firstPlate;delete stage.dataset.shownId;delete stage.dataset.renderedSpace;delete stage.dataset.requestId;delete stage.dataset.finish;delete stage.dataset.levelCount;delete stage.dataset.tiles;delete stage.dataset.readyParts;delete stage.dataset.totalParts;delete stage.dataset.areaCount;delete stage.dataset.registered},get status(){return status}}
  }
- return {register,mount,pref,set}
+ return {register,mount,pref,set,early,warmTerrain,anticipate,stats,prediction,cancelOpening(){if(!viewers){suspend();dropPrime()}}}
 })();
