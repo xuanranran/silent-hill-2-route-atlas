@@ -351,6 +351,14 @@
 
 
 .reader #walk[open]{width:100vw;height:100dvh;inset:0;border:0;margin:auto;max-height:100dvh;max-width:none;border-radius:0}
+/* The opaque 3D reader fills the viewport. Preserve the paper map's layout
+   and scroll position without compositing it behind the moving scene. */
+.reader:has(> #walk[open]) > main{visibility:hidden}
+.reader #walk[open]{box-shadow:none}
+.reader #walk[open]::backdrop{background:#101b1b;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Keep the selected enemy's path visible even when its body is off screen. */
+#walkScene .actorMotion[data-count="0"]:not([data-actor-key]),
+#walkScene .actorMotion[data-count="0"]:not([data-actor-key]) + .actorGPU{visibility:hidden}
 .reader #walk[open].wideStage #walkBody .walkGrid{grid-template-columns:100%;grid-template-rows:100%}
 .reader .title #number,.reader #legend #mapName{display:none}
 .reader #legend{gap:7px}
