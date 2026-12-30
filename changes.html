@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10211d">
+<title>3D 建模定位 · 南谷行路图册 6.2.4</title>
+<style>
+:root{color-scheme:dark;--paper:#f8f2df;--dim:#adc4ba;--gold:#f4cb89;--mint:#9dedcf;--line:#365349}
+*{box-sizing:border-box}body{background:#101c1a;color:var(--paper);margin:0;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+a{color:var(--mint);text-decoration:none}a:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:6px}
+.mast{background:#132521;border-bottom:1px solid var(--line)}
+.line,main{width:min(94vw,1512px);margin:auto}
+.line{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:10px;flex-wrap:wrap}
+.line b{letter-spacing:.1em;font-weight:620}
+nav{display:flex;gap:19px;align-items:center;flex-wrap:wrap}
+nav a{font-size:14px}nav a:last-child{background:#9dedcf;color:#123d32;border-radius:8px;padding:7px 13px;font-weight:640}
+h1,h2,p{margin:0}h1{font-size:clamp(27px,3.4vw,41px);font-weight:650;letter-spacing:.05em;line-height:1.5}
+.intro{display:flex;justify-content:space-between;align-items:center;margin:28px 0 23px;gap:12px}.intro small{color:var(--mint);font-size:13px;letter-spacing:.1em}
+p{color:var(--dim)}.intro p{margin-top:4px}.intro a{border:1px solid #558f78;border-radius:9px;padding:10px 18px;white-space:nowrap}
+section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
+article{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);background:#172b27;border-radius:13px;overflow:hidden}
+.hero{display:block}.hero img{width:100%;display:block;aspect-ratio:920/520;object-fit:cover;height:auto;background:#203e35;border-bottom:1px solid #305043}
+.hero span{display:block;padding:16px 18px 0;color:var(--mint);font-weight:540;font-size:13px}
+h2{font-weight:650;color:var(--paper);font-size:20px;padding:5px 18px 0;display:flex;align-items:center;justify-content:space-between}
+em{color:#8fb5a6;font-style:normal}article p{padding:6px 18px 18px;font-size:14px;flex:1}
+.side{margin:0 16px 15px;border-top:1px solid var(--line);padding:10px 2px 0;font-size:14px}
+details{margin:25px 0 40px;padding:14px 20px;border:1px solid var(--line);border-radius:12px;max-width:100%}summary{cursor:pointer;font-size:16px;color:var(--mint)}
+details p{margin:10px 0;color:#b7cdc4;max-width:85em}
+@media(hover:hover){article:hover,.intro a:hover{border-color:var(--mint)}a:hover{color:#fef3da}.hero:hover h2{color:var(--mint)}nav a:last-child:hover{color:#154b37}}
+@media(max-width:1220px){section{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){section{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.intro{align-items:flex-start;flex-direction:column}}
+@media(max-width:540px){.line,main{width:92vw}section{grid-template-columns:1fr}.line{padding:10px 0}.line b{font-size:13px}nav{gap:15px}nav a{font-size:13px}.intro{margin:18px 0}.intro p{font-size:14px}.intro a{padding:7px 12px}}
+.floorPicks{padding:18px 21px;border:1px solid var(--line);border-radius:12px;margin:20px 0 24px;background:#122521}
+.floorPicks h2{padding:0;font-size:18px}
+.floorPicks p{font-size:14px;margin:.2em 0 .9em}
+.floorPicks div{display:flex;gap:7px;flex-wrap:wrap}
+.floorPicks a{border:1px solid #4a6c60;padding:7px 12px;background:#1a332c;font-size:14px;border-radius:7px}
+.floorPicks a:hover{background:#31564a;border-color:var(--mint)}
+@media(max-width:570px){.floorPicks{padding:12px}.floorPicks a{padding:9px 10px}}
+.ambush{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#182a26;margin:-8px 0 24px;padding:13px 20px;border:1px solid #466358;border-radius:12px}
+.ambush p{font-size:14px}.ambush div+div{display:flex;gap:8px;flex-wrap:wrap}
+.ambush a{font-size:14px;border:1px solid #698c7a;color:var(--mint);border-radius:7px;padding:9px 12px}
+.ambush a:last-child{color:#ffdea5;border-color:#b38a50;background:#45301e}.ambush b{color:#ffdda9;font-size:17px}
+</style></head>
+<body>
+<div class="mast"><div class="line"><b>寂静岭 2　/　南谷行路图册</b><nav><a href="rooms.html?v=624">室内图</a><a href="guide3d.html?v=624">全程目录</a><a href="index.html?v=624">打开地图 ↗</a></nav></div></div>
+<main>
+<div class="intro"><div><small>6.2.4 · STEAM 17080069</small><h1>3D 建模定位</h1><p>选择分层路线，或点下方场景图查看细节。建筑特写会在打开后恢复路线与标注。</p></div>
+<a href="activity.html?v=624">行动与藏点 ↗</a></div>
+<div id="floors" class="floorPicks"><h2>分层路线</h2><p>点楼层放大，点金色换层箭头查看两层之间的走法。「看全楼」返回当前任务，「接着走」切换到落点。</p><div><a href="index.html?v=624&amp;visit=10#walk-10-node-9-stack">索尔街公寓</a><a href="index.html?v=624&amp;visit=12#walk-12-stack">林边公寓</a><a href="index.html?v=624&amp;visit=26#walk-26-stack">蓝溪公寓</a><a href="index.html?v=624&amp;visit=35#walk-35-node-4-stack">杰克旅馆</a><a href="index.html?v=624&amp;visit=37#walk-37-node-32-stack">白日梦剧院</a><a href="index.html?v=624&amp;visit=42#walk-42-stack">医院</a><a href="index.html?v=624&amp;visit=55#walk-55-stack">里世界医院</a><a href="index.html?v=624&amp;visit=67-1#walk-67-1-stack">女像门后</a><a href="index.html?v=624&amp;visit=83#walk-83-stack">监狱</a><a href="index.html?v=624&amp;visit=93#walk-93-stack">迷宫</a><a href="index.html?v=624&amp;visit=107#walk-107-stack">湖景酒店</a><a href="index.html?v=624&amp;visit=127#walk-127-stack">里世界酒店</a><a href="index.html?v=624&amp;visit=130-4#walk-130-4-stack">金属栈道</a></div></div>
+<div class="ambush" id="mannequin"><div><b>蓝溪公寓 · 潜伏人偶</b><p>这是一只人偶的两个位置。回放只演示移动过程，不会推进你的任务。</p></div>
+<div><a href="index.html?v=624&amp;visit=25#walk-25-foe-925">查看初始位置</a><a href="index.html?v=624&amp;visit=25&amp;hide=1#walk-25-foe-925">预览 204 室夹缝 ↗</a></div></div>
+<section>
+<article><a class="hero" href="index.html?v=624&amp;visit=107#walk-107-stack"><img width="920" height="520" src="assets/survey/p18.jpg" alt="换层预览" loading="lazy"><span>湖景酒店 · 西梯与主梯</span><h2>换层预览<em>↗</em></h2></a><p>点金色箭头查看出发和落地两层。用「上一处」和「下一处」按主线顺序逐次查看。</p><a class="side" href="index.html?v=624&amp;visit=42#walk-42-stack">看医院电梯 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=10#walk-10-node-9-stack"><img width="920" height="520" src="assets/survey/p19.jpg" alt="三层进出路线" loading="lazy"><span>索尔街公寓 · 正门至后院</span><h2>三层进出路线<em>↗</em></h2></a><p>正门上楼，从消防梯到三楼，翻进 9 室后经屋顶下长梯。点楼层编号可放大。</p><a class="side" href="index.html?v=624&amp;visit=35#walk-35-node-4-stack">看杰克旅馆 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=83#walk-83-stack"><img width="920" height="520" src="assets/survey/p20.jpg" alt="跨区楼梯" loading="lazy"><span>托卢卡监狱 · 野猪区</span><h2>跨区楼梯<em>↗</em></h2></a><p>同一楼层的相邻监区合并显示。上楼后主线接二楼，再沿楼梯抵达三楼。</p><a class="side" href="index.html?v=624&amp;visit=93#walk-93-stack">看迷宫爬梯 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=32&amp;spot=clockface#walk-32-step-7"><img width="920" height="520" src="assets/survey/p17.jpg" alt="时钟房的四种状态" loading="lazy"><span>蓝溪公寓 · 212 室</span><h2>时钟房的四种状态<em>↗</em></h2></a><p>装回秒针之后，可与最初盖着布的钟壳对照。</p><a class="side" href="index.html?v=624&amp;visit=25&amp;spot=clockface#walk-25">最初状态 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=37&amp;spot=bank#walk-37-node-48"><img width="920" height="520" src="assets/survey/p21.jpg" alt="阶梯影厅" loading="lazy"><span>白日梦剧院 · 1F</span><h2>阶梯影厅<em>↗</em></h2></a><p>第一影厅后排高，沿过道下到银幕前方。座椅排列随每一级踏面下降。</p><a class="side" href="index.html?v=624&amp;visit=37&amp;spot=auditorium#walk-37-node-51">看影厅双门 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=37&amp;spot=auditorium#walk-37-node-51"><img width="920" height="520" src="assets/survey/p22.jpg" alt="两厅之间的双门" loading="lazy"><span>白日梦剧院 · 1F</span><h2>两厅之间的双门<em>↗</em></h2></a><p>连接两厅的门在前排低处，穿门后沿第二影厅过道返回高处。</p><a class="side" href="index.html?v=624&amp;visit=37#walk-37-node-32-stack">看完整走线 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=71-stunnel&amp;spot=threshold#walk-71-stunnel"><img width="920" height="520" src="assets/survey/p23.jpg" alt="隧道铁门" loading="lazy"><span>南谷 · 里世界</span><h2>隧道铁门<em>↗</em></h2></a><p>沿尼利街北行，用扳手打开铁门。核对门锁位置和出入口。</p></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=34-spark&amp;spot=iron#walk-34-spark"><img width="920" height="520" src="assets/survey/p24.jpg" alt="栈桥铁门" loading="lazy"><span>瑰水公园 · 日间</span><h2>栈桥铁门<em>↗</em></h2></a><p>从栈桥回园，沿小路往南。门槛、长椅与步道均按入口路缘校准。</p></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=107&amp;spot=library#walk-107-step-9"><img width="920" height="520" src="assets/survey/p01.jpg" alt="书架暗门" loading="eager"><span>湖景酒店 · 2F</span><h2>书架暗门<em>↗</em></h2></a><p>放回四本书后，右侧书架移开并转向。</p><a class="side" href="index.html?v=624&amp;visit=107&amp;spot=library#walk-107">解谜前 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=106&amp;spot=lobby#walk-106"><img width="920" height="520" src="assets/survey/p02.jpg" alt="大堂主梯" loading="eager"><span>湖景酒店 · 1F</span><h2>大堂主梯<em>↗</em></h2></a><p>中央梯段升上平台，再由两侧折返到二楼。</p></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=107&amp;spot=cloak#walk-107"><img width="920" height="520" src="assets/survey/p03.jpg" alt="衣帽间柜台" loading="eager"><span>湖景酒店 · 2F</span><h2>衣帽间柜台<em>↗</em></h2></a><p>从浅色布巾位置翻入，留意柜面与货架的高度。</p></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=10&amp;spot=tier#walk-10-node-9"><img width="920" height="520" src="assets/survey/p04.jpg" alt="错层短梯" loading="eager"><span>索尔街公寓 · 2F</span><h2>错层短梯<em>↗</em></h2></a><p>7 室一侧低 1 米。往 5 室方向走时要上短梯。</p><a class="side" href="index.html?v=624&amp;visit=10&amp;spot=room9#walk-10-node-33">看 9 室 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=7-sbar&amp;spot=bar#walk-7-sbar"><img width="920" height="520" src="assets/survey/p05.jpg" alt="弯角吧台" loading="lazy"><span>南谷东部 · 尼利酒吧</span><h2>弯角吧台<em>↗</em></h2></a><p>从斜门进店，沿弧形柜台绕行。</p></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=6-scoffee&amp;spot=counter#walk-6-scoffee"><img width="920" height="520" src="assets/survey/p06.jpg" alt="收银台和橱柜" loading="lazy"><span>南谷东部 · 德克萨斯咖啡馆</span><h2>收银台和橱柜<em>↗</em></h2></a><p>收银机在柜台内，后间和座位区分布在两侧。</p><a class="side" href="index.html?v=624&amp;visit=6&amp;spot=coffee#walk-6">看街区 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=42&amp;spot=lift#walk-42"><img width="920" height="520" src="assets/survey/p07.jpg" alt="医院东电梯" loading="lazy"><span>布鲁克黑文医院 · 2F</span><h2>医院东电梯<em>↗</em></h2></a><p>从二楼出口查看轿厢内门、层门和控制面板。</p><a class="side" href="index.html?v=624&amp;visit=41&amp;spot=lift#walk-41">看地下室 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=55&amp;spot=stair#walk-55"><img width="920" height="520" src="assets/survey/p08.jpg" alt="破损楼梯" loading="lazy"><span>里世界医院 · 1F</span><h2>破损楼梯<em>↗</em></h2></a><p>下段踏步残缺。按任务从电梯离开。</p></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=107&amp;spot=stair2#walk-107"><img width="920" height="520" src="assets/survey/p09.jpg" alt="楼梯下的物资" loading="lazy"><span>湖景酒店 · 2F</span><h2>楼梯下的物资<em>↗</em></h2></a><p>转角下方有柜台和可查看的物资。</p><a class="side" href="index.html?v=624&amp;visit=107&amp;spot=stair#walk-107">看室外梯 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=1&amp;spot=car#walk-1"><img width="920" height="520" src="assets/survey/p10.jpg" alt="观景台停车处" loading="lazy"><span>开局 · 观景台</span><h2>观景台停车处<em>↗</em></h2></a><p>树冠在近景时避让，车身和打开的门同时可见。</p></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=71-slost&amp;spot=car#walk-71-slost"><img width="920" height="520" src="assets/survey/p11.jpg" alt="卡茨街车辆" loading="lazy"><span>南谷 · 里世界</span><h2>卡茨街车辆<em>↗</em></h2></a><p>查看照片位置和车辆部件。</p><a class="side" href="index.html?v=624&amp;visit=70&amp;spot=parked#walk-70">看街区 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=103-4&amp;spot=boat#walk-103-4"><img width="920" height="520" src="assets/survey/p12.jpg" alt="托卢卡湖划艇" loading="lazy"><span>托卢卡湖</span><h2>托卢卡湖划艇<em>↗</em></h2></a><p>拖动进度条查看船的位置。实际划行方向可以自由调整。</p></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=73-1&amp;spot=flight#walk-73-1"><img width="920" height="520" src="assets/survey/p13.jpg" alt="地下长阶" loading="lazy"><span>历史资料馆</span><h2>地下长阶<em>↗</em></h2></a><p>19 个相接梯段，累计下降约 114 米。</p></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=87-3&amp;spot=lift#walk-87-3"><img width="920" height="520" src="assets/survey/p14.jpg" alt="井道电梯" loading="lazy"><span>监狱 → 迷宫</span><h2>井道电梯<em>↗</em></h2></a><p>上下站共用一套轿厢，落差约 58 米。</p><a class="side" href="index.html?v=624&amp;visit=88&amp;spot=lift#walk-88">看下站 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=130-5&amp;spot=ladder#walk-130-5"><img width="920" height="520" src="assets/survey/p15.jpg" alt="上层直梯" loading="lazy"><span>湖景酒店 · 里世界</span><h2>上层直梯<em>↗</em></h2></a><p>在金属平台的尽头接直梯。</p><a class="side" href="index.html?v=624&amp;visit=130-4&amp;spot=landing#walk-130-4">看下层 ↗</a></article>
+<article><a class="hero" href="index.html?v=624&amp;visit=36-sheaven2&amp;spot=stage#walk-36-sheaven2"><img width="920" height="520" src="assets/survey/p16.jpg" alt="舞池与前厅" loading="lazy"><span>南谷西部 · 天堂夜总会</span><h2>舞池与前厅<em>↗</em></h2></a><p>舞厅、吧台与后巷入口按当前剖面分别显示。</p><a class="side" href="index.html?v=624&amp;visit=36-sheaven#walk-36-sheaven">看后门 ↗</a></article>
+</section>
+<details><summary>模型来源和读图范围</summary>
+<p>关卡数据中有 14,737 种静态模型存在关卡摆放记录。本图册在路线场景中直接采用 8,473 种，按组件位置去重后有 115,602 个实例。</p>
+<p>在 3D 地图的「通行」面板中选择「建筑定位」，可重新进入特写。切换「自动」「低墙」「原高」「贴地」可分别查看走线和建筑细节。</p>
+<p>图册以游戏的实际模型、挂接、旋转和缩放为依据，为网页做了减面、局部裁切和材质取色。部分地表、植被、封闭建筑及光照为导览表达。可互动状态跟随攻略进度，不连接实时游戏存档。</p>
+</details>
+</main>
+
+</body></html>

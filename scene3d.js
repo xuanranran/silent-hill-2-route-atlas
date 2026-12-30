@@ -2,7 +2,7 @@
 // Floor-only packets. The paper view does not request these or own a GL context.
 window.SceneAtlas=(()=>{
  const pending=new Map(),cache=new Map();
- const version='621';
+ const version='624';
 // A room visit uses the street index for navigation, but needs no outdoor
 // textures. Load the shared ground field only when rendering that district.
 const datasets=new Map(),jobs=new Map();
@@ -51,7 +51,8 @@ function needGround(world,id){
  layout(location=2) in vec4 rootPoint;
  layout(location=3) in vec4 aspect;
  layout(location=4) in vec2 lean;
- uniform bool planting;
+ uniform bool planting;\n uniform float mapScale; uniform vec2 displayBand; uniform bool fineAxis;
+ uniform highp vec2 vessel;
  uniform vec4 orbit;
  uniform vec4 lens;
  uniform vec4 ground;
@@ -72,12 +73,43 @@ function needGround(world,id){
  out vec3 p;
  out vec2 uv;
  flat out int m;
+ out highp vec3 measured;
+ out highp float trimPlane;
  flat out float seed;
  void main(){
    vec3 q=point;
    m=int(kind.x+.5);seed=kind.y/255.;
    bool hiddenPart=(m==74&&alley==1)||(m==75&&alley!=1);
-   canopyRise=-1.;plantFade=0.;
+   canopyRise=-1.;plantFade=(!world&&((m==68&&kind.y>0.)||(m==28&&kind.y>=1.&&kind.y<=15.)))?-1.:0.;
+
+   measured=vec3(0.);
+
+   trimPlane=-1.;
+   if(m>=300){
+    if(!world&&heightFactor<.99){
+     if(m==302)trimPlane=q.z-heightFactor*320.+.8;
+     else q.z=min(q.z,heightFactor*320.-.75);
+    }
+
+    int pix=int(kind.y+.5);
+    measured=vec3(float((pix>>11)&31)/31.,float((pix>>5)&63)/63.,float(pix&31)/31.);
+    if(m==301)measured=mix(measured,vec3(.325,.46,.47),.64);
+
+    m=(m==301?201:m==302?202:200);seed=0.;
+   }else if(m>=128){
+    int code=m-128;
+    if(!world)q*=fineAxis?.125:.5;
+   if(vessel.x!=0.||vessel.y!=0.)q.xy+=vessel;
+    if(!world&&code>=64&&code<96&&heightFactor<.99)trimPlane=q.z-heightFactor*320.+.85;
+    if(code>=96)hiddenPart=hiddenPart||(code<112?openGate==2:openGate!=2);
+
+    int mixword=int(kind.y+.5);
+    int rc=code<64?((code>>1)&31):code<96?((code>>1)&15):(code&15);
+    int gc=code<96?(((code&1)<<4)+(mixword>>4)):(mixword>>4);
+    measured=vec3(float(rc)/(code<64?31.:15.),float(gc)/(code<96?31.:15.),float(mixword&15)/15.);
+
+    seed=0.;m=(code>=64&&code<96)?203:200;
+   }
    if(planting){
     float radius=aspect.x;
     vec2 along=aspect.yz,across=vec2(-along.y,along.x);
@@ -96,6 +128,20 @@ function needGround(world,id){
      float a=textureLod(pathField,place,0.).a;
      float b=textureLod(pathField,stem,0.).a;
      plantFade=smoothstep(.023,.597,max(a,b*.88));
+     // Test the entire screen-space trunk-to-crown segment. The centre
+     // sample alone misses a wide tree that leans across the foreground.
+     float close=smoothstep(.045,.20,mapScale);
+     if(close>0.){
+      vec2 low=vec2(dot(rootPoint.xy,orbit.xy),dot(rootPoint.xy,vec2(-orbit.y,orbit.x))*orbit.z-rootPoint.z*orbit.w);
+      vec2 clip=lens.xy+lens.zw*low;
+      vec2 top=clip+vec2(0.,-lens.w*rootPoint.w*orbit.w);
+      vec2 delta=top-clip;
+      float u=clamp(-dot(clip,delta)/max(1.e-5,dot(delta,delta)),0.,1.);
+      float gap=length(clip+u*delta)-min(.8,radius*lens.z*.94);
+      float clearCentre=(1.-smoothstep(.39,.90,gap))*close;
+      plantFade=max(plantFade,clearCentre);
+      if(clearCentre>.97)hiddenPart=true;
+     }
      offset*=1.-.675*plantFade;
      rise*=1.-.51*plantFade;
     }
@@ -106,18 +152,32 @@ function needGround(world,id){
      else rise=min(80.,rise);
     }
     q=rootPoint.xyz+vec3(offset,rise);
-   }else if(world&&m>=128){
-    int record=(m-128)*256+int(kind.y+.5),part=(record%24)/8;
-    float root=float((record/24-150)*10);
-    m=part==0?95:part==1?96:113;
-    seed=float(record%8)/7.;
-    float rise=q.z-root;
-    canopyRise=max(0.,rise);
-    if(treeMode==2&&rise>0.)q.z=root+rise*.30;
-    if(treeMode==3){
-     if(part!=0)hiddenPart=true;
-     else q.z=root+min(rise,80.);
+   }
+   if(!world&&m==28&&kind.y>=1.&&kind.y<=15.){
+    if(openGate==2)hiddenPart=true;
+    int part=int(kind.y+.5);
+    m=part>=7?49:part==5?16:11;
+    if(part>=7)seed=float(45+((part*59)%112))/255.;
+    else seed=float(part==1?48:part==2?68:part==3?52:part==4?74:part==5?153:72)/255.;
+   }
+   if(!world&&m==68&&kind.y>=10.){
+    int detail=int(kind.y+.5);
+    if(detail>=30){
+     if(detail!=38&&heightFactor<.99&&q.z>8.)q.z=min(q.z,320.*heightFactor);
+     if((detail==38||detail==42||detail==43)&&heightFactor<.99)hiddenPart=true;
+     m=detail==32?11:detail==41?49:detail==39||detail==43?73:detail==35?16:detail==37?41:16;
+     seed=float(detail==30?194:detail==31?203:detail==32?70:detail==33?195:detail==34?199:detail==35?154:detail==36?197:detail==37?25:detail==38?196:detail==41?83:detail==42?200:156)/255.;
     }
+    if(detail<30){
+     if(heightFactor<.99)q.z*=.47+.49*heightFactor;
+     m=detail==10||detail==11?11:detail==14||detail==15?41:detail==20?49:16;
+     seed=float(detail==10?72:detail==11?69:detail==12?155:detail==13?74:detail==14?28:detail==15?25:detail==16?200:detail==17?198:detail==18?195:detail==20?100:detail==22?37:detail==23?35:70)/255.;
+    }
+   }
+   if(!world&&m==68&&kind.y>0.5&&kind.y<10.){
+    float layer=kind.y;
+    float above=layer<1.5?0.:layer<2.5?2.:layer<3.5?1.:layer<4.5?3.:layer<5.5?5.:6.;
+    if(heightFactor<.99&&q.z>2.5)q.z=min(q.z,heightFactor*320.+above);
    }
    if(!world&&m==29&&(heightFactor<.99||orbit.z>.955))hiddenPart=true;
    if(m>=80&&m<92){
@@ -125,19 +185,36 @@ function needGround(world,id){
     hiddenPart=hiddenPart||upper!=level;
     m=part==0?13:part==1?62:part==2?30:part==3?32:part==4?9:17;
    }else if(world){
-    // Terrain, roofs, plants, vehicles and stair treads retain native world Z in every mode.
+    // Joined shop walls use street-relative height. Keep the vertex's
+    // support height through both colour and shadow passes. The 5 trim
+    // categories are multiplexed only on measured rooms inside city tiles.
+    if(m==72){m=29;hiddenPart=heightFactor<.99||orbit.z>.955;}
+    if(kind.y>=1.&&kind.y<=206.&&((m>=25&&m<=32)||(m>=37&&m<=39)||m==50||m==51||m==57)){
+     float surface=(kind.y-128.)*5.;
+     if(heightFactor<.99)q.z=min(q.z,surface+heightFactor*320.);
+     if(m>=25&&m<=29){seed=float(m-25+208)/255.;m=32;}
+     else if(m==32||(m>=37&&m<=39))seed=0.;
+    }
    }else if(m>=25&&m<=27){
     if(heightFactor<.99)q.z=min(q.z,heightFactor*320.);
    }else if(((m>=29&&m<40)||m==50||m==51)&&q.z>0.){
     if(heightFactor<.99)q.z=min(q.z,heightFactor*320.);
    }
-   else if((m==52||m==53||m==56)&&q.z>0.&&seed>0.)q.z*=min(1.,.16+heightFactor*.87);
-   else if(m!=14&&m!=13&&q.z>0.&&seed>0.)q.z*=min(1.,.44+heightFactor*.64);
+   // Measured furniture, appliances and supplies keep their own height
+   // regardless of dye, wall cut or camera pitch. Only vegetation is
+   // lowered at the dedicated cut, never a fixture sharing its colour.
+   else if((m==52||m==53)&&q.z>0.&&seed>0.&&heightFactor<.30)q.z*=min(1.,.16+heightFactor*2.8);
+   // Both sides of a shared stair use the same storey boundary.
+   // Clip before compositing so the floor behind it is never painted twice.
+   if(!world&&displayBand.y>displayBand.x){
+    float lo=m==13?min(displayBand.x,-55.):displayBand.x;
+    trimPlane=max(trimPlane,max(lo-q.z,q.z-displayBand.y));
+   }
    viewHeight=world&&m==93?seed:q.z;
    p=vec3(q.xy+baseXY,q.z);uv=(q.xy-ground.xy)/ground.zw;
    float x=dot(q.xy,orbit.xy),y=dot(q.xy,vec2(-orbit.y,orbit.x));
    float front=y*orbit.w+q.z*orbit.z;
-   gl_Position=vec4(lens.xy+vec2(x,y*orbit.z-q.z*orbit.w)*lens.zw,-(front+depthShift)/(world?122880.:34000.),1.);
+   gl_Position=vec4(lens.xy+vec2(x,y*orbit.z-q.z*orbit.w)*lens.zw,-(front+depthShift+(m==203?.46:0.))/(world?122880.:34000.),1.);
    #ifdef LIGHT_PASS
    vec2 sunPoint=(p.xy+vec2(.54,.41)*q.z-sunBox.xy)/sunBox.z;
    gl_Position=vec4(sunPoint,-q.z/17000.,1.);
@@ -151,6 +228,8 @@ precision highp int;
 in vec3 p;
 in vec2 uv;
 flat in int m;
+ in highp vec3 measured;
+ in highp float trimPlane;
 flat in float seed;
 uniform vec4 orbit;
 uniform sampler2D shadow;
@@ -170,6 +249,7 @@ uniform bool automatic;
 uniform bool world;
 uniform bool hasSurvey;
 uniform vec2 viewport;
+uniform vec4 inspectArea;
 uniform highp int treeMode;
 in float canopyRise;
 flat in float plantFade;
@@ -275,6 +355,8 @@ vec3 assembly(vec4 field){
   if(byte0==211)code=159;
  }
  if(outside)code=150;
+ if(!world&&m==68&&byte0>=1)code=68;
+
  vec4 base=texelFetch(chart,ivec2(code,0),0);
  vec4 end=texelFetch(chart,ivec2(code,1),0);
  vec4 meta=texelFetch(chart,ivec2(code,2),0);
@@ -374,6 +456,7 @@ vec3 assembly(vec4 field){
 }
 
 void main(){
+ if(trimPlane>0.)discard;
  vec3 normal=cross(dFdx(p),dFdy(p));
  float lengthSq=dot(normal,normal);
  n=lengthSq<1.e-12?vec3(0,0,1):normal*inversesqrt(lengthSq);
@@ -401,6 +484,24 @@ void main(){
  ao=info.r;
  sunlit=sunAmount();
  vec3 albedo=assembly(field);
+ if(m>=200){
+  float paper=.955+.042*variation.g+.043*brush.r;
+  albedo=measured*paper;
+ }
+ if(!world&&m==68&&seed>0.001){
+  int capID=int(seed*255.+.5);
+  vec3 slate=mix(vec3(.257,.290,.281),vec3(.335,.378,.356),variation.r);
+  if(capID==1){
+   vec2 grid=abs(fract((tile+vec2(4.,11.))/vec2(155.,156.))-.5);
+   float seam=1.-smoothstep(.002,.002+max(.006,scale*.005),min(grid.x,grid.y));
+   albedo=slate*(1.-seam*.24);
+  }
+  if(capID==2)albedo=vec3(.353,.390,.364);
+  if(capID==3)albedo=vec3(.175,.204,.197);
+  if(capID==4||capID==6)albedo=vec3(.295,.151,.111);
+  if(capID==5)albedo=vec3(.959,.780,.499);
+ }
+
  vec3 ink=albedo;
  bool tree=m==96||m==113||m==97;
  bool water=m==54||(world&&geography.a>.88);
@@ -408,7 +509,7 @@ void main(){
  bool broad=m==92||m==98||m==102||m==115||m==122||m==126||m==103||m==114;
  bool flatPaint=world&&(m==45||m==46||m==47||m==48);
  bool cap=m==32||m==106;
- bool glaze=m==38||m==107||m==112||m==20;
+ bool glaze=m==201||m==38||m==107||m==112||m==20;
  float faceLight=max(0.,dot(sunny,n));
  float wallLight=dot(n.xy,vec2(-.28,.58))*.077;
  vec3 sky=vec3(.523,.584,.654)+up*vec3(.172,.154,.128)+wallLight;
@@ -437,7 +538,7 @@ void main(){
   float reflection=pow(max(.0,dot(n,normalize(eye+sunny))),12.);
   ink+=vec3(.044,.084,.083)+vec3(.206,.254,.241)*reflection;
  }
- if(m==16||m==65||m==70||m==79){
+ if(m==202||m==16||m==65||m==70||m==79){
   float f=pow(max(.0,dot(n,normalize(eye+sunny))),m==65?7.5:14.);
   ink+=vec3(.122,.152,.165)*(f*.84+.16*variation.g)*(.30+.70*sunlit);
  }
@@ -453,24 +554,41 @@ void main(){
  float luma=dot(ink,vec3(.22,.686,.094));
  ink=mix(vec3(luma),ink,1.064);
  ink=ink*vec3(1.024,1.008,.988)+vec3(.015,.025,.026);
- if(opacity<.99)ink=mix(vec3(.148,.204,.198),ink,.84);
+ if(opacity<.99){
+  float v=dot(ink,vec3(.25,.62,.13));
+  ink=mix(vec3(.091,.174,.159),mix(vec3(v*.95,v,v*.98),ink,.67),opacity);
+ }
  ink*=light;
  ink=ink-max(vec3(0.),ink-vec3(.91))*.65;
- float alpha=opacity;
+ float alpha=1.;
  if(world&&(tree||m==95&&canopyRise>=.0)&&treeMode==0){
   float curtain=texture(pathField,vec2(coord.x,1.-coord.y)).a;
   float reduction=smoothstep(.35,.84,curtain+(.11*(variation.g-.5)));
-  alpha*=max(.045,1.-.83*plantFade-.52*reduction);
+  alpha*=max(.035,1.-.985*plantFade-.71*reduction);
   if(alpha<.05)discard;
  }else if(world&&tree&&treeMode==3){discard;}
  else if(automatic&&world&&!tree&&!broad&&!surface&&!water&&!flatPaint&&m!=93&&m!=99&&m!=100&&m!=103&&m!=125){
   float passage=texture(pathField,vec2(coord.x,1.-coord.y)).a;
   alpha*=1.-.78*smoothstep(.32,.77,passage);
- }else if(automatic&&!world&&viewHeight>29.&&orbit.z>.1&&orbit.w>.025){
+ }else if(automatic&&!world&&plantFade>=0.&&viewHeight>29.&&orbit.z>.1&&orbit.w>.025){
   vec2 slide=vec2(-orbit.y,orbit.x)*(viewHeight-28.)*orbit.w/vec2(orbit.z);
   float cut=texture(pathField,uv-slide/ground.zw).a;
   float cover=smoothstep(29.,73.,viewHeight);
   alpha*=1.-.89*cut*cover;
+ }
+ // A pin is a guide overlay. Keep a tall roof in the foreground from
+ // making a ground encounter appear to be walking on the roof. Use the
+ // same orthographic axes as the ground and cut only the near occluder.
+ if(automatic&&world&&inspectArea.w>0.&&p.z>inspectArea.z+105.){
+  vec3 d=p-inspectArea.xyz;
+  vec2 along=vec2(-orbit.y,orbit.x);
+  float front=dot(d.xy,along);
+  float projected=length(vec2(dot(d.xy,orbit.xy),front*orbit.z-(d.z-42.)*orbit.w));
+  float radius=inspectArea.w;
+  float cut=(1.-smoothstep(radius*.79,radius+70.,projected))*smoothstep(110.,235.,d.z);
+  if(front < -65.)cut=0.;
+  if(cut>.975)discard;
+  alpha*=1.-.91*cut;
  }
  color=vec4(clamp(ink,.015,.99),alpha);
 }`;
@@ -484,7 +602,7 @@ void main(){
 function unpackAtlas(meta,bytes){
  const n=meta[8],length=meta[9],pixels=meta[5]*meta[6],small=n<65536;
  const invalid=()=>{throw Error('场景数据不完整')};
- if(!Number.isSafeInteger(n)||n<1||n>2100000||!Number.isSafeInteger(length)||length<3||length>6500000||length%3!==0||
+ if(!Number.isSafeInteger(n)||n<1||n>3450000||!Number.isSafeInteger(length)||length<3||length>10800000||length%3!==0||
     !Number.isSafeInteger(pixels)||pixels<=0||pixels>900000||meta[15]!==8)invalid();
  const vertexBytes=n*8,fieldBytes=pixels*(meta[16]?2:6),fieldStart=bytes.length-fieldBytes;
  if(fieldStart<vertexBytes+length||fieldStart>vertexBytes+length*4)invalid();
@@ -628,7 +746,7 @@ function readLocalScene(id){
     if(!packet)throw fail();
     const [meta,base64,format]=packet;
     const [,x,y,,,w,h,,count,len]=meta;
-    if(meta[15]!==8||!meta.every(Number.isFinite)||w*h>900000||count>2100000||len>6500000||len%3||base64.length>(meta[16]?10500000:8000000))throw fail();
+    if(meta[15]!==8||!meta.every(Number.isFinite)||w*h>900000||count>3450000||len>10800000||len%3||base64.length>(meta[16]?19500000:28800000))throw fail();
     const buffer=await inflate(meta,base64,format);
     const Type=count<65536?Uint16Array:Uint32Array,offset=8*count+Type.BYTES_PER_ELEMENT*len;
     const tail=buffer.byteLength-offset;
@@ -808,6 +926,12 @@ function grove(gl){
  return {clear,bindNext,draw,get count(){return records.length/10}}
 }
 
+function drawOnPlate(tag,v,opt){
+ if(tag>=0)return !tag||!!(tag&(opt.clockRoom||1));
+ if(!v.stack)return true;
+ const bits=-tag,priority=bits&v.stack.selected;
+ return v.stack.bit===(priority||(bits&-bits))
+}
 function makeSun(gl,program,canvas,trees){
  const cap=gl.getParameter(gl.MAX_TEXTURE_SIZE);
  const size=Math.min(cap,2048);
@@ -825,7 +949,7 @@ function makeSun(gl,program,canvas,trees){
  const supported=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const vs=vertex.replace('#version 300 es','#version 300 es\n#define LIGHT_PASS');
- const fs='#version 300 es\nprecision highp float;\nvoid main(){}';
+ const fs='#version 300 es\nprecision highp float;\nin highp float trimPlane;\nvoid main(){if(trimPlane>0.)discard;}';
  const shadow=gl.createProgram();
  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
   const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);
@@ -835,7 +959,7 @@ function makeSun(gl,program,canvas,trees){
  gl.linkProgram(shadow);
  if(!gl.getProgramParameter(shadow,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(shadow));
  const uniforms=(prog,names)=>Object.fromEntries(names.map(key=>[key,gl.getUniformLocation(prog,key)]));
- const depth=uniforms(shadow,['planting','sunBox','baseXY','treeMode','upper','alley','openGate','world','wallStage','heightFactor','orbit']);
+ const depth=uniforms(shadow,['displayBand','fineAxis','vessel','planting','sunBox','baseXY','treeMode','upper','alley','openGate','world','wallStage','heightFactor','orbit']);
  const art=uniforms(program,['sunBox','sunDepth','receives']);
  gl.uniform1i(art.sunDepth,3);
  let signature='',last=[0,0,1,1],previousDoors=null;
@@ -858,7 +982,7 @@ function makeSun(gl,program,canvas,trees){
   if(!supported||!list.length)return false;
   const {box,area,reach,tile}=near(list,opt);
   const group=area?list:[tile];
-  const id=[group.map(q=>q.id).join(','),pref.trees,opt.upper,opt.alley,opt.gate,opt.ward,area?1:Math.round(opt.height*30),opt.t>.955].join('/');
+  const id=[group.map(q=>q.id).join(','),pref.trees,opt.upper,opt.alley,opt.gate,opt.clockRoom,opt.ward,!!tile.stack,opt.boat?.[0]||0,area?1:Math.round(opt.height*30),opt.t>.955].join('/');
   if(id===signature&&previousDoors===opt.hardware&&
      ((last[0]===box[0]&&last[1]===box[1]&&last[2]===box[2])||
      (Math.abs(last[0]-box[0])+reach<last[2]&&Math.abs(last[1]-box[1])+reach<last[2]&&last[2]<box[2]*1.5))){
@@ -876,11 +1000,12 @@ function makeSun(gl,program,canvas,trees){
   gl.uniform1f(depth.heightFactor,opt.height);gl.uniform1f(depth.wallStage,opt.ward||0);
   for(const entry of group){
    const q=items.get(entry.id);if(!q)continue;
-   gl.uniform2f(depth.baseXY,q.x,q.y);gl.bindVertexArray(q.name);
-   if(!area){gl.drawElements(gl.TRIANGLES,q.n,q.type,0);continue}
+   gl.uniform2fv(depth.displayBand,entry.stack?.cut||[0,0]);
+   gl.uniform1i(depth.fineAxis,Number(entry.id==='BlueCreek_2F'));gl.uniform2f(depth.vessel,entry.id==='Scene_Crossing'?opt.boat?.[0]||0:0,0);gl.uniform2f(depth.baseXY,q.x,q.y);gl.bindVertexArray(q.name);
+   if(!area&&q.meta.length<=17){gl.drawElements(gl.TRIANGLES,q.n,q.type,0);continue}
    const m=q.meta,stride=q.type===gl.UNSIGNED_SHORT?2:4;
    for(let i=17;i<m.length;i+=10){
-    if(m[i+9]===0)continue;
+    if(m[i+9]===0||!drawOnPlate(m[i+8],entry,opt))continue;
     if(m[i+2]+.54*m[i+4]>box[0]+box[2]||m[i+5]+.54*m[i+7]<box[0]-box[2]||
        m[i+3]+.41*m[i+4]>box[1]+box[2]||m[i+6]+.41*m[i+7]<box[1]-box[2])continue;
     gl.drawElements(gl.TRIANGLES,m[i+1],q.type,m[i]*stride)
@@ -1421,7 +1546,7 @@ function startProgram(canvas){
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   gl.clearColor(0,0,0,0);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-  const loc=Object.fromEntries(['ground','survey','hasSurvey','planting','baseXY','lens','orbit','setting','street','opacity','light','heightFactor','wallStage','shadow','openGate','upper','alley','automatic','pathField','viewport','world','depthShift','treeMode'].map(k=>[k,gl.getUniformLocation(prog,k)]));
+  const loc=Object.fromEntries(['displayBand','fineAxis','mapScale','vessel','ground','survey','hasSurvey','planting','baseXY','lens','orbit','setting','street','opacity','light','heightFactor','wallStage','shadow','openGate','upper','alley','automatic','pathField','viewport','inspectArea','world','depthShift','treeMode'].map(k=>[k,gl.getUniformLocation(prog,k)]));
   function texture(unit,w,h,data,repeat){
    const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
    for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,repeat?gl.REPEAT:gl.CLAMP_TO_EDGE);
@@ -1551,12 +1676,26 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
    const type=v.index.BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
    const remove=()=>{gl.deleteVertexArray(name);gl.deleteBuffer(a);gl.deleteBuffer(b);if(surface)gl.deleteTexture(surface);for(const image of textures)gl.deleteTexture(image)};
    if(gl.getError()!==gl.NO_ERROR){remove();throw fail()}
-   return {name,shadow,surface,textures,small:v.small,remove,meta:v.meta,type,family,n:v.index.length,x:v.x,y:v.y}
+   return {name,shadow,surface,textures,small:v.small,remove,meta:v.meta,type,family,n:v.index.length,x:v.x,y:v.y,
+     geometry:!v.small&&!v.world?{v:v.vertices,i:v.index,x:v.x,y:v.y,ranges:v.id==="BlueCreek_2F"?v.meta:null}:null}
   }
-  function install(list){
-   const selected=new Map(list.map(v=>[v.id,v.small]));
-   for(const [id,x]of items)if(!selected.has(id)||selected.get(id)!==x.small){x.remove();items.delete(id)}
-   for(const v of list)if(!items.has(v.id))items.set(v.id,bind(v))
+  // Mesh buffers and textures are invariant across floor selection.
+  // Only the selected floor needs a CPU reference for actor occlusion.
+  function trim(list){
+   const selected=new Set(list.map(v=>v.id));
+   for(const [id,m]of items)if(!selected.has(id)){m.remove();items.delete(id)}
+  }
+  function bindStorey(v){
+   const m=items.get(v.id);
+   if(!m){items.set(v.id,bind(v));return}
+   if(m.small===v.small)return;
+   m.small=v.small;
+   if(m.small||v.world)m.geometry=null;
+   else if(v.vertices)m.geometry={v:v.vertices,i:v.index,x:v.x,y:v.y,ranges:v.id==='BlueCreek_2F'?v.meta:null}
+  }
+  function install(list,hold=false){
+   if(!hold)trim(list);
+   for(const v of list)bindStorey(v)
   }
   function draw(list,opt){
    const {w,h,c,s,t,u,k,dpr,height,light=1,ward=0}=opt;
@@ -1568,20 +1707,33 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
    const activeSun=lamp.ensure(list,opt,items,leafArray,writeDoors);
    ambient.begin(width,hh);
    gl.viewport(0,0,width,hh);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-   gl.uniform4f(loc.orbit,c,-s,t,u);
+   gl.uniform4f(loc.orbit,c,-s,t,u);gl.uniform1f(loc.mapScale,k);
    gl.uniform1f(loc.heightFactor,height);gl.uniform1f(loc.light,light);gl.uniform1f(loc.wallStage,ward);
    gl.uniform2f(loc.viewport,width,hh);
+   gl.uniform4fv(loc.inspectArea,opt.inspect||[0,0,0,0]);
    const united=!!list[0]?.world;
+   const focus=list.find(item=>item.id===opt.levelId)||list[0],datum=items.get(focus?.id);
+   const split=!united&&!!focus?.stack;
+   canvas.floorView=null;
    gl.uniform1i(loc.treeMode,Number(pref.trees)||0);
 
    gl.uniform1i(loc.world,Number(united));
    for(const v of list){
+    if(v.onPlate===false)continue;
     const q=items.get(v.id);if(!q)continue;
     const [x,y]=v.project([q.x,q.y,0]);
+    if(!united&&v.id===opt.levelId&&q.geometry){
+     const [hx,hy]=v.project([0,0,0]);
+     canvas.floorView={geometry:q.geometry,hardware:opt.hardware?.v,w,h,k,c,s,t,u,
+      lens:[2*x/w-1,1-2*y/h,2*k/w,-2*k/h],leafLens:[2*hx/w-1,1-2*hy/h,2*k/w,-2*k/h],
+      height,ward,gate:opt.gate,upper:opt.upper,alley:opt.alley,clockRoom:opt.clockRoom}
+    }
     const [,,,,,a,b,unit]=q.meta;
-    if(!united)gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.uniform1f(loc.depthShift,united?(q.x*s+q.y*c)*u:0);
-    gl.uniform1i(loc.openGate,opt.gate||0);
+    if(!united&&!split)gl.clear(gl.DEPTH_BUFFER_BIT);
+    const offsetZ=split&&datum?((q.x-datum.x)*s+(q.y-datum.y)*c)*u+((v.stack?.z||0)-(focus.stack?.z||0))*t:0;
+    gl.uniform1f(loc.depthShift,united?(q.x*s+q.y*c)*u:offsetZ);
+    gl.uniform2fv(loc.displayBand,v.stack?.cut||[0,0]);
+    gl.uniform1i(loc.fineAxis,Number(v.id==='BlueCreek_2F'));gl.uniform2f(loc.vessel,v.id==='Scene_Crossing'?opt.boat?.[0]||0:0,0);gl.uniform1i(loc.openGate,opt.gate||0);
     gl.uniform1i(loc.upper,v.id===opt.levelId||!united?opt.upper||0:0);gl.uniform1i(loc.alley,opt.alley||0);
     const cut=opt.auto&&v.track?.length;
     gl.uniform1i(loc.automatic,cut?1:0);
@@ -1597,12 +1749,13 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
     gl.uniform1f(loc.opacity,v.alpha??1);
     for(let i=0;i<q.textures.length;i++){gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,q.textures[i])}
     gl.bindVertexArray(q.name);
-    if(!united){gl.drawElements(gl.TRIANGLES,q.n,q.type,0);continue}
+    if(!united&&q.meta.length<=17){gl.drawElements(gl.TRIANGLES,q.n,q.type,0);continue}
     // Cull only off-screen spatial batches. This is independent of the active quest.
     const ranges=q.meta,stride=q.type===gl.UNSIGNED_SHORT?2:4;
     let start=-1,total=0;
     const submit=()=>{if(total)gl.drawElements(gl.TRIANGLES,total,q.type,start*stride);start=-1;total=0};
     for(let i=17;i+9<ranges.length;i+=10){
+     if(!drawOnPlate(ranges[i+8],v,opt)){submit();continue}
      const j=ranges[i],n=ranges[i+1],x0=ranges[i+2],y0=ranges[i+3],z0=ranges[i+4],x1=ranges[i+5],y1=ranges[i+6],z1=ranges[i+7];
      const hw=(x1-x0)*.5,hd=(y1-y0)*.5,hz=(z1-z0)*.5;
      const [cx,cy]=v.project([x0+hw,y0+hd,z0+hz]);
@@ -1613,14 +1766,17 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
     submit()
    }
    const hardware=opt.hardware;
-   if(hardware?.v.length){
+   if(hardware?.v.length&&focus?.onPlate!==false){
     const layer=list.find(t=>t.id===opt.levelId)||list.at(-1);
     const [x,y]=layer.project([0,0,0]);
     gl.bindVertexArray(leafArray);
     writeDoors(hardware);
+    gl.uniform2fv(loc.displayBand,focus?.stack?.cut||[0,0]);
     gl.uniform4f(loc.lens,2*x/w-1,1-2*y/h,2*k/w,-2*k/h);
     gl.uniform2f(loc.baseXY,0,0);
-    gl.uniform1f(loc.depthShift,0);
+    const owner=items.get(layer.id);
+    const shift=united||!owner?0:-(owner.x*s+owner.y*c)*u;
+    gl.uniform1f(loc.depthShift,shift);
     gl.uniform1f(loc.opacity,1);
     gl.uniform1i(loc.automatic,0);
     gl.disable(gl.BLEND);
@@ -1644,7 +1800,7 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
    gl.bindVertexArray(null);ambient.end(opt,united)
   }
   function clear(){
-   lamp.reset();for(const q of items.values())q.remove();items.clear()
+   canvas.floorView=null;lamp.reset();for(const q of items.values())q.remove();items.clear()
   }
   function close(){
    if(gl.isContextLost())return;
@@ -1652,9 +1808,12 @@ gl.uniform1i(loc.shadow,1);gl.activeTexture(gl.TEXTURE1);
   }
   function retained(id,small){
    const q=items.get(id);
-   return q&&q.small===small?{id,meta:q.meta,small}:null
+   if(!q)return null;
+   if(q.small===small||small)return {id,meta:q.meta,small};
+   const resident=cache.get(id);
+   return resident?{...resident,small}:null
   }
-  return {draw,install,clear,close,retained}
+  return {draw,install,trim,clear,close,retained}
  }
  const pref={mode:'scene',height:1,light:1,trees:0},choices={scene:'立体场景',plan:'轮廓'};
  try{
@@ -1730,7 +1889,29 @@ function visiblePackets(list,{w,h,c,s,t,u,k}){
    stage.firstElementChild.after(canvas);
    starting=startProgram(canvas)
   }
-  let loaded=new Set();
+  let loaded=new Set(),sweep=0,hadStack=false;
+  function reuse(keys,stack){
+   if(!ready||!gpu||pref.mode!=='scene'||(!stack&&!hadStack))return false;
+   const list=keys.map(v=>gpu.retained(v.id,v.small));
+   if(list.some(q=>!q))return false;
+   const handoff=hadStack&&!stack&&keys.length===1;
+   ++request;waiting=false;problem='';clearTimeout(sweep);
+   gpu.install(list,handoff);
+   if(handoff){
+    // Briefly retain the same building for a quick back-and-forth. Never
+    // accumulate another building or a second copy of its surfaces.
+    const ticket=request;
+    sweep=setTimeout(()=>{if(!closed&&ticket===request)gpu?.trim(keys)},1400)
+   }
+   loaded=new Set(keys.map(v=>v.id));
+   props=list.reduce((n,v)=>n+v.meta[10],0);
+   stage.dataset.readyParts=stage.dataset.totalParts=stage.dataset.levelCount=stage.dataset.tiles=String(keys.length);
+   stage.dataset.areaCount=String(list.filter(t=>t.meta[11]).length);
+   const main=list.find(t=>!t.small)||list[0];
+   stage.dataset.routeKind=main.id.startsWith('Place_')?'site':'map';
+   stage.dataset.finish=main.meta[12]?'diagram':main.meta[11]?'area':main.meta[13]?'street':main.meta[14]?'room':'level';
+   signal('scene');return true
+  }
   async function prepare(keys,area=false){
    const serial=++request,retain=area&&pref.mode==='scene'&&!!gpu&&ready&&keys.some(v=>loaded.has(v.id));
    ready=retain;waiting=true;problem='';props=0;
@@ -1765,6 +1946,7 @@ function visiblePackets(list,{w,h,c,s,t,u,k}){
     const main=list.find(t=>t.id===(keys.find(t=>!t.small)||keys[0]).id);
     stage.dataset.levelCount=String(new Set(keys.map(q=>q.parent||q.id)).size);
     stage.dataset.tiles=String(list.length);
+    stage.dataset.sourceSurvey='17080069';
     stage.dataset.areaCount=String(list.filter(t=>t.meta[11]).length);
     stage.dataset.routeKind=main.id.startsWith('Place_')?'site':'map';
     stage.dataset.finish=main.meta[12]?'diagram':main.meta[11]?'area':main.meta[13]?'street':main.meta[14]?'room':'level';
@@ -1776,11 +1958,16 @@ function visiblePackets(list,{w,h,c,s,t,u,k}){
   }
   function draw(registered,opt){
    const list=visiblePackets(registered,opt);
-   const signature=list.map(v=>v.id+(v.alpha<1?'~':'')).join('/')+'|'+pref.mode;
+   // Highlighting a storey is a shader change, not an asset request.
+   const small=v=>v.stack?v.id!==opt.levelId:v.alpha<1;
+   const signature=list.map(v=>v.id+(small(v)?'~':'')).join('/')+'|'+pref.mode;
    if(key!==signature){
     key=signature;
     stage.dataset.registered=String(registered.length);
-    prepare(list.map(v=>({id:v.id,parent:v.parent,small:v.alpha<1})),!!list[0]?.world)
+    const keys=list.map(v=>({id:v.id,parent:v.parent,small:small(v)}));
+    const stack=!!list[0]?.stack;
+    if(list[0]?.world||!reuse(keys,stack))prepare(keys,!!list[0]?.world);
+    hadStack=stack;
    }
    if(!gpu||!ready||closed)return false;
    try{
@@ -1790,7 +1977,7 @@ function visiblePackets(list,{w,h,c,s,t,u,k}){
     canvas.hidden=false;if(status!=='scene'&&ready&&!waiting)signal('scene');return true
    }catch(e){console.warn('场景绘制',e.message);unavailable('暂时切换到轮廓');return false}
   }
-  return {draw,retry(){key='';refresh()},close(){closed=true;request++;release();delete stage.dataset.scene;delete stage.dataset.finish;delete stage.dataset.levelCount;delete stage.dataset.tiles;delete stage.dataset.readyParts;delete stage.dataset.totalParts;delete stage.dataset.areaCount;delete stage.dataset.registered},get status(){return status}}
+  return {draw,retry(){key='';refresh()},close(){closed=true;clearTimeout(sweep);request++;release();delete stage.dataset.scene;delete stage.dataset.finish;delete stage.dataset.levelCount;delete stage.dataset.tiles;delete stage.dataset.readyParts;delete stage.dataset.totalParts;delete stage.dataset.areaCount;delete stage.dataset.registered},get status(){return status}}
  }
  return {register,mount,pref,set}
 })();

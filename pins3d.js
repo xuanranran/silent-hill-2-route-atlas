@@ -149,6 +149,7 @@ window.PinDeck=(()=>{
   function paint(ctx,project,w,h,scale,opt={}){
    clusters=[];focusPoint=null;
    const simple=opt.minimal&&scale<.15;
+   const overview=opt.stack&&simple;
    const radius=simple?3.3:Math.min(13,Math.max(w<580?6:7.5,Math.sqrt(scale)*20));
    const active=selected||hover;
    const queue=active?[active,...marks.filter(q=>q!==active)]:marks;
@@ -157,7 +158,7 @@ window.PinDeck=(()=>{
     const a=project(row);if(!a)continue;
     const [x,y]=a;
     if(x<-3||y<-3||x>w+3||y>h+3)continue;
-    const near=clusters.find(c=>Math.hypot(c.xy[0]-x,c.xy[1]-y)<radius*1.84+3);
+    const near=clusters.find(c=>Math.hypot(c.xy[0]-x,c.xy[1]-y)<(overview?17:radius*1.84+3));
     if(near){near.items.push(row);near.extra.push(a)}
     else clusters.push({items:[row],xy:a,extra:[]})
    }
@@ -172,10 +173,10 @@ window.PinDeck=(()=>{
     const q=cluster.items[0],p=q.p,[x,y]=cluster.xy;
     const on=active===q,accent=color(q);
     const mini=!on&&(simple||opt.path?.(x,y,radius+2)&&scale<.24);
-    const r=on?Math.max(10,radius+2):mini?3.45:radius;
+    const r=on?Math.max(10,radius+2):mini?overview?(cluster.items.length>1?3.3:2.6):3.45:radius;
     if(on)focusPoint=cluster;
     cluster.r=r;
-    for(const [a,b]of cluster.extra)disk(a,b,2,accent,'#fff6de');
+    if(!overview)for(const [a,b]of cluster.extra)disk(a,b,2,accent,'#fff6de');
     const img=bitmaps.get(p.category),d=icons[p.category];
     if(mini){disk(x,y,r,accent,'#fff5db');continue}
     if(on){disk(x,y,r+4.6,'#14302af0','#f6d796');disk(x,y,r+1.8,'#ffe3a1')}

@@ -1,7 +1,7 @@
 'use strict';
 // Shared motion state and skinning for chapter cutaways and town buildings.
 window.EnemyMotion=(()=>{
- const styles={nurse:'深色长袜',nurse2:'白色长袜',nurse3:'裸腿',nurseOw:'里世界 · 长袜',nurseOw2:'里世界 · 条纹'};
+ const styles={...FieldSurvey.labels,nurse:'深色长袜',nurse2:'白色长袜',nurse3:'裸腿',nurseOw:'里世界 · 长袜',nurseOw2:'里世界 · 条纹'};
  const pref='sh2-book-nurse-appearance-v1',store='sh2-moving-actors-1';
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const options=[['all','全部动态'],['focus','仅选中'],['off','静止']];
@@ -19,13 +19,16 @@ window.EnemyMotion=(()=>{
  }
  function choose(row,key){
   const entries=row.entry.styles;
-  if(row.type!=='nurse'||!entries?.length)return;
+  if(!entries?.length)return;
   if(entries.includes(key)){
    choices[row.uid]=key;
    try{localStorage.setItem(pref,JSON.stringify({choice:choices}))}catch{}
   }
-  row.look=entries.includes(choices[row.uid])?choices[row.uid]:row.entry.example;
-  row.variant=row.look+(row.pose==='down'?'Down':'')
+  row.look=entries.includes(choices[row.uid])?choices[row.uid]:(entries.includes(row.entry.example)?row.entry.example:entries[0]);
+  const base=FieldSurvey.extra[row.look]||row.look;
+  const variant=base+(row.pose==='down'?'Down':row.pose==='crawl'&&base.startsWith('lf')?'Low':'');
+  row.variant=variant in FieldSurvey.rest?variant:base;
+  BookStudy.reset(row)
  }
  function uniform(row){
   const entries=row.entry.styles;
@@ -37,7 +40,7 @@ window.EnemyMotion=(()=>{
   const group=row.entry.styles;
   const note=group?'<div class="lookNote">'+(group.length>1?'该点有 '+group.length+' 种候选，实际造型以本局为准。':'该点指定造型 · '+styles[row.look])+'</div>':'';
   const animate=policy()!=='off'&&!row.hold;
-  return {above:uniform(row)+note,actions:'<button type="button" data-idle aria-pressed="'+animate+'">'+(animate?'Ⅱ　暂停':'▶　待机')+'</button>'}
+  return {above:uniform(row)+note,actions:'<button type="button" data-idle aria-pressed="'+animate+'">'+(animate?'Ⅱ　暂停':'▶　播放')+'</button>'}
  }
  // Interpolate between the last and first pose as well. Translation is
  // recorded relative to the size of the actor, not the floor or camera.

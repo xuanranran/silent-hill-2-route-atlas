@@ -347,3 +347,110 @@
  #walk #walkPhases .instantStage{gap:3px}
  #walk #walkPhases button{padding-inline:6px}
 }
+
+.surveyPointer{position:absolute;z-index:8;left:50%;top:51%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #102e27,0 0 0 5px #a2ffe3,0 0 0 6px #14382f;animation:surveyLocate 2.8s ease both}
+@keyframes surveyLocate{0%{transform:scale(1.25);opacity:.1}20%,74%{transform:scale(.9);opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.surveyPointer{animation:none}}
+/* FLOOR TRAVEL */
+#walk .walkStage[data-trip] .wayMini,
+#walk .floorTrip[hidden],#walk .floorRail[hidden]{display:none}
+#walk .floorTrip{
+ position:absolute;display:flex;align-items:stretch;top:13px;left:max(285px,calc(50% - 214px));
+ border:1px solid #739a8b99;background:#0b211ef5;padding:3px;gap:3px;
+ border-radius:10px;z-index:3;box-shadow:0 2px 6px #0002;max-width:calc(100% - 348px)
+}
+#walk :is(.floorTrip,.floorRail) button{
+ font:600 13px/1.3 Body,"Microsoft Yahei UI",sans-serif;letter-spacing:0;color:#e4f1e8;
+ border-radius:6px;min-height:32px;white-space:nowrap;border:1px solid transparent;background:transparent;
+ padding:4px 9px;touch-action:manipulation
+}
+#walk .floorTrip em{font:inherit}
+#walk .floorTrip button:disabled{color:#aebfb8;opacity:.54}
+#walk .floorTrip #tripGo{font-size:12px;min-width:115px;color:#b8f4db;background:#213e36}
+#walk .floorTrip #tripGo[data-destination=go]{background:#45341b;color:#ffdf9a;border-color:#b48849}
+#walk .floorTrip #tripAll{color:#acf3da;border-color:#527366}
+#walk .floorTrip #tripAll[aria-pressed=true]{background:#244639;border-color:transparent}
+#walk .floorRail{position:absolute;inset:0;pointer-events:none;z-index:2}
+#walk .floorRail button{
+ position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:auto;min-height:0;
+ background:#102724f5;border:1px solid #627e76;color:#d9eae1;box-shadow:0 2px 6px #0003;
+ font-variant-numeric:tabular-nums;padding:0 3px;border-radius:8px
+}
+#walk .floorRail button[data-status=route]{color:#bcf7de;border-color:#6bac95}
+#walk .floorRail button[data-status=here]{background:#9cf3d7;color:#0b332a;border-color:#cdfff2}
+#walk .floorRail button[aria-pressed=true]{outline:2px solid #ffd286;outline-offset:2px}
+#walk :is(.floorTrip,.floorRail) button:focus-visible{outline:2px solid #fff3b9;outline-offset:2px}
+@media(hover:hover){
+ #walk :is(.floorTrip,.floorRail) button:not(:disabled):hover{color:white;background:#315a4e;border-color:#a4efd7}
+ #walk .floorTrip :is(#tripGo,#tripAll):hover{filter:brightness(1.27)}
+}
+#walk .walkStage[data-trip=narrow] .floorTrip{
+ top:52px;left:8px;max-width:calc(100% - 61px);gap:2px;padding:2px
+}
+#walk .walkStage[data-trip=narrow] .floorTrip button{font-size:12px;padding:3px 6px;min-height:36px}
+#walk .walkStage[data-trip=narrow] #tripGo{min-width:94px;font-size:11px}
+#walk .walkStage[data-trip=narrow] .floorTrip em{display:none}
+#walk .walkStage[data-trip=short] .floorTrip{left:238px;top:5px;max-width:calc(100% - 294px);gap:1px;padding:2px}
+#walk .walkStage[data-trip=short] .floorTrip button{padding:2px 5px;font-size:11px;min-height:27px}
+#walk .walkStage[data-trip=short] #tripGo{min-width:90px}
+#walk .walkStage[data-trip=short] .floorTrip em{display:none}
+@media(max-width:790px){#walk .floorTrip em{display:none}}
+@media(max-width:374px){
+ #walk .walkStage[data-trip=narrow] .floorTrip button{padding-inline:4px;font-size:11px}
+ #walk .walkStage[data-trip=narrow] #tripGo{min-width:72px}
+}
+@media(max-width:345px){
+ #walk .floorTrip span{display:none}
+ #walk .walkStage[data-trip=narrow] .floorTrip :is(#tripPrev,#tripNext){min-width:33px;font-size:18px}
+}
+@media(max-width:600px) and (orientation:landscape){
+ #walk .walkStage[data-trip=short] .floorTrip{left:189px}
+ #walk .walkStage[data-trip=short] .floorTrip span{display:none}
+ #walk .walkStage[data-trip=short] .floorTrip :is(#tripPrev,#tripNext){min-width:24px;font-size:16px}
+}
+#walk #walkBody #walkMeta[data-preview]{color:#ffda90}
+#walk #walkMeta[data-preview]+#walkTitle{font-size:clamp(14px,1.22vw,19px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#walk .floorTrip em{font-style:normal;font-size:inherit;color:inherit;opacity:1}
+#walk #walkScene[data-trip]~.walkViews{z-index:3}
+#walk .walkStage[data-trip=short] .walkLegend{display:none}
+#walk .walkStage[data-trip=short] .floorTrip{left:clamp(191px,35%,354px);max-width:calc(100% - 252px)}
+#walk .walkStage[data-trip=short] .floorTrip button{flex:0 0 auto;padding-inline:6px;font-size:11px}
+#walk .walkStage[data-trip=short] .floorTrip #tripGo{min-width:65px}
+#walk .walkStage[data-trip=short] .floorRail button{font-size:12px}
+#walk .walkStage[data-trip=short] .walkViews button{padding:3px 6px;font-size:11px;min-height:26px}
+#walk .walkStage[data-trip=short] .walkTools button{min-height:26px}
+#walk .walkStage[data-trip=short] .walkZoom button{min-height:27px;height:clamp(26px,7.4vh,32px)}
+@media(max-width:600px) and (orientation:landscape){
+ #walk .walkStage[data-trip=short] .floorTrip{left:195px}
+ #walk .walkStage[data-trip=short] .floorTrip button{padding-inline:3px}
+}
+@media(max-width:349px){
+ #walk .walkStage[data-trip=narrow] .floorTrip button{font-size:11px}
+ #walk .walkStage[data-trip=narrow] #tripGo{min-width:62px}
+}
+#walk #walkBody #walkNotes:has(.tripAdvice:not([hidden]))>:not(.tripAdvice){visibility:hidden;pointer-events:none}
+#walk #walkBody:has(.walkStage[data-trip]) #walkNotes{min-height:46px}
+#walk #walkBody #walkNotes .tripAdvice{position:absolute;inset:0;align-content:center;z-index:1}
+#walk #walkBody #walkNotes .tripAdvice[hidden]{display:none}
+#walk .tripAdvice{display:grid;width:100%;padding:10px 16px;gap:3px;background:#162b26;font:500 14px/1.6 Body,sans-serif;min-width:0;overflow:hidden;color:#ecf7ee}
+#walk .tripAdvice[hidden]{display:none}
+#walk .tripAdvice div{min-width:0;display:flex;gap:12px}
+#walk .tripAdvice b{min-width:4.3em;color:#ffda91}
+#walk .tripAdvice div+div b{color:#9ef1d6}
+#walk .tripAdvice span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:760px),(max-height:500px){
+ #walk .tripAdvice{font-size:12px;line-height:1.58;gap:1px;padding:5px 10px}
+ #walk .tripAdvice div{gap:6px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #walk #walkMeta[data-preview]+#walkTitle:before{content:"预览";font-size:.79em;color:#ffda91;padding-right:6px}
+}
+/* Place brief messages inside the viewport, never at both its vertical edges. */
+.reader #walk[open] #walkBody .walkStage>.pilotNotice{
+ top:auto;bottom:62px;left:50%;max-width:calc(100% - 30px);
+ height:max-content;min-height:0;max-height:none;transform:translateX(-50%);
+ line-height:1.45;pointer-events:none;z-index:5
+}
+@media(max-height:500px) and (orientation:landscape){
+ .reader #walk[open] #walkBody .walkStage>.pilotNotice{bottom:43px;padding:4px 9px;font-size:11px}
+}

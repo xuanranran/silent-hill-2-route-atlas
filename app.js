@@ -566,7 +566,7 @@ function drawFrame(live){
  const [w,h]=dims();
  const empty=node=>{if(!live)node.replaceChildren();SvgFrame.reset(node)};
  for(const k of ['zones','storyPlan','roomPlate'])empty($(k));
- for(const k of ['parkNotes','buildingNotes','roomAreas','threats','route','fieldPins','symbols','leaders','pins','player']){
+ for(const k of ['parkNotes','buildingNotes','roomAreas','threats','route','fieldPins','symbols','leaders','pins','player','intelMarks']){
   empty($(k));$(k).setAttribute('transform','translate('+extent[0]+' '+extent[1]+') scale('+scale+')')
  }
  if(!live){
@@ -1551,8 +1551,8 @@ const FloorTour=(()=>{
   const task=new Promise((resolve,reject)=>{
    const style=name.endsWith('.css'),node=document.createElement(style?'link':'script');
    const versions=Object.fromEntries(['scene3d.js','pilot3d.js','studio3d.js','walk.js','enemy3d.js','pilot3d.css','pins3d.js','wayfinder.js','wayfinder.css'].map(k=>[k,'610']));
-   const updated=['scene3d.js','pilot3d.js','studio3d.js','walk.js','building.js'].includes(name)||name.startsWith('assets/world/');
-   const version=updated?'621':name.startsWith('assets/3d/')?'610':versions[name]||'600';
+   const updated=['scene3d.js','pilot3d.js','studio3d.js','walk.js','building.js','pins3d.js','pilot3d.css'].includes(name)||name.startsWith('assets/world/');
+   const version=updated||['enemy3d.js','nurse3d.js','figure-stage.js','behaviour.js','study-index.js','study.js','study.css','patrol.js'].includes(name)||name.startsWith('assets/3d/')?'624':versions[name]||'600';
    const url=name+'?v='+version;
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
@@ -1561,7 +1561,7 @@ const FloorTour=(()=>{
   });
   cache.set(name,task);return task
  }
- function modules(){return Promise.all(['pins3d.js','walk.css','pieces3d.js','figures3d.js','nurse3d.js','figure-stage.js','scene3d.js','pilot3d.js','pilot3d.css','wayfinder.js','wayfinder.css','studio3d.js','enemy3d.js','belt3d.js'].map(asset))}
+ function modules(){return Promise.all(['study-index.js','behaviour.js','study.css','pins3d.js','walk.css','pieces3d.js','figures3d.js','figure-stage.js','scene3d.js','pilot3d.js','pilot3d.css','wayfinder.js','wayfinder.css','studio3d.js','enemy3d.js','belt3d.js'].map(asset)).then(()=>Promise.all(['study.js','nurse3d.js'].map(asset))).then(()=>asset('patrol.js'))}
  function bookmark(key,spot){
   const extra=spot?.foe>=0?'-foe-'+(spot.foe+1)+(spot.slot!=null?'-at-'+spot.slot:''):spot?.pin>=0?'-pin-'+(spot.pin+1):spot?.stop>=0?'-stop-'+(spot.stop+1):spot?.node>=0?'-node-'+(spot.node+1):spot?.step>0?'-step-'+(spot.step+1):'';
   const detail=key==='54'&&spot?.ward?'-ward-'+spot.ward:'';

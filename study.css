@@ -1,0 +1,176 @@
+/* The shelf stays on the same inspection camera and keeps the floor controls visible. */
+.figureStudio .clipShelf{background:#122720;border-top:1px solid #8db4a738;padding:9px clamp(8px,2vw,24px);flex:none}
+.figureStudio .clipControls{display:flex;align-items:center;gap:7px;max-width:940px;margin:auto;color:#d9e8df}
+.figureStudio .clipKind{display:flex;gap:9px;align-items:center;flex:none;color:#a0e6ce;font-size:13px}
+.figureStudio .clipKind select{max-width:160px}
+.figureStudio .clipKind select,.figureStudio .clipSelect{font-size:13px;text-overflow:ellipsis;padding:4px 8px;min-height:35px;min-width:0}
+.figureStudio .clipSelect{flex:1 1 210px;font-weight:600;max-width:620px}
+.figureStudio .clipControls button{flex:none;min-width:35px;min-height:35px;font-size:18px;padding:1px 8px}
+.figureStudio .clipControls [data-move=reset]{font-size:12px;color:#bde2d5}
+.figureStudio .clipMeta{margin:5px auto 0;max-width:940px;color:#a9c5b9;font-size:12px;line-height:1.4;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-height:1.4em;font-variant-numeric:tabular-nums}
+.figureStudio .clipShelf[aria-busy] .clipMeta{color:#ffda91}
+.figureStudio .fsAngles{flex-wrap:wrap}
+@media(max-width:615px){
+ .figureStudio .clipShelf{padding:6px 9px}
+ .figureStudio .clipControls{gap:4px}
+ .figureStudio .clipKind b{display:none}
+ .figureStudio .clipKind select{max-width:87px;width:80px}
+ .figureStudio .clipControls button:not([data-move=reset]){min-width:29px;padding:1px 5px}
+ .figureStudio .clipControls [data-move=reset]{font-size:0;padding:2px 6px;min-width:30px}
+ .figureStudio .clipControls [data-move=reset]::before{content:'↺';font-size:17px}
+ .figureStudio .clipShelf select{font-size:12px;padding-left:4px;padding-right:4px}
+ .figureStudio .clipMeta{font-size:11px}
+ .figureStudio .fsAngles button{font-size:12px;padding:3px 8px}
+}
+@media(max-height:495px) and (orientation:landscape){
+ .figureStudio .clipShelf{padding:3px 10px}
+ .figureStudio .clipMeta,.figureStudio .clipKind b{display:none}
+ .figureStudio .clipControls select,.figureStudio .clipControls button{min-height:29px}
+}
+
+/* On-map movement, independently replayable without changing the step. */
+.figureStudio .fsAngles button[aria-pressed=true]{color:#0b2c25;background:#a3f1d5}
+.foeDrawer3d .activityLegend{margin:7px 1px;padding:8px 10px;border:1px solid #4e6458;border-radius:7px;background:#162c27;color:#b8cec3;font-size:11px;line-height:1.6}
+.foeDrawer3d .activityLegend b{display:block;color:#9ce9cf;font-size:12px}
+.foeDetail3d.locked.hasTrail{width:min(318px,calc(100% - 18px));max-height:calc(100% - 15px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#11251ff7}
+.foeDetail3d.hasTrail .foeSpot3d{margin-top:3px}
+.foeDetail3d.hasTrail .patrolInfo{grid-column:1/-1;margin:7px 0;padding:8px 0 3px;border-block:1px solid #84ac9540}
+.foeDetail3d.hasTrail :is(.pathNote,.pathButtons,.hideChoices){display:flex;align-items:center;gap:5px;font-size:12px}
+.foeDetail3d.hasTrail .pathNote{margin-bottom:6px;justify-content:space-between;color:#ffdbb2}
+.foeDetail3d.hasTrail .pathNote b{line-height:1.45}
+.foeDetail3d.hasTrail .pathNote span{flex:none;color:#98e9c8}
+.foeDetail3d.hasTrail .patrolInfo small{display:block;font-size:11px;line-height:1.45;margin:4px auto 2px;color:#abc3b6}
+.foeDetail3d.hasTrail .patrolInfo button{font:inherit;min-height:31px;white-space:nowrap;border-radius:6px;border:1px solid #597065;background:#1c3830;color:#e8ede4;padding:4px 6px}
+.foeDetail3d.hasTrail .pathButtons button{flex:1 0 auto}
+.foeDetail3d.hasTrail .patrolInfo button[aria-pressed=true]{background:#92ebc8;color:#11352c;border-color:#9ef3d6;font-weight:700}
+.foeDetail3d.hasTrail .hideChoices{flex-wrap:wrap;overflow:auto;max-height:75px;margin-top:5px;scrollbar-width:thin;overscroll-behavior:contain}
+.foeDetail3d.hasTrail .hideChoices button{display:inline-flex;align-items:center;gap:5px;background:#3e2a25;border-color:#785141}
+.foeDetail3d.hasTrail .hideChoices i{display:grid;place-items:center;width:17px;height:17px;color:#fbe8cf;background:#77372f;border:1px solid #d9ae8d;font:normal 11px Body,sans-serif;border-radius:50%}
+.foeDetail3d.hasTrail .pathMeter{height:3px;margin:9px 0 2px;border-radius:3px;background:#335048;overflow:hidden}
+.foeDetail3d.hasTrail .pathMeter span{display:block;width:100%;height:100%;background:#f5b389;transform-origin:left;transform:scaleX(0)}
+.foeDetail3d.hasTrail .foeFoot3d{gap:5px;flex-wrap:wrap}
+.foeDetail3d.hasTrail canvas{max-height:min(144px,21vh)}
+.foeDetail3d.hasTrail .uniform{display:flex;flex-wrap:wrap}
+.foeDetail3d.hasTrail .uniform button{white-space:nowrap;flex:auto}
+.foeDetail3d.locked.hasTrail.compactTrail{display:block;padding:7px 9px;width:min(400px,calc(100% - 10px));max-height:min(53%,360px)}
+.foeDetail3d.hasTrail.compactTrail .foeHead3d{min-height:26px}
+.foeDetail3d.hasTrail.compactTrail canvas{float:left;width:24%;height:65px!important;min-height:52px;margin:0 7px 4px 0}
+.foeDetail3d.hasTrail.compactTrail .patrolInfo{clear:both;padding:4px 0;margin:5px 0}
+.foeDetail3d.hasTrail.compactTrail .pathNote{margin-bottom:4px}
+.foeDetail3d.hasTrail.compactTrail p{font-size:11.5px}
+.foeDetail3d.hasTrail.compactTrail .pathMeter{margin:5px 0}
+.foeDetail3d.hasTrail.compactTrail .patrolInfo small{font-size:10.5px;margin:2px 0}
+@media(min-width:602px) and (max-height:609px){.foeDetail3d.locked.hasTrail.compactTrail{max-height:calc(100% - 10px);width:min(312px,40vw)}}
+@media(max-width:600px){
+ .figureStudio .clipKind select{width:94px;max-width:94px}
+ .figureStudio .clipSelect{padding-right:5px!important}
+}
+
+
+/* Keep a usable map above the card on short displays. */
+:is(#walk,#building) .foeDetail3d.locked.hasTrail{max-height:calc(var(--reader-h,90vh) - 18px);overscroll-behavior:contain}
+:is(#walk,#building) .foeDetail3d.locked.hasTrail .foeHead3d{background:#11251f;position:sticky;top:-7px;z-index:3}
+:is(#walk,#building) .foeDetail3d.locked.hasTrail .hideChoices{padding-right:2px}
+:is(#walk,#building) .foeDetail3d.locked.hasTrail .hideChoices button{min-height:28px;line-height:1.22;padding:4px 7px}
+:is(#walk,#building) .foeDetail3d.locked.hasTrail .pathNote b{font-size:12px}
+:is(#walk,#building) .foeDetail3d.locked.hasTrail .foeFoot3d{position:sticky;bottom:-8px;padding:6px 0 4px;margin:0;background:#11251f}
+@media(max-width:700px){
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail{max-height:min(270px,calc(var(--reader-h,90vh)*.53))!important;display:block;overscroll-behavior:contain}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail .hideChoices{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:1px}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail .foeSpot3d{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:10px}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail .lookNote{display:none}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail .patrolInfo small{white-space:nowrap;font-size:10px;overflow:hidden;text-overflow:ellipsis}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail .foeFoot3d{z-index:2;bottom:-7px;justify-content:flex-end;background:#11251ff7}
+}
+
+
+:is(#walk,#building) .foeDetail3d .sitePages{display:flex;align-items:center;justify-content:space-between;font-size:11px;margin-top:5px;color:#ebdcc3}
+:is(#walk,#building) .foeDetail3d .sitePages button{line-height:1;padding:0 8px;min-height:26px;min-width:35px;font-size:17px}
+:is(#walk,#building) .foeDetail3d.compactTrail .patrolInfo small{display:none}
+:is(#walk,#building) .foeDetail3d.compactTrail .uniform{flex-wrap:nowrap;max-width:100%;overflow-x:auto;scrollbar-width:thin}
+:is(#walk,#building) .foeDetail3d.compactTrail .patrolInfo .pathButtons button{min-width:0}
+@media(max-width:700px){
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail{max-height:min(295px,calc(var(--reader-h,90vh)*.52))!important}
+}
+
+
+:is(#walk,#building) .foeDetail3d.readingHides .pathMeter{display:none}
+@media(max-width:700px){
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail.readingHides .foeSpot3d{display:none}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail.readingHides canvas{width:19%;max-height:53px!important;min-height:47px!important}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail.readingHides p{margin:0;font-size:11px;line-height:1.4;padding:0}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail.readingHides .pathNote{font-size:11px}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail.readingHides .sitePages{margin-top:1px}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail.readingHides .foeFoot3d{position:static}
+ :is(#walk,#building) .foeDetail3d.locked.hasTrail.compactTrail .hideChoices{scrollbar-width:thin;touch-action:pan-x pinch-zoom}
+}
+
+
+.foeDrawer3d .activityIndex{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#a4f1da;text-decoration:none;margin:10px 2px 6px;line-height:1.6}
+.foeDrawer3d .activityIndex:hover{text-decoration:underline}
+.foeDrawer3d .activityIndex span{font-size:15px}
+
+
+#walk #wardStrip{max-width:538px;flex:none;min-width:0;margin:0 0 5px}
+#walk #wardStrip .wardSwitch{display:grid;grid-template-columns:max-content repeat(3,minmax(0,1fr));gap:5px;align-items:center}
+#walk #wardStrip .wardSwitch b{grid-column:auto;margin-right:6px;color:#ffd090;white-space:nowrap}
+#walk #wardStrip .wardSwitch button{min-width:0;min-height:31px;padding:5px 4px;background:#2b3e37;border:1px solid #547366;color:#d3e6dc}
+#walk #wardStrip .wardSwitch button[aria-pressed=true]{color:#492e12;background:#ffd597;border-color:#ffeace}
+@media(max-width:530px){
+ #walk #wardStrip{margin:0 0 4px}
+ #walk #wardStrip .wardSwitch{gap:3px}
+ #walk #wardStrip .wardSwitch button{padding:4px 1px;min-height:30px;font-size:11px}
+}
+
+
+/* Leave the encounter switches unobstructed when walk notes can expand. */
+.reader #walk #walkBody #walkNotes:has(#wardStrip) .readArea .moreNotes,
+.reader #walk #walkBody #walkNotes:has(#walkPhases:not([hidden])) .readArea .moreNotes{top:42px}
+@media(max-height:495px) and (orientation:landscape){
+ .reader #walk #walkBody #walkNotes:has(#wardStrip) .readArea .moreNotes,
+ .reader #walk #walkBody #walkNotes:has(#walkPhases:not([hidden])) .readArea .moreNotes{top:35px}
+}
+.wanderToggle{display:flex;margin:7px 0 3px;padding:3px;gap:3px;border:1px solid #435e55;background:#0e1b18;border-radius:8px}
+.wanderToggle button{padding:6px 4px;line-height:1.45;min-height:32px;flex:1;font:inherit;font-weight:600;font-size:13px;border:1px solid transparent;color:#c0d7cd;background:transparent;border-radius:6px}
+.wanderToggle button:focus-visible{outline:2px solid #b6f7d8;outline-offset:1px}
+.wanderToggle button:hover{background:#223c33}
+.foeDrawer3d .wanderToggle button[aria-pressed=true]{background:#9ae8cc;color:#10362e}
+.foeDrawer3d p.wanderCaption{font-size:12px;line-height:1.6;margin:6px 1px 9px;color:#b6cec5}
+.foeDetail3d.hasTrail .patrolInfo .pathButtons{flex-wrap:wrap}
+.foeDetail3d.hasTrail .pathButtons [data-journey=roam]{color:#abf5df}
+.foeDetail3d.hasTrail .pathButtons [data-journey=roam][aria-pressed=true]{background:#94e3c1;color:#0c3027}
+@media(pointer:coarse){.wanderToggle button{min-height:36px}}
+.architectureChoices{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:9px 1px 12px;margin-bottom:4px;border-bottom:1px solid #61776d55}
+#accessPanel .architectureChoices b{font-size:12px;color:#a2c6b9;margin-right:3px}
+#accessPanel .architectureChoices button{display:inline-flex;align-items:center;width:auto;border:1px solid #4c7166;border-radius:7px;color:#a7f5d6;background:#1a362e;padding:6px 9px;min-height:32px;line-height:1.4;font-size:12px;font-weight:600}
+#accessPanel .architectureChoices button:hover,#accessPanel .architectureChoices button:focus-visible{background:#2f5246;border-color:#96dfc6;color:white}
+#walkScene .cutawayCaption{position:absolute;z-index:19;bottom:62px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;max-width:90%;width:max-content;pointer-events:none;background:#0c211ecd;border:1px solid #98dcbc70;padding:7px 8px 7px 13px;color:#dcede8;border-radius:10px;font-size:13px;line-height:1.55;box-shadow:0 3px 14px #08120e30}
+#walkScene .cutawayCaption b{flex:none;color:#9df1d1}
+#walkScene .cutawayCaption button{color:#c7e0d7;border:none;background:transparent;width:26px;height:26px;flex:none;pointer-events:auto;padding:0}
+@media(max-width:740px),(max-height:570px){#walkScene .cutawayCaption{bottom:56px;font-size:12px;gap:6px}}
+/* Low-height layout for a selected ambush. The map shows the moving model. */
+#walk .foeDetail3d.locked.sideAmbush:not(.large) {
+ width:min(303px,calc(var(--reader-w,600px) * .48))!important;
+ max-width:none;max-height:calc(var(--reader-h,300px) - 12px)!important;
+ display:block;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+ padding:6px 8px;border-radius:9px;line-height:1.3
+}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) :is(canvas,.foeSpot3d,.lookNote,.pathMeter,.uniform,.patrolInfo small),
+#walk .foeDetail3d.locked.sideAmbush:not(.large)>p{display:none}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .foeHead3d{margin:0 0 3px;gap:4px;padding:0;font-size:12px}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .foeHead3d span{font-size:10px}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .foeHead3d button{height:26px;min-height:26px;min-width:29px}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .patrolInfo{margin:0;padding:4px 0 0;clear:both;border-bottom:0}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .pathNote{font-size:11px;justify-content:space-between;gap:4px;padding:0;white-space:nowrap}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .pathNote b{overflow:hidden;text-overflow:ellipsis}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .pathNote [data-outcome]{flex:none}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) :is(.pathButtons,.hideChoices,.foeFoot3d){display:flex;position:static;flex-wrap:nowrap;gap:4px;margin:4px 0 0;padding:0;overflow:auto;scrollbar-width:none;align-items:center;justify-content:start}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) :is(.pathButtons,.hideChoices,.foeFoot3d) button{white-space:nowrap;min-height:27px;line-height:1.2;font-size:11px;padding:4px 6px;border-radius:6px}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .hideChoices button{flex-shrink:0}
+#walk .walkStage:has(.sideAmbush:not([hidden])) .wayMini{visibility:hidden}
+#walk .walkStage:has(.sideAmbush:not([hidden])) .walkLegend{display:none}
+#walk .walkStage:has(.sideAmbush.overTools:not([hidden])) :is(.walkViews,.walkTools){visibility:hidden}
+#walk .foeDetail3d.sideAmbush.overTools.locked:not(.large) :is(.pathButtons,.hideChoices,.foeFoot3d){margin-top:3px}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .sitePages{margin:2px 0}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .sitePages button{min-height:23px;height:23px;padding:0 9px}
+#walk .foeDetail3d.locked.sideAmbush:not(.large) .foeFoot3d {padding-bottom:1px}

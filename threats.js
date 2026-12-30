@@ -4,7 +4,7 @@
 const EncounterLayer=(()=>{
  const ink='#8b1b1b',fill='#ab271b';
  let focusId='',detail='activity';
- const names={activity:'出没点',trip:'触发区',spawn:'刷新区',chase:'追击区',work:'行动范围'};
+ const names={activity:'出没点',travel:'行动路线',conceal:'可能藏点',trip:'触发区',spawn:'刷新区',chase:'追击区',work:'行动范围'};
  const data=id=>D.encounters[id]?.inactive?null:D.encounters[id];
  const location=(enemy,pos)=>pos?enemy.pts[pos-1]:enemy.at;
  const toScreen=pt=>screen([pt[0]*units,pt[1]*units]);
@@ -147,18 +147,50 @@ const EncounterLayer=(()=>{
   }
   return MapIcons.mark($('threats'),p.symbol,x,y,scale,p,{index})
  }
+ function onRoute(enemy,tab){
+  if(tab==='travel')return !!enemy.travel?.length;
+  if(tab==='conceal')return !!enemy.conceal?.length;
+  return tab==='activity'||!!enemy.areas[tab]?.length
+ }
+ function focusedMarks(enemy,id,tab){
+  const first=toScreen(enemy.at);
+  if(tab==='travel'){
+   const pts=enemy.travel.map(toScreen),inkline=pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+   for(const [edge,w,dash] of [['#ffebcd',4.7,''],['#802d26',2.4,'6 4']]){
+    el('polyline',{points:inkline,stroke:edge,'stroke-dasharray':dash,'stroke-linejoin':'round','stroke-width':w,fill:'none','pointer-events':'none'},$('intelMarks'))
+   }
+   for(const p of [pts[0],pts.at(-1)])el('circle',{cx:p[0],cy:p[1],r:3.4,fill:'#82271b',stroke:'#fff3db','stroke-width':1.4},$('intelMarks'));
+   const dot=el('circle',{cx:0,cy:0,r:5,fill:'#ab412a',stroke:'#ffedbc','stroke-width':1.65,'pointer-events':'none'},$('intelMarks'));
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const flow=el('animateMotion',{path:'M'+pts.map(p=>p.join(' ')).join(' L'),dur:'5s',begin:'indefinite',rotate:'auto',fill:'freeze'},dot);
+    if(flow.beginElement)flow.beginElement();else dot.setAttribute('transform','translate('+first.join(' ')+')')
+   }else dot.setAttribute('transform','translate('+first.join(' ')+')');
+   return (enemy.circuit!=null?'配置包含循环巡逻。':'单向示意。')+(enemy.arrival?'末端为'+enemy.arrival+'。':'')+'点间走法按可通行区域推算，可在 3D 查看动作。'
+  }
+  const words=[];
+  for(const [i,[kind,pt,initial,room]]of enemy.conceal.entries()){
+   const [x,y]=toScreen(pt);
+   const count=enemy.conceal.length;
+   el('circle',{cx:x,cy:y,r:count>8?3.1:5.5,fill:initial?'#ae5623':'#7f2738',stroke:'#ffefd2','stroke-width':1.4,'pointer-events':'none'},$('intelMarks'));
+   if(initial)el('circle',{cx:x,cy:y,r:count>8?5.5:8,stroke:'#8d381b','stroke-width':1.5,fill:'none'},$('intelMarks'));
+   const text=(room?room+' · ':'')+kind;if(!words.includes(text))words.push(text)
+  }
+  glyph(...first,id,0,.76);
+  return '未击倒时留意'+words.slice(0,4).join('、')+(words.length>4?'等位置':'')+'。'+(enemy.conceal.length>1?enemy.conceal.length+' 个候选点属于同一只敌人。':'')
+ }
+
  function drawLinked(id){
   const enemy=data(id),menu=$('threatFocus');
   const list=enemy.areas[detail]||[];
   for(const a of list)drawArea(a,detail,true);
-  const [w,h]=dims();const anchors=[enemy.at,...enemy.pts];
+  const [w,h]=dims(),extra=['travel','conceal'].includes(detail);const anchors=extra?[]:[enemy.at,...enemy.pts];
   anchors.forEach((p,k)=>{
    const [x,y]=toScreen(p);
    if(x<0||x>w||y<0||y>h)return;
    if(k&&detail!=='activity')return;
    glyph(x,y,id,k,.92)
   });
-  const caption=detail==='activity'?'轮廓是刷出点。实心三角标出埋伏位置，空心菱形标出其他活动位置。':
+  const caption=extra?focusedMarks(enemy,id,detail):detail==='activity'?'轮廓是刷出点。实心三角标出埋伏位置，空心菱形标出其他活动位置。':
     (list.some(a=>a.kind==='bound')?'虚线是组件尺寸外框，游戏文件未指定完整形状。':'实线按游戏组件的形状和朝向投影。')+
     ({trip:'进入后可能启动刷新事件。',spawn:'用于刷新判定。',chase:'用于追击判定。',work:'对应行动点的配置。'}[detail]||'')+
     (list.some(a=>!a.instance)?' 含继承值。':'');
@@ -167,7 +199,7 @@ const EncounterLayer=(()=>{
   if(menu.dataset.key!==key){
    menu.dataset.key=key;
    menu.innerHTML='<div><b>'+esc(enemy.name)+'</b><button id="leaveThreat" aria-label="关闭敌情定位">×</button></div>'+
-    '<div class="regionTabs">'+Object.keys(names).filter(t=>t==='activity'||enemy.areas[t]?.length).map(t=>
+    '<div class="regionTabs">'+Object.keys(names).filter(t=>onRoute(enemy,t)).map(t=>
      '<button data-zone="'+t+'" aria-pressed="'+(detail===t)+'">'+names[t]+'</button>').join('')+'</div>'+
     '<p>'+esc(note(id)?note(id)+' '+caption:caption)+'</p>';
    $('leaveThreat').onclick=()=>{reset();fit(!isRoute())};
@@ -176,10 +208,10 @@ const EncounterLayer=(()=>{
  }
  function reframe(){
   const e=data(focusId);if(!e||!mi||e.map!==mi.id){reset();fit(!isRoute());return}
-  const pts=detail==='activity'?[e.at,...e.pts]:[e.at,...e.areas[detail].flatMap(a=>a.points)];
+  const pts=detail==='travel'?e.travel:detail==='conceal'?[e.at,...e.conceal.map(p=>p[1])]:detail==='activity'?[e.at,...e.pts]:[e.at,...e.areas[detail].flatMap(a=>a.points)];
   const xx=pts.map(p=>p[0]*units),yy=pts.map(p=>p[1]*units);
   const [w,h]=dims(),l=Math.min(...xx),r=Math.max(...xx),t=Math.min(...yy),b=Math.max(...yy);
-  const room=Math.max(110,h-145),desired=Math.max((r-l)/(.72*w),(b-t)/(.72*room),110/Math.min(w,room));
+  const room=Math.max(110,h-145),desired=Math.max((r-l)/(.72*w),(b-t)/(.72*room),(detail==='travel'||detail==='conceal'?Math.min(500,Math.max(170,1820*Math.abs(mi.scale?.[0]||.115))):110)/Math.min(w,room));
   zoom=Math.max(1,Math.min(18,Math.max(2048/w,mi.height/h)/desired));
   const projected=Math.max(2048/w,mi.height/h)/zoom;
   center=[(l+r)/2,(t+b)/2+Math.min(61,h*.16)*projected];draw()
@@ -187,7 +219,7 @@ const EncounterLayer=(()=>{
  function focus(id,next='activity'){
   if(!data(id)||data(id).map!==mi?.id)return;
   stop();if($('dialog').open)$('dialog').close();
-  resetLeg();focusId=id;detail=data(id).areas[next]?.length?next:'activity';original=false;setBase();reframe()
+  resetLeg();focusId=id;detail=onRoute(data(id),next)?next:'activity';original=false;setBase();reframe()
  }
  function inspectGroup(group){
   if(group.length===1){focus(group[0].id);return}
@@ -210,7 +242,7 @@ const EncounterLayer=(()=>{
    const where=parts()?.find(a=>a.ids.includes(id));
    const detail=note(id,false);
    const descr=z||whole?(where?where.title:'全图记录')+(detail?' · '+detail:''):(isRoute()&&Number.isFinite(f)?'约 '+Math.round(f*100)+'% · '+tag.label+(detail?' · '+detail:''):detail);
-   return '<button class="trackEntry" data-target="'+id+'" data-species="'+esc(e.name)+'"><i>'+pad(j+1)+'</i><div><b>'+esc(e.name)+'</b><small>'+location+' · '+extra+'</small><small class="atStop">'+esc(descr)+'</small></div><em>'+Object.keys(names).filter(k=>e.areas[k]).map(k=>names[k]).join(' · ')+'</em><strong>›</strong></button>'
+   return '<button class="trackEntry" data-target="'+id+'" data-species="'+esc(e.name)+'"><i>'+pad(j+1)+'</i><div><b>'+esc(e.name)+'</b><small>'+location+' · '+extra+'</small><small class="atStop">'+esc(descr)+'</small></div><em>'+Object.keys(names).filter(k=>k!=='activity'&&onRoute(e,k)).map(k=>names[k]).join(' · ')+'</em><strong>›</strong></button>'
   }).join('');
   const kinds=[...new Set(rows.map(r=>data(r[0]).name))];
   const storyHtml=story.map(([a,b])=>'<p class="beat"><b>'+esc(a)+'</b>　'+esc(b)+' · 剧情提示</p>').join('');

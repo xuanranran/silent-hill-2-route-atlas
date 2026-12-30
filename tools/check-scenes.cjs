@@ -53,7 +53,7 @@ for(const f of fs.readdirSync(path.join(root,'assets/3d'))){
 }
 assert.equal(raw,JSON.stringify([BOOK,PLATES]));
 // Overlapping street and detail views may refer to the same underlying actor.
-assert.deepEqual([ids.size,route.size,events,phases,foes,ward],[129,248,1601,91,605,2]);
+assert.deepEqual([ids.size,route.size,events,phases,foes,ward],[129,248,1601,91,603,2]);
 for(const p of PLATES.flatMap((q,i)=>[String(i+1),...(q.continuations||[]).map((s,j)=>(i+1)+'-'+(j+1))]))assert(route.has(p),p);
 for(const [site,n]of [['saul',3],['motel',2],['theater',2]])for(let i=0;i<n;i++)assert(ids.has('town-'+site+'-'+i));
 assert.equal(ids.size,129);
@@ -105,8 +105,10 @@ for(const id of packetIDs){
  assert(!/file:\/\/|SHProto|PersistentLevel|http:|data:image/.test(data));
  vm.runInNewContext(data,{window:{SceneAtlas:{register:(...a)=>packet=a}}});
  assert.equal(packet[0],id);assert.equal(packet[3],1);
- const meta=packet[1],bytes0=z.inflateSync(Buffer.from(packet[2],'base64'),{maxOutputLength:32000000});
+ const meta=packet[1],bytes0=z.inflateSync(Buffer.from(packet[2],'base64'),{maxOutputLength:64000000});
  const b=Buffer.from(unpack.unpackAtlas(meta,bytes0));
+ assert(data.length<14500000,'single view payload too large '+id);
+ assert(b.length<64000000,'single decoded view too large '+id);
  if(extra.has(id)){
   const {bounds,list}=coverage.get(id);
   assert.equal((meta.length-17)/10,list.length);
@@ -125,19 +127,31 @@ for(const id of packetIDs){
  if(!meta[16]){
   for(let index=start+2*w*h+2;index<b.length;index+=4)assert(b[index]>0&&b[index]<=19,id+' unknown floor');
  }
- const kinds=new Set();
+ const kinds=new Set();let measured=0,role=-1;
  for(let j=0;j<p;j++){
   const v=b.readUIntLE(n*stride+j*width,width);assert(v<n);
-  const kind=b[v*stride+6];assert(kind<92||kind===127||meta[16]===1&&kind<=126,id+' unregistered material '+kind);kinds.add(kind);
+  const kind=b[v*stride+6];
+  if(kind>=128){
+    const group=kind<192?0:kind<224?1:kind<240?2:3;
+    if(j%3===0)role=group;else assert.equal(role,group,id+' inconsistent surface flags');
+    if(group>=2)assert.equal(id,'LakeviewHotel_OW_2F','unexpected puzzle mesh');
+    measured++;
+  }else{
+    assert(kind<92||kind===127||meta[16]===1&&kind<=126,id+' unregistered material '+kind);
+    if(j%3===0)role=-1;else assert.equal(role,-1,id+' mixed formats');
+  }
+  kinds.add(kind);
  }
- if(id.startsWith('Street_')){
-   assert.equal(meta[16],1);assert.equal((meta.length-17)%10,0);
+ if(!meta[16])assert(measured>0,id+' missing measured components');
+ if(id.startsWith('Street_')||meta.length>17){
+   assert.equal(meta[16],id.startsWith('Street_')?1:0);assert.equal((meta.length-17)%10,0);
    let pos=0;
    for(let k=17;k<meta.length;k+=10){
     const [start,count,x0,y0,z0,x1,y1,z1,partial,pass]=meta.slice(k,k+10);
-    assert(start===pos&&count>0&&count%3===0&&x0<=x1&&y0<=y1&&z0<=z1&&partial===0&&[0,1,2].includes(pass));pos+=count
+    assert(start===pos&&count>0&&count%3===0&&x0<=x1&&y0<=y1&&z0<=z1&&(partial===0||(['LakeviewHotel_OW_1F','LakeviewHotel_OW_EF','LakeviewHotel_OW_GF','LakeviewHotel_OW_BF','LakeviewHotel_OW_VF','Scene_Catwalk','Scene_UpperLanding','Toluca_Prison_OW_1F_Main','Toluca_Prison_OW_1F_Serpent','Toluca_Prison_OW_1F_Boar'].includes(id)&&[-3,-5,-6,-7].includes(partial))||id==='BlueCreek_2F'&&[1,2,4,8,16,32,64,128,256].includes(partial))&&[0,1,2].includes(pass));pos+=count
    }
-   assert.equal(pos,p)
+   assert.equal(pos,p);
+   if(id==='BlueCreek_2F')assert.deepEqual(Array.from(new Set(Array.from(meta).filter((q,i)=>i>=25&&(i-25)%10===0))).sort((a,b)=>a-b),[0,1,2,4,8,16,32,64,128,256]);
   }
  if(id.startsWith('Street_'))for(const k of kinds)allStreetMaterials.add(k);
  if(id==='Scene_ColdStore')assert(kinds.has(72));
@@ -145,7 +159,7 @@ for(const id of packetIDs){
  if(id==='Labyrinth_MainArea')assert(kinds.has(71));
  if(id==='Scene_Crossing')assert.equal(bearing,1);
  if(id.startsWith('Street_'))assert.equal(city,1);
- points3d+=n;triangles+=p/3;structures+=count;references+=schema;bearings+=bearing;streets+=extra.has(id)?0:city;bytes+=data.length;
+ points3d+=n;triangles+=p/3;structures+=count;references+=schema;bearings+=bearing;streets+=extra.has(id)?0:city;bytes+=data.replace(/\r\n/g,'\n').length;
  if(id.startsWith('Place_'))sites++
 }
 for(const k of [1,2,11,16,20,44,45,46,47,48,64,65,66,69,70,73,74,75,79,92,93,94,99,100,102,103,104,105,106,107,114,116,124,125,127])assert(allStreetMaterials.has(k),'missing street kind '+k);
@@ -178,10 +192,12 @@ for(const day of ['day','night']){
  for(let i=3;i<mask.length;i+=4)if(mask[i]>168)waterCells++
 }
 assert(totalPlacement>3900&&waterCells>12000);
-assert.equal(triangles,10863049);
-assert.equal(structures,137288);
+assert.equal(triangles,59891438);
+assert.equal(structures,235154);
 assert.equal(totalPlacement,25101);
-assert(bytes<48000000);
+assert.equal(bytes,250304277);
+assert.equal(points3d,43277390);
+assert(bytes<280000000);
 assert.throws(()=>unpack.unpackAtlas([0,0,0,0,0,1,1,1,3,3,0,0,0,0,0,8],new Uint8Array(32).fill(1)));
 assert.throws(()=>unpack.unpackTerrain([12,1],new Uint8Array(11)));
 
