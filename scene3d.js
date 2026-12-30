@@ -2378,7 +2378,12 @@ function visiblePackets(list,{w,h,c,s,t,u,k}){
    // Downloads run ahead of the single GPU writer. Ordering is fixed:
    // active floor first, then neighbours. A small sliding window limits
    // the amount of decoded data held by in-flight operations on a phone.
-   let startedPainting=false,lastNotice=-Infinity,intermediate=false;
+   // draw() paints resident tiles synchronously below. Do not submit
+   // that same plate and all its shadows again for the very next tile.
+   // Only large batches warrant another progress frame before completion.
+   const missingCount=keys.length-loaded.size;
+   let startedPainting=ready&&loaded.has(primary),lastNotice=-Infinity,intermediate=false;
+   let paintTime=startedPainting?performance.now():0;
    // Street partitions are much smaller than indoor floors and can share
    // more requests without increasing the byte limit below.
    const capacity=laneCount,requests=new Map();
@@ -2406,11 +2411,12 @@ function visiblePackets(list,{w,h,c,s,t,u,k}){
      lastNotice=now;notify?.('loading',0,'')
     }
     if(!startedPainting){
-     startedPainting=true;refresh();
+     startedPainting=true;paintTime=now;refresh();
      // Make it possible to see/interact with this level without waiting
      // for subsequent buffers to be copied onto the device.
      if(loaded.has(primary)&&keys.length>1)await new Promise(r=>requestAnimationFrame(r))
-    }else if(!intermediate&&keys.length>=9&&loaded.size>=keys.length*.55&&loaded.size<keys.length-2&&!gpu.busy()){
+    }else if(!intermediate&&missingCount>=9&&now-paintTime>=240&&
+      keys.length-loaded.size<=missingCount*.45&&loaded.size<keys.length-2&&!gpu.busy()){
      intermediate=true;refresh()
     }
    }

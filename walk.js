@@ -2687,7 +2687,7 @@ window.WalkView=(()=>{
   }).join('');
   stepsBox.scrollLeft=stepsBox.scrollTop=0
  }
- function setStep(i,keepCamera=false){
+ function renderStep(i){
   step=clamp(i,0,steps.length-1);
   const t=current(),p=route.p;
   const help=t.note||t.action?.note||(t.action?.type==='save'?'在'+t.action.place+'的红色方块存档。':'');
@@ -2718,7 +2718,10 @@ window.WalkView=(()=>{
    if(a.top<b.top||a.bottom>b.bottom)box.scrollTop+=(a.top+a.bottom-b.top-b.bottom)/2;
    if(a.left<b.left||a.right>b.right)box.scrollLeft+=(a.left+a.right-b.left-b.right)/2
   }
-  rail?.at(Math.max(0,shownSteps.indexOf(t)),t.label,shownSteps.length);
+  rail?.at(Math.max(0,shownSteps.indexOf(t)),t.label,shownSteps.length)
+ }
+ function setStep(i,keepCamera=false){
+  renderStep(i);
   if(view==='near'&&!pilot?.following&&!keepCamera){const preserve=!cam.reframe;arrange();fit(!preserve);if(preserve)cam.reframe=false}
   bookmark();controls()
  }
@@ -2936,7 +2939,9 @@ window.WalkView=(()=>{
   if(!run)stage.focus({preventScroll:true});
   deck.visible(false);header();levelChanged();phaseButtons();rail?.refresh(route.key);
   j=wardStage?steps.length-1:j;
-  step=j;resize(true);step=-1;
+  // The notes can change the stage height. Fit the camera after
+  // rendering them so the first frame uses the new route's viewport.
+  renderStep(j);resize(true);
   setProgress(wardStage?route.total:startPoint,j);
   if(arrival&&!where?.ward){
    const {pt,yaw,tilt}=arrival;

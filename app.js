@@ -1574,8 +1574,9 @@ const FloorTour=(()=>{
    const versions=Object.fromEntries(['scene3d.js','pilot3d.js','studio3d.js','walk.js','enemy3d.js','pilot3d.css','pins3d.js','wayfinder.js','wayfinder.css'].map(k=>[k,'610']));
    const updated=['scene3d.js','pilot3d.js','studio3d.js','walk.js','building.js','pins3d.js','pilot3d.css'].includes(name)||name.startsWith('assets/world/');
    const version=updated||['enemy3d.js','nurse3d.js','figure-stage.js','behaviour.js','study-index.js','study.js','study.css','patrol.js'].includes(name)||name.startsWith('assets/3d/')?'624':versions[name]||'600';
-   const fast=['scene3d.js','walk.js','figure-stage.js','enemy3d.js','pieces3d.js','pilot3d.js','studio3d.js'].includes(name);
-   const url=name+'?v='+(fast?'625':version);
+   const redraw=name==='scene3d.js'||name==='walk.js';
+   const fast=['figure-stage.js','enemy3d.js','pieces3d.js','pilot3d.js','studio3d.js'].includes(name);
+   const url=name+'?v='+(redraw?'625b':fast?'625':version);
    if(style){node.rel='stylesheet';node.href=url}else{node.src=url;node.async=true}
    node.onload=()=>resolve(true);
    node.onerror=()=>{cache.delete(name);node.remove();reject(Error('无法载入 '+name))};
